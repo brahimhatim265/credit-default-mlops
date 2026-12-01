@@ -1,0 +1,14 @@
+# MLflow et données
+mlruns/
+mlartifacts/
+data/raw/*.csv
+data/processed/
+*.db
+*.sqlite
+
+# Secrets et environnement
+.env
+.venv/
+
+# Grafana / Prometheus locaux
+monitoring/data/
