@@ -1,4 +1,4 @@
-# Contrat d'API — Credit Default Model (v1.1)
+# Contrat d'API — Credit Default Model (v1.2)
 
 > Fichier : `docs/contract_api.md`
 > Remplace la partie « routes » du contrat d'interface unique de la v1.0. Le contrat du modèle est dans `docs/contract_model.md`.
@@ -19,6 +19,7 @@
 | Identifiant de requête | `request_id` : uuid4, **généré côté serveur** (décision #21) |
 | Authentification | Aucune sur `/predict`, `/feedback`, `/health`, `/metrics` (périmètre local). `/admin/*` protégé par jeton (voir 3.4) |
 | Objectif indicatif de latence | p95 < 200 ms sur `/predict` (à confirmer, sert de base au seuil d'alerte) |
+| Configuration (variables d'environnement) | `MODEL_ALIAS` : alias chargé (défaut `production` ; `staging` pour l'instance du test de fumée, décision #24). `LOG_PREDICTIONS` : `true` par défaut ; `false` sur l'instance `staging`, pour ne pas écrire dans la vraie table `predictions`. `ADMIN_TOKEN` : jeton admin (voir 3.4). |
 
 ## 2. Schéma d'entrée : les 21 variables
 
@@ -51,13 +52,14 @@ PAY_AMT1, PAY_AMT2, PAY_AMT3, PAY_AMT4, PAY_AMT5, PAY_AMT6
 
 ### 3.1 `GET /health`
 
-Sert à la supervision et au test de fumée de la promotion (décision #24).
+Sert à la supervision et au test de fumée de la promotion (décision #24). `model_alias` permet de vérifier que l'instance de test a bien chargé `staging`.
 
 **200**
 ```json
 {
   "status": "ok",
   "model_loaded": true,
+  "model_alias": "production",
   "model_name": "credit_default_model",
   "model_version": "3"
 }
@@ -107,7 +109,7 @@ Sert à la supervision et au test de fumée de la promotion (décision #24).
 | `model_name`, `model_version` | string | Modèle réellement utilisé pour cette requête |
 | `thresholds` | objet | Seuils en vigueur (lus dans `configs/thresholds.yaml`) |
 
-**Effets de bord** : une ligne est écrite dans la table `predictions` (section 6) **avant** de répondre. Si l'écriture échoue → 500 `internal_error` (pas de réponse sans trace, sinon le feedback serait inutilisable).
+**Effets de bord** : une ligne est écrite dans la table `predictions` (section 6) **avant** de répondre (sauf si `LOG_PREDICTIONS=false`, voir section 1 : instance de test de fumée). Si l'écriture échoue → 500 `internal_error` (pas de réponse sans trace, sinon le feedback serait inutilisable).
 
 **Erreurs** : 422 `validation_error`, 503 `model_unavailable`, 500 `internal_error`.
 
@@ -124,7 +126,7 @@ Sert à la supervision et au test de fumée de la promotion (décision #24).
 
 | Champ | Type | Contrainte |
 |---|---|---|
-| `request_id` | string (uuid4) | obligatoire, doit exister dans `predictions` |
+| `request_id` | string (uuid4) | obligatoire, doit exister dans `predictions` (vérifié avant l'insertion, pour renvoyer 404 et non une erreur d'intégrité 500) |
 | `true_label` | int | obligatoire, 0 ou 1 (1 = défaut constaté) |
 | `timestamp` | string ISO 8601 | optionnel, défaut = heure du serveur |
 
@@ -137,9 +139,9 @@ Sert à la supervision et au test de fumée de la promotion (décision #24).
 
 ### 3.4 `POST /admin/reload`
 
-Recharge le modèle `credit_default_model@production` depuis le registre (décisions #19, #20, #24). Utilisé après une promotion **et** après un rollback.
+Recharge le modèle `credit_default_model@<MODEL_ALIAS>` (par défaut `production`) depuis le registre (décisions #19, #20, #24). Utilisé après une promotion **et** après un rollback.
 
-**En-tête obligatoire** : `X-Admin-Token: <jeton>`. Le jeton vient de la variable d'environnement `ADMIN_TOKEN` (fichier `.env`, jamais dans Git).
+**En-tête obligatoire** : `X-Admin-Token: <jeton>`. Le jeton vient de la variable d'environnement `ADMIN_TOKEN` (fichier `.env`, jamais dans Git). Si `ADMIN_TOKEN` est absent ou vide, **toutes** les requêtes `/admin/*` sont refusées (401) : un en-tête vide ne doit jamais passer. Comparaison en temps constant (`hmac.compare_digest`).
 
 **200**
 ```json
@@ -186,9 +188,11 @@ Toutes les erreurs ont la même forme :
 
 `details` n'existe que pour `validation_error`.
 
+FastAPI renvoie par défaut les 422 sous la forme `{"detail": [...]}` : un gestionnaire d'exception personnalisé (`RequestValidationError`) convertit cette réponse dans le format ci-dessus.
+
 | HTTP | `code` | Cas |
 |---|---|---|
-| 401 | `unauthorized` | Jeton admin absent ou invalide |
+| 401 | `unauthorized` | Jeton admin absent, invalide ou non configuré |
 | 404 | `request_id_not_found` | `/feedback` avec un `request_id` inconnu |
 | 409 | `feedback_already_received` | Second feedback pour le même `request_id` |
 | 422 | `validation_error` | Champ manquant, `null`, type faux, hors plage, **champ inconnu** (ex. `SEX`) |
@@ -197,7 +201,7 @@ Toutes les erreurs ont la même forme :
 
 ## 6. Journalisation : schéma SQLite
 
-Fichier `serving.db`, dans un volume Docker partagé entre l'API (écriture) et le pipeline de A (lecture seule). Mode WAL et clés étrangères activés. Les colonnes de features portent **exactement** les noms de la section 2.
+Fichier `serving.db`, dans un volume Docker partagé entre l'API (écriture) et le pipeline de A (lecture seule). Mode WAL et clés étrangères activés. **Point de vigilance (à tester en J1)** : le mode WAL repose sur un fichier en mémoire partagée et fonctionne mal lorsque la base est lue de l'autre côté de la frontière Docker/WSL. Si le test échoue, A ne lit pas le fichier directement : il utilise un export produit par un script d'export (B) lancé dans le conteneur de l'API, ou son pipeline tourne dans un conteneur qui monte le même volume. Les colonnes de features portent **exactement** les noms de la section 2.
 
 ```sql
 PRAGMA journal_mode = WAL;
@@ -231,6 +235,7 @@ Règles :
 - `SEX` et `MARRIAGE` ne figurent **jamais** dans ces tables (décision #38).
 - Un seul feedback par `request_id` (clé primaire) → 409 au second.
 - La base est créée par un script unique `serving/init_db.sql`, qui sert aussi de référence à A. Un test (`tests/api/`) vérifie que la base réelle correspond à ce schéma.
+- `PRAGMA foreign_keys = ON` se pose à **chaque connexion** (le mode WAL, lui, est persistant). Prévoir un `busy_timeout` et un seul worker uvicorn.
 
 ## 7. Métriques Prometheus (`GET /metrics`)
 
@@ -241,7 +246,7 @@ Règles :
 | `api_errors_total` | counter | `route`, `error_type` | Erreurs par type |
 | `model_score` | histogram | `model_version` | Distribution des scores |
 | `model_decisions_total` | counter | `decision`, `model_version` | Part d'examen manuel, de refus |
-| `model_feature_drift` | gauge | `feature` | PSI de la feature par rapport à la distribution de référence |
+| `model_feature_drift` | gauge | `feature` | PSI de la feature par rapport à la distribution de référence, sur une fenêtre glissante (voir ci-dessous) |
 | `feedback_received_total` | counter | `label` | Volume de feedback |
 | `model_info` | gauge | `model_version` | Valeur 1 pour la version en service |
 | `model_feedback_count` | gauge | `model_version` | Nombre de feedbacks joints à une prédiction de cette version |
@@ -250,14 +255,16 @@ Règles :
 
 Les trois dernières métriques sont **nécessaires à la règle 2 de la décision #26** (baisse de performance après promotion → rollback) : B les recalcule périodiquement à partir de la jointure `predictions` + `feedback`. La règle ne se déclenche que si `model_feedback_count` dépasse le **nombre minimal de feedbacks** fixé dans le runbook.
 
-`model_feature_drift` compare la distribution reçue à `reference_distribution.json`, produit par A avec chaque version du modèle (voir `contract_model.md`, section 6).
+`model_feature_drift` compare la distribution reçue à `reference_distribution.json`, produit par A avec chaque version du modèle (voir `contract_model.md`, section 6). Le PSI est calculé sur les **N dernières requêtes** (valeur de N dans le runbook, par exemple 500) et n'est publié qu'au-delà d'un nombre minimal d'échantillons ; en dessous, la métrique n'est pas mise à jour.
 
 ## 8. Tests de contrat attendus (`tests/api/`)
 
 - `/health` : 200 avec modèle, 503 sans modèle.
 - `/predict` : 200 nominal ; 422 pour chacun des cas : champ manquant, `null`, type faux, hors plage, champ inconnu (`SEX`) ; `decision` cohérente avec les seuils (valeurs limites : `p = accept_below`, `p = reject_from`) ; `request_id` unique à chaque appel ; ligne présente dans `predictions` après l'appel.
 - `/feedback` : 201 nominal ; 404 id inconnu ; 409 doublon ; 422 `true_label` ≠ 0/1.
-- `/admin/reload` : 401 sans jeton ; 200 avec jeton ; l'ancien modèle reste en service si le chargement échoue.
+- `/admin/reload` : 401 sans jeton ; 200 avec jeton ; l'ancien modèle reste en service si le chargement échoue ; 401 aussi si `ADMIN_TOKEN` est absent ou vide.
+- Instance `MODEL_ALIAS=staging` avec `LOG_PREDICTIONS=false` : `/health` indique l'alias chargé ; `/predict` répond sans écrire dans `predictions`.
+- Les erreurs 422 respectent le format de la section 5 (et non le `{"detail": [...]}` par défaut de FastAPI).
 - Schéma SQLite réel = schéma de la section 6.
 - Les réponses respectent les formats des sections 3 et 5.
 
@@ -267,3 +274,4 @@ Les trois dernières métriques sont **nécessaires à la règle 2 de la décisi
 |---|---|
 | v1.0 | Contrat d'interface unique (19 features) |
 | v1.1 | Contrat scindé (API / modèle) ; 21 features (`AGE`, `EDUCATION` ajoutées) ; `/admin/reload` avec jeton et rechargement atomique ; format d'erreur unique ; schéma SQL complet ; métriques de performance par feedback pour la règle de rollback |
+| v1.2 | `MODEL_ALIAS` et `LOG_PREDICTIONS` (instance de test de fumée) ; `model_alias` dans `/health` ; jeton admin refusé s'il n'est pas configuré ; format d'erreur 422 forcé ; vérification du `request_id` avant insertion ; point de vigilance WAL et solution de repli ; règles SQLite (clés étrangères par connexion, `busy_timeout`) ; fenêtre glissante pour le PSI ; tests associés |
