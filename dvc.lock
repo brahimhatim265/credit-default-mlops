@@ -1,0 +1,34 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python -m pipelines.prepare
+    deps:
+    - path: common/preprocessing.py
+      hash: md5
+      md5: 344eb6a42827e271d95cc17937ca9aa3
+      size: 761
+    - path: data/raw/SHA256SUMS
+      hash: md5
+      md5: 4f6b0c91115d5ae6dae6219d22197017
+      size: 101
+    - path: data/raw/default of credit card clients.xls
+      hash: md5
+      md5: 25a64500f543274fd6c9db905bfeb968
+      size: 5539328
+    - path: pipelines/prepare.py
+      hash: md5
+      md5: d6f88f3bd499871cfcb6f64ace8f505e
+      size: 9375
+    - path: pipelines/schemas.py
+      hash: md5
+      md5: 7254aade41dffb32af1bdcabc2aa878d
+      size: 4757
+    outs:
+    - path: data/audit/audit_columns.csv
+      hash: md5
+      md5: d304bf0b9e7ce664cede1136a03af87f
+      size: 438924
+    - path: data/processed/prepared.csv
+      hash: md5
+      md5: ed22c0c590fc0ee69e9edd4de5b56abb
+      size: 3527176
