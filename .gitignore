@@ -1,14 +1,22 @@
-# MLflow et données
+# Environnement
+.venv/
+.env
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Caches d'outils
+.pytest_cache/
+.ruff_cache/
+
+# MLflow (local)
 mlruns/
 mlartifacts/
-data/raw/*.csv
-data/processed/
-*.db
-*.sqlite
+mlflow.db
 
-# Secrets et environnement
-.env
-.venv/
+# Sorties DVC générées (dvc.lock reste versionné)
+data/processed/*
+!data/processed/.gitkeep
 
 # Grafana / Prometheus locaux
 monitoring/data/

@@ -1,0 +1,22 @@
+# Service "mlflow" written by A (step 0, decision #36).
+# B adds the other services (API, monitoring) to this same file.
+name: credit-default-mlops
+
+services:
+  mlflow:
+    build: ./mlflow
+    image: credit-default-mlflow:3.18.0
+    ports:
+      - "5000:5000"
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri sqlite:////mlflow-data/mlflow.db
+      --artifacts-destination /mlflow-data/artifacts
+      --serve-artifacts
+    volumes:
+      - mlflow-data:/mlflow-data
+
+volumes:
+  mlflow-data:
