@@ -1,1 +1,4 @@
 * text=auto eol=lf
+
+# Raw data: never normalize line endings (it would change the SHA256 on checkout)
+data/raw/** -text

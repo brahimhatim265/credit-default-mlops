@@ -1,0 +1,6 @@
+WARNING: custom --raw without --sums: checksum NOT verified
+ERROR: Raw schema validation failed:
+  - column AGE: check 'in_range(18, 100)' failed on 1 row(s) (first row indexes: [1]); example values: -5
+  - column PAY_3: check 'in_range(-2, 8)' failed on 1 row(s) (first row indexes: [2]); example values: 12
+WARNING: custom --raw without --sums: checksum NOT verified
+ERROR: unexpected columns. Missing: ['PAY_AMT6']. Unexpected: []

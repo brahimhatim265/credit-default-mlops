@@ -1,0 +1,12 @@
+stages:
+  prepare:
+    cmd: python -m pipelines.prepare
+    deps:
+      - "data/raw/default of credit card clients.xls"
+      - data/raw/SHA256SUMS
+      - pipelines/prepare.py
+      - pipelines/schemas.py
+      - common/preprocessing.py
+    outs:
+      - data/processed/prepared.csv
+      - data/audit/audit_columns.csv

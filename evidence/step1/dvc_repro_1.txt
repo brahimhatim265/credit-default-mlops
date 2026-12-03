@@ -1,0 +1,18 @@
+dvc repro
+Running stage 'prepare':
+> python -m pipelines.prepare
+/home/lenovo/credit-default-mlops/pipelines/prepare.py:105: Pandas4Warning: The xlrd engine is deprecated and will be removed in a future version. Use the calamine engine instead, by setting engine='calamine'.
+  table = pd.read_excel(path, header=None, dtype=object, engine="xlrd")
+WARNING: 35 row(s) duplicated on all columns except ID (kept, see docs/data_dictionary.md)
+OK: 30000 rows prepared, default rate 0.2212
+Generating lock file 'dvc.lock'
+Updating lock file 'dvc.lock'
+
+To track the changes with git, run:
+
+	git add dvc.lock data/audit/.gitignore
+
+To enable auto staging, run:
+
+	dvc config core.autostage true
+Use `dvc push` to send your updates to remote storage.
