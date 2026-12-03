@@ -20,3 +20,4 @@ data/processed/*
 
 # Grafana / Prometheus locaux
 monitoring/data/
+*:Zone.Identifier
