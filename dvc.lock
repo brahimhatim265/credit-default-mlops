@@ -32,3 +32,35 @@ stages:
       hash: md5
       md5: ed22c0c590fc0ee69e9edd4de5b56abb
       size: 3527176
+  split:
+    cmd: python -m pipelines.split
+    deps:
+    - path: data/processed/prepared.csv
+      hash: md5
+      md5: ed22c0c590fc0ee69e9edd4de5b56abb
+      size: 3527176
+    - path: pipelines/schemas.py
+      hash: md5
+      md5: 7254aade41dffb32af1bdcabc2aa878d
+      size: 4757
+    - path: pipelines/split.py
+      hash: md5
+      md5: deac5dd7f8af82fd2378bb0011487f39
+      size: 7413
+    outs:
+    - path: data/processed/feedback_monitor.csv
+      hash: md5
+      md5: 13674de4aa127a22004ef378d54a7e21
+      size: 264393
+    - path: data/processed/feedback_retrain.csv
+      hash: md5
+      md5: 6bcc356e391ffbfc6788cbbed7cda195
+      size: 264427
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 986c0e8be983f2ac9535351464cf1f66
+      size: 529357
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 07eb7d0691d61ea5cf489069c021e0b2
+      size: 2469554

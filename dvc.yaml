@@ -10,3 +10,14 @@ stages:
     outs:
       - data/processed/prepared.csv
       - data/audit/audit_columns.csv
+  split:
+    cmd: python -m pipelines.split
+    deps:
+      - data/processed/prepared.csv
+      - pipelines/split.py
+      - pipelines/schemas.py
+    outs:
+      - data/processed/train.csv
+      - data/processed/test.csv
+      - data/processed/feedback_retrain.csv
+      - data/processed/feedback_monitor.csv
