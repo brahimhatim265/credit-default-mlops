@@ -1,0 +1,13 @@
+MLFLOW_TRACKING_URI=http://localhost:5000 python -m scripts.make_dummy_model
+/home/lenovo/credit-default-mlops/.venv/lib/python3.11/site-packages/mlflow/types/utils.py:440: UserWarning: Hint: Inferred schema contains integer column(s). Integer columns in Python cannot represent missing values. If your input data contains missing values at inference time, it will be encoded as floats and will cause a schema enforcement error. The best way to avoid this problem is to infer the model schema based on a realistic data sample (training dataset) that includes missing values. Alternatively, you can declare integer columns as doubles (float64) whenever these columns may have missing values. See `Handling Integers With Missing Values <https://www.mlflow.org/docs/latest/models.html#handling-integers-with-missing-values>`_ for more details.
+  warnings.warn(
+Successfully registered model 'credit_default_model'.
+2026/12/03 12:45:42 INFO mlflow.store.model_registry.abstract_store: Waiting up to 300 seconds for model version to finish creation. Model name: credit_default_model, version 1
+Created version '1' of model 'credit_default_model'.
+🏃 View run dummy-model at: http://localhost:5000/#/experiments/2/runs/fa6ad2fba287452f9b5b0c7df90dee3c
+🧪 View experiment at: http://localhost:5000/#/experiments/2
+OK: registered credit_default_model version 1 (alias 'production', tag dummy=true)
+Load with: mlflow.sklearn.load_model('models:/credit_default_model@production')
+MLflow URL: http://localhost:5000   run id: fa6ad2fba287452f9b5b0c7df90dee3c
+Joblib file: tests/fixtures/dummy_model.joblib (4209 bytes)
+WARNING: this is a DUMMY model, not evaluated, do not present it as a real model.

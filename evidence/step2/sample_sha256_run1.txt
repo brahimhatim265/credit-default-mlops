@@ -1,0 +1,1 @@
+9629d91d5026638a9bd8ac1fc73c0691255a7bbf982cd09fe8039368b9ae82cf  tests/fixtures/sample_credit.csv
