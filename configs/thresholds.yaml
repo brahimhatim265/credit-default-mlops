@@ -1,0 +1,3 @@
+version: 1
+accept_below: 0.30   # provisoire, à calculer en J2 (décision #15)
+reject_from: 0.60    # provisoire
