@@ -1,8 +1,9 @@
 PYTHON ?= python3.11
 VENV := .venv
 COMPOSE := docker compose -f docker/docker-compose.yml
+MLFLOW_TRACKING_URI ?= http://localhost:5000
 
-.PHONY: setup mlflow-up mlflow-down lint pipeline test-data test-model test
+.PHONY: setup mlflow-up mlflow-down lint pipeline sample dummy-model test-data test-model test
 
 setup:
 	$(PYTHON) -m venv $(VENV)
@@ -22,6 +23,13 @@ lint:
 
 pipeline:
 	dvc repro
+
+sample:
+	python -m scripts.make_sample
+
+dummy-model:
+	@curl -sf $(MLFLOW_TRACKING_URI)/health >/dev/null || { echo "MLflow server not reachable at $(MLFLOW_TRACKING_URI): run 'make mlflow-up' first"; exit 1; }
+	MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) python -m scripts.make_dummy_model
 
 test-data:
 	pytest tests/data

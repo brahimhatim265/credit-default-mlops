@@ -1,0 +1,3 @@
+python -m scripts.make_sample
+OK: 500 rows written to tests/fixtures/sample_credit.csv
+default rate: sample 0.2220 / full data 0.2212
