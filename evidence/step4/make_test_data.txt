@@ -1,0 +1,22 @@
+pytest tests/data
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/claude/p/credit-default-mlops-main
+configfile: pytest.ini
+plugins: platformdirs-4.14.9, typeguard-4.6.1, anyio-4.16.0, hydra-core-1.3.8
+collected 42 items
+
+tests/data/test_prepare.py .......                                       [ 16%]
+tests/data/test_preprocessing.py ...                                     [ 23%]
+tests/data/test_schema.py ................                               [ 61%]
+tests/data/test_smoke.py .                                               [ 64%]
+tests/data/test_split.py ...............                                 [100%]
+
+=============================== warnings summary ===============================
+tests/data/test_prepare.py::test_prepared_file_columns_and_dtypes
+tests/data/test_prepare.py::test_prepared_file_keeps_raw_education
+  /home/claude/p/credit-default-mlops-main/pipelines/prepare.py:105: Pandas4Warning: The xlrd engine is deprecated and will be removed in a future version. Use the calamine engine instead, by setting engine='calamine'.
+    table = pd.read_excel(path, header=None, dtype=object, engine="xlrd")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 42 passed, 2 warnings in 3.47s ========================

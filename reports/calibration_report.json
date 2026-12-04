@@ -230,8 +230,8 @@
     "cv_pr_auc": 0.5018216429493173,
     "cv_roc_auc": 0.7254817509384588,
     "cv_brier": 0.14024105625243513,
-    "cv_recall_at_threshold": 0.46178686759956944,
-    "cv_precision_at_threshold": 0.5789473684210527,
-    "cv_f1_at_threshold": 0.5137724550898204
+    "cv_recall_at_threshold": 0.5972012917115178,
+    "cv_precision_at_threshold": 0.42454851545760636,
+    "cv_f1_at_threshold": 0.4962876822613829
   }
 }

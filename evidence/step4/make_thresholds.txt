@@ -1,0 +1,21 @@
+$ grep -n "test.csv\|test_csv\|read_csv\|read_excel\|open(" pipelines/thresholds.py
+(aucune ligne : le script ne lit aucun fichier de données lui-même)
+
+$ grep -n "read_csv" pipelines/train.py   # seule fonction de lecture utilisée
+108:    df = pd.read_csv(Path(data_dir) / "train.csv")
+
+# Preuve par absence : test.csv déplacé ailleurs, le script doit tourner quand même
+$ ls data/processed
+feedback_monitor.csv
+feedback_retrain.csv
+prepared.csv
+train.csv
+$ make thresholds
+python -m pipelines.thresholds 
+costs {'ca': 100.0, 'cr': 30.0, 'cm': 18.0} -> accept_below=0.18, reject_from=0.4
+model=logistic_regression calibration=isotonic cv_brier=0.1402 cv_pr_auc=0.5018
+check: step 3 numbers found again
+zones: accepted 0.689, review 0.162, refused 0.149; gate values {'min_recall': 0.56, 'min_precision': 0.39, 'min_pr_auc': 0.36, 'tolerance_pr_auc': 0.015}
+report: reports/threshold_report.md
+exit=0
+(test.csv remis en place)

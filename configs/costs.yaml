@@ -1,0 +1,15 @@
+# Matrice de coûts de la politique à trois zones (étape 4, décision #15).
+# HYPOTHÈSES de travail, pas des mesures : on ne connaît pas les vrais coûts d'une banque.
+# Seuls les RAPPORTS comptent (Ca = 100 sert d'unité de référence).
+#   ca : coût d'accepter un client qui fait défaut (perte sur le crédit)
+#   cr : coût de refuser un bon client (marge perdue)
+#   cm : coût d'un examen manuel (temps d'un analyste)
+# Choix : jeu B (validé le 2026-12-04), parmi trois jeux comparés (A: 100/25/15, B: 100/30/18, C: 100/40/20).
+# Justification : un défaut coûte environ 3,3 fois plus qu'un bon client perdu (cr = 30 % de ca) ;
+# un examen coûte 18 % d'un défaut ; condition de la zone d'examen : cm < ca*cr/(ca+cr) = 23,08.
+# Pourquoi B : part d'examen hors-échantillon d'environ 16 %, soit 9 points de marge sous la capacité de 25 % ;
+# stable si accept_below baisse de 0,01 ou 0,02 (A dépasserait 25 %) ; reste dans la plage visée de 15 à 25 %.
+# Les seuils de configs/thresholds.yaml sont DÉRIVÉS de ces trois nombres par pipelines/thresholds.py (--write).
+ca: 100
+cr: 30
+cm: 18
