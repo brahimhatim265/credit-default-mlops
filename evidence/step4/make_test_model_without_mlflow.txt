@@ -1,0 +1,29 @@
+pytest tests/model
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/claude/p/credit-default-mlops-main
+configfile: pytest.ini
+plugins: platformdirs-4.14.9, typeguard-4.6.1, anyio-4.16.0, hydra-core-1.3.8
+collected 98 items
+
+tests/model/test_dummy_model.py ................                         [ 16%]
+tests/model/test_features.py ...................                         [ 35%]
+tests/model/test_registry.py ssssss                                      [ 41%]
+tests/model/test_smoke.py .                                              [ 42%]
+tests/model/test_thresholds.py .............................             [ 72%]
+tests/model/test_train.py ......................                         [ 94%]
+tests/model/test_train_integration.py sssss                              [100%]
+
+=========================== short test summary info ============================
+SKIPPED [1] tests/model/test_registry.py:42: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_registry.py:47: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_registry.py:54: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_registry.py:66: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_registry.py:101: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_registry.py:110: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_train_integration.py:66: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_train_integration.py:86: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_train_integration.py:91: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_train_integration.py:111: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_train_integration.py:130: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+======================= 87 passed, 11 skipped in 12.88s ========================

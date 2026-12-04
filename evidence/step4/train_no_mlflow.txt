@@ -1,0 +1,9 @@
+Out-of-fold metrics (cross-validation on train.csv, NOT the test set):
+  cv_pr_auc = 0.501822
+  cv_roc_auc = 0.725482
+  cv_brier = 0.140241
+  cv_recall_at_threshold = 0.597201
+  cv_precision_at_threshold = 0.424549
+  cv_f1_at_threshold = 0.496288
+NOTE: cv_roc_auc = 0.725 is outside the indicative range (0.75-0.78); not a leak (< 0.85), but to be reported as is.
+Calibration: max gap in the threshold zone = 0.1587, recalibration needed = True, applied = isotonic

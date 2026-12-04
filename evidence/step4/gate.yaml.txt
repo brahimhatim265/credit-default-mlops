@@ -1,0 +1,10 @@
+version: 1
+# Quality-gate values (docs/contract_model.md section 7.1). Computed by the written rule of
+# pipelines/thresholds.py (GATE RULE) on the out-of-fold predictions of the reference model;
+# written by `python -m pipelines.thresholds --write` on 2026-12-04.
+# Positive class of recall / precision: score >= accept_below (decision #16).
+positive_definition: "score >= accept_below (0.18)"
+min_recall: 0.56
+min_precision: 0.39
+min_pr_auc: 0.36
+tolerance_pr_auc: 0.015
