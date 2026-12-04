@@ -1,3 +1,4 @@
 version: 1
-accept_below: 0.30   # provisoire, à calculer en J2 (décision #15)
-reject_from: 0.60    # provisoire
+# Derived from configs/costs.yaml (ca=100, cr=30, cm=18) by `python -m pipelines.thresholds --write` on 2026-12-04; do not edit by hand.
+accept_below: 0.18   # cm / ca
+reject_from: 0.4    # 1 - cm / cr

@@ -129,7 +129,8 @@ def test_params_follow_the_contract(data_dir):
     params = result.params
     assert params["model_type"] == "logistic_regression"
     assert params["seed"] == 42 and params["split"] == "70/15/15" and params["cv_folds"] == 5
-    assert (params["accept_below"], params["reject_from"]) == (0.30, 0.60)
+    saved = train.load_thresholds(THRESHOLDS)  # derived from configs/costs.yaml since step 4
+    assert (params["accept_below"], params["reject_from"]) == (saved["accept_below"], saved["reject_from"])
     assert "class_weight" not in params
 
 
