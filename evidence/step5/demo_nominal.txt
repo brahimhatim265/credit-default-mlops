@@ -1,0 +1,62 @@
+MLFLOW_TRACKING_URI=http://localhost:5000 python -m scripts.demo nominal
+NOTE: cv_roc_auc = 0.725 is outside the indicative range (0.75-0.78); not a leak (< 0.85), but to be reported as is.
+/home/lenovo/credit-default-mlops/.venv/lib/python3.11/site-packages/mlflow/types/utils.py:440: UserWarning: Hint: Inferred schema contains integer column(s). Integer columns in Python cannot represent missing values. If your input data contains missing values at inference time, it will be encoded as floats and will cause a schema enforcement error. The best way to avoid this problem is to infer the model schema based on a realistic data sample (training dataset) that includes missing values. Alternatively, you can declare integer columns as doubles (float64) whenever these columns may have missing values. See `Handling Integers With Missing Values <https://www.mlflow.org/docs/latest/models.html#handling-integers-with-missing-values>`_ for more details.
+  warnings.warn(
+Out-of-fold metrics (cross-validation on train.csv, NOT the test set):
+  cv_pr_auc = 0.501822
+  cv_roc_auc = 0.725482
+  cv_brier = 0.140241
+  cv_recall_at_threshold = 0.597201
+  cv_precision_at_threshold = 0.424549
+  cv_f1_at_threshold = 0.496288
+Calibration: max gap in the threshold zone = 0.1587, recalibration needed = True, applied = isotonic
+🏃 View run reference-logistic_regression at: http://localhost:5000/#/experiments/3/runs/46b1fdd032b94c58b9644770dc2f6f0d
+🧪 View experiment at: http://localhost:5000/#/experiments/3
+OK: run logged in experiment 'credit-default' (not registered, no alias touched)
+MLflow URL: http://localhost:5000   run id: 46b1fdd032b94c58b9644770dc2f6f0d
+Model URI: models:/m-957d5a320fc347d6a9f31e5c0fac6816
+Run id written in reports/last_train_run.json
+Downloading artifacts:   0%|          | 0/8 [00:00<?, ?it/s]Downloading artifacts:  12%|█▎        | 1/8 [00:00<00:00, 11305.40it/s]Downloading artifacts:  25%|██▌       | 2/8 [00:00<00:00, 132.22it/s]  Downloading artifacts:  38%|███▊      | 3/8 [00:00<00:00, 140.85it/s]Downloading artifacts:  50%|█████     | 4/8 [00:00<00:00, 119.50it/s]Downloading artifacts:  62%|██████▎   | 5/8 [00:00<00:00, 112.23it/s]Downloading artifacts:  75%|███████▌  | 6/8 [00:00<00:00, 107.14it/s]Downloading artifacts:  88%|████████▊ | 7/8 [00:00<00:00, 107.77it/s]Downloading artifacts: 100%|██████████| 8/8 [00:00<00:00, 112.71it/s]Downloading artifacts: 100%|██████████| 8/8 [00:00<00:00, 112.03it/s]
+Registered model 'credit_default_model' already exists. Creating a new version of this model...
+2026/12/05 15:20:27 INFO mlflow.store.model_registry.abstract_store: Waiting up to 300 seconds for model version to finish creation. Model name: credit_default_model, version 2
+Created version '2' of model 'credit_default_model'.
+Gate: PASSED (run 46b1fdd032b94c58b9644770dc2f6f0d)
+  [skipped] condition 1 - PR-AUC ≥ PR-AUC de la production − tolérance: condition SAUTÉE (ni réussie ni échouée) : la version 1 en production est le modèle factice (dummy=true, sans métriques) : ce n'est pas une référence
+  [passed ] condition 2 - PR-AUC ≥ plancher absolu: valeur mesurée 0.496407 ≥ seuil 0.360000
+  [passed ] condition 3 - Rappel ≥ minimum (positif = score ≥ accept_below): valeur mesurée 0.595980 ≥ seuil 0.560000
+  [passed ] condition 4 - Précision ≥ minimum (positif = score ≥ accept_below): valeur mesurée 0.402580 ≥ seuil 0.390000
+  [passed ] condition 5 - Tests de données et de modèle verts: `make test-data test-model` : code de sortie 0
+
+PROMOTED: credit_default_model version 2 registered, tag gate_status=passed, alias 'staging' set.
+Alias 'production' was NOT touched (scripts/release.py, person B).
+Check OK: models:/credit_default_model@staging loads in a fresh process (only common/ importable): fresh-process-ok /tmp/tmpbdsm6dcl/code/common/__init__.py p_default=0.190609
+
+==============================================================================
+DEMO NOMINAL: a valid candidate is promoted to staging
+Shows: train (new run) -> gate (condition 1 skipped while production is the dummy, conditions 2 to 5 passed) -> new version + gate_status=passed + alias staging, production untouched, row 'acceptée' in reports/acceptance_log.md.
+==============================================================================
+Registry before: {'count': 1, 'numbers': [1], 'production': '1', 'staging': None}. Condition 1 expected: skipped (production v1 is the dummy model (dummy=true)).
+
+
+Checks:
+  [OK] promote.py exit code is 0 (got 0)
+  [OK] gate status is passed
+  [OK] condition 1 is SKIPPED (not 'passed')
+  [OK] condition 2 passed
+  [OK] condition 3 passed
+  [OK] condition 4 passed
+  [OK] condition 5 passed
+      test metric pr_auc = 0.496407
+      test metric brier = 0.142261
+      test metric recall_at_threshold = 0.595980
+      test metric precision_at_threshold = 0.402580
+      test metric f1_at_threshold = 0.480551
+  [OK] one new version registered (1 -> 2)
+  [OK] alias staging -> version 2
+  [OK] version tag gate_status=passed
+  [OK] alias production unchanged (version 1)
+  [OK] run tag gate_status=passed
+  [OK] row 'acceptée' in reports/acceptance_log.md
+Gate report copied to evidence/step5/gate_report_accepted.json and .md
+
+DEMO SUCCEEDED: candidate promoted to staging, production untouched.

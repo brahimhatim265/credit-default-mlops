@@ -19,6 +19,7 @@ The raw file is never modified.
 import argparse
 import hashlib
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -205,6 +206,28 @@ def run(
     }
 
 
+def write_quality_report(path: Path, raw_path: Path | None, message: str) -> None:
+    """Readable data-quality report written when the validation stops the pipeline (French).
+
+    Only called on failure and only when --report is given: on success nothing is written.
+    """
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    now = datetime.now(UTC).isoformat(timespec="seconds")
+    path.write_text(
+        "# Rapport de qualité des données : fichier REFUSÉ\n\n"
+        f"- Date (UTC) : {now}\n"
+        f"- Fichier analysé : `{raw_path}`\n"
+        "- Résultat : **validation échouée, le pipeline s'arrête avant tout entraînement**.\n"
+        "- Aucun fichier de `data/processed/` ni de `data/audit/` n'a été écrit.\n\n"
+        "## Problèmes détectés (champ, contrôle en échec, lignes fautives)\n\n"
+        "Les numéros de ligne sont les index des lignes de données (0 = première ligne après "
+        "l'en-tête).\n\n"
+        f"```\n{message}\n```\n",
+        encoding="utf-8",
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Prepare the credit-default data.")
     parser.add_argument("--raw", type=Path, help="raw file (default: the file in data/raw)")
@@ -216,6 +239,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--processed-dir", type=Path, default=PROCESSED_DIR)
     parser.add_argument("--audit-dir", type=Path, default=AUDIT_DIR)
+    parser.add_argument(
+        "--report", type=Path, default=None,
+        help="write a readable data-quality report here when the validation fails "
+        "(default: no report file, the error is only printed)",
+    )  # fmt: skip
     args = parser.parse_args(argv)
 
     try:
@@ -228,6 +256,9 @@ def main(argv: list[str] | None = None) -> int:
         summary = run(raw_path, sums_path, args.processed_dir, args.audit_dir)
     except (PrepareError, DataValidationError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
+        if args.report is not None:
+            write_quality_report(args.report, args.raw or DEFAULT_SUMS.parent, str(exc))
+            print(f"Data-quality report written: {args.report}", file=sys.stderr)
         return 1
 
     if summary["content_duplicates"]:

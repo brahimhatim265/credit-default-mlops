@@ -1,0 +1,60 @@
+MLFLOW_TRACKING_URI=http://localhost:5000 python -m scripts.demo fail-gate
+NOTE: cv_roc_auc = 0.493 is outside the indicative range (0.75-0.78); not a leak (< 0.85), but to be reported as is.
+/home/lenovo/credit-default-mlops/.venv/lib/python3.11/site-packages/mlflow/types/utils.py:440: UserWarning: Hint: Inferred schema contains integer column(s). Integer columns in Python cannot represent missing values. If your input data contains missing values at inference time, it will be encoded as floats and will cause a schema enforcement error. The best way to avoid this problem is to infer the model schema based on a realistic data sample (training dataset) that includes missing values. Alternatively, you can declare integer columns as doubles (float64) whenever these columns may have missing values. See `Handling Integers With Missing Values <https://www.mlflow.org/docs/latest/models.html#handling-integers-with-missing-values>`_ for more details.
+  warnings.warn(
+DEMO: this candidate is DELIBERATELY DEGRADED (train labels shuffled). It must be rejected by the gate.
+Out-of-fold metrics (cross-validation on train.csv, NOT the test set):
+  cv_pr_auc = 0.218979
+  cv_roc_auc = 0.493206
+  cv_brier = 0.172588
+  cv_recall_at_threshold = 0.985791
+  cv_precision_at_threshold = 0.221411
+  cv_f1_at_threshold = 0.361605
+Calibration: max gap in the threshold zone = 0.0020, recalibration needed = False, applied = none
+🏃 View run demo-degraded-shuffled-labels at: http://localhost:5000/#/experiments/3/runs/63cd7d280c12465fb3c43303a7a45b3f
+🧪 View experiment at: http://localhost:5000/#/experiments/3
+OK: run logged in experiment 'credit-default' (not registered, no alias touched)
+MLflow URL: http://localhost:5000   run id: 63cd7d280c12465fb3c43303a7a45b3f
+Model URI: models:/m-0c15a7454ac24c82aebb8da28cb5d56b
+Run id written in reports/last_train_run.json
+Downloading artifacts:   0%|          | 0/8 [00:00<?, ?it/s]Downloading artifacts:  12%|█▎        | 1/8 [00:00<00:00, 6096.37it/s]Downloading artifacts:  25%|██▌       | 2/8 [00:00<00:00, 5102.56it/s]Downloading artifacts:  38%|███▊      | 3/8 [00:00<00:00, 372.32it/s] Downloading artifacts:  50%|█████     | 4/8 [00:00<00:00, 461.76it/s]Downloading artifacts:  62%|██████▎   | 5/8 [00:00<00:00, 165.58it/s]Downloading artifacts:  75%|███████▌  | 6/8 [00:00<00:00, 127.75it/s]Downloading artifacts:  88%|████████▊ | 7/8 [00:00<00:00, 133.74it/s]Downloading artifacts: 100%|██████████| 8/8 [00:00<00:00, 143.42it/s]Downloading artifacts: 100%|██████████| 8/8 [00:00<00:00, 142.30it/s]
+Gate: REJECTED (run 63cd7d280c12465fb3c43303a7a45b3f)
+  [skipped] condition 1 - PR-AUC ≥ PR-AUC de la production − tolérance: condition SAUTÉE (ni réussie ni échouée) : la version 1 en production est le modèle factice (dummy=true, sans métriques) : ce n'est pas une référence
+  [failed ] condition 2 - PR-AUC ≥ plancher absolu: valeur mesurée 0.212201 < seuil 0.360000
+  [passed ] condition 3 - Rappel ≥ minimum (positif = score ≥ accept_below): valeur mesurée 0.993970 ≥ seuil 0.560000
+  [failed ] condition 4 - Précision ≥ minimum (positif = score ≥ accept_below): valeur mesurée 0.222397 < seuil 0.390000
+  [passed ] condition 5 - Tests de données et de modèle verts: `make test-data test-model` : code de sortie 0
+
+REJECTED: nothing registered, no alias touched. Failed condition(s):
+  - condition 2 (PR-AUC ≥ plancher absolu): measured 0.212201, threshold >= 0.360000
+  - condition 4 (Précision ≥ minimum (positif = score ≥ accept_below)): measured 0.222397, threshold >= 0.390000
+Proof of non-promotion: run tagged gate_status=rejected + artifact gate_report.json
+
+==============================================================================
+DEMO FAIL-GATE: a DELIBERATELY DEGRADED candidate is rejected by the gate
+Shows: same path as the nominal demo (train -> gate -> promote.py), but the train labels are shuffled (seed fixed), so the model has no information. Expected: gate FAILED (at least precision and PR-AUC), condition 1 skipped while production is the dummy (not presented as passed), number of registry versions unchanged, run tagged gate_status=rejected with the artifact gate_report.json, row 'rejetée' in the log.
+==============================================================================
+Registry before: {'count': 2, 'numbers': [1, 2], 'production': '1', 'staging': '2'}. Condition 1 expected: skipped (production v1 is the dummy model (dummy=true)).
+
+
+Checks:
+  [OK] promote.py exit code is 1 = rejected (got 1)
+  [OK] gate status is rejected
+  [OK] condition 4 (precision) FAILED
+  [OK] condition 2 (PR-AUC floor) FAILED
+  [OK] condition 1 is SKIPPED (production is the dummy), not 'passed'
+      failed: condition 2 PR-AUC ≥ plancher absolu: measured 0.212201, threshold >= 0.360000
+      failed: condition 4 Précision ≥ minimum (positif = score ≥ accept_below): measured 0.222397, threshold >= 0.390000
+      test metric pr_auc = 0.212201
+      test metric brier = 0.172538
+      test metric recall_at_threshold = 0.993970
+      test metric precision_at_threshold = 0.222397
+      test metric f1_at_threshold = 0.363469
+  [OK] number of registry versions identical (2 -> 2)
+  [OK] aliases staging/production unchanged
+  [OK] run tag gate_status=rejected
+  [OK] artifact gate_report.json attached to the run
+  [OK] row 'rejetée' in reports/acceptance_log.md
+Gate report copied to evidence/step5/gate_report_rejected.json and .md
+
+DEMO SUCCEEDED: degraded candidate rejected, nothing registered.

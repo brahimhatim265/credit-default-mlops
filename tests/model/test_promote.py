@@ -1,0 +1,202 @@
+"""Tests of scripts/promote.py: NO MLflow server (CI-safe).
+
+The registry is a stand-in (FakeRegistry) that records every call, and the gate result is built
+by the real decision code of pipelines/gate.py. The stand-in REFUSES to touch the alias
+`production`: if promote.py ever tried, the test would fail.
+"""
+
+from datetime import UTC, datetime
+from pathlib import Path
+
+from pipelines import gate
+from pipelines.gate import GateError, GateResult
+from scripts import promote
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+CFG = {"min_recall": 0.56, "min_precision": 0.39, "min_pr_auc": 0.36, "tolerance_pr_auc": 0.015}
+NOW = datetime(2026, 12, 5, 10, 30, tzinfo=UTC)
+DUMMY = {"state": "dummy", "version": "1", "run_id": None, "pr_auc": None, "test_set_sha256": None}
+
+
+def make_result(passed: bool, run_id="run-xyz", degraded=False) -> GateResult:
+    metrics = (
+        {"pr_auc": 0.5, "brier": 0.14, "recall_at_threshold": 0.7,
+         "precision_at_threshold": 0.5, "f1_at_threshold": 0.58}
+        if passed
+        else {"pr_auc": 0.22, "brier": 0.17, "recall_at_threshold": 0.99,
+              "precision_at_threshold": 0.22, "f1_at_threshold": 0.36}
+    )  # fmt: skip
+    tests = {"passed": True, "returncode": 0, "command": "make test-data test-model"}
+    conditions = gate.evaluate_conditions(metrics, CFG, DUMMY, tests)
+    status = gate.decide(conditions)
+    report = gate.build_report(
+        run_id=run_id, model_uri="models:/m-abc", created_at="2026-12-05T10:30:00+00:00",
+        git_commit="abc1234", test_sha256="f" * 64,
+        thresholds={"accept_below": 0.18, "reject_from": 0.4}, gate=CFG, metrics=metrics,
+        reference=DUMMY, conditions=conditions, status=status, tests=tests,
+        model_type="logistic_regression",
+        candidate_kind="degraded_shuffled_labels" if degraded else None,
+    )  # fmt: skip
+    return GateResult(status, conditions, metrics, report)
+
+
+class FakeRegistry:
+    def __init__(self, versions=1, aliases=None, loads=True):
+        self.n_versions, self.aliases = versions, dict(aliases or {"production": "1"})
+        self.version_tags, self.calls, self.loads = {}, [], loads
+
+    def get_alias(self, alias):
+        return self.aliases.get(alias)
+
+    def register(self, model_uri, run_id, tags):
+        self.calls.append(("register", model_uri, run_id))
+        self.n_versions += 1
+        self.version_tags[str(self.n_versions)] = dict(tags)
+        return str(self.n_versions)
+
+    def set_alias(self, alias, version):
+        assert alias != "production", "promote.py must NEVER touch the alias production"
+        self.calls.append(("set_alias", alias, version))
+        self.aliases[alias] = version
+
+    def verify_loads(self, alias, repo_root):
+        self.calls.append(("verify", alias))
+        return (True, "fresh-process-ok common p_default=0.200000") if self.loads else (
+            False, "ModuleNotFoundError: common"
+        )
+
+
+def do_promote(tmp_path, result=None, error=None, registry=None, decision_ref=""):
+    registry = registry or FakeRegistry()
+    seen = []
+
+    def gate_fn(run_id):
+        seen.append(run_id)
+        if error:
+            raise error
+        return result
+
+    code = promote.promote(
+        "run-xyz", gate_fn=gate_fn, registry=registry, log_path=tmp_path / "acceptance_log.md",
+        decision_ref=decision_ref, repo_root=REPO_ROOT, now=NOW,
+    )  # fmt: skip
+    return code, registry, seen
+
+
+def log_rows(tmp_path):
+    lines = (tmp_path / "acceptance_log.md").read_text(encoding="utf-8").splitlines()
+    return [ln for ln in lines if ln.startswith("| ") and "---" not in ln][1:]  # drop header
+
+
+# --- gate passed -----------------------------------------------------------------------------------
+
+
+def test_passed_gate_registers_tags_and_sets_staging_only(tmp_path):
+    code, registry, seen = do_promote(tmp_path, make_result(True))
+    assert code == 0 and seen == ["run-xyz"]
+    assert ("register", "models:/m-abc", "run-xyz") in registry.calls
+    assert ("set_alias", "staging", "2") in registry.calls
+    assert [c for c in registry.calls if c[0] == "set_alias"] == [("set_alias", "staging", "2")]
+    assert registry.aliases["production"] == "1"  # untouched
+    tags = registry.version_tags["2"]
+    assert tags["gate_status"] == "passed"
+    assert tags["git_commit"] == "abc1234" and tags["test_set_sha256"] == "f" * 64
+    assert "previous_production_version" not in tags  # that is release.py (person B)
+
+
+def test_passed_gate_is_logged_with_version_alias_and_skipped_condition(tmp_path):
+    do_promote(tmp_path, make_result(True), decision_ref="#29")
+    (row,) = log_rows(tmp_path)
+    assert "acceptée" in row and "v2 / staging" in row and "run-xyz" in row and "#29" in row
+    assert "sautée(s) : 1" in row
+    assert "2026-12-05 10:30:00" in row
+
+
+def test_previous_staging_is_noted_when_moved(tmp_path):
+    registry = FakeRegistry(versions=2, aliases={"production": "1", "staging": "2"})
+    code, registry, _ = do_promote(tmp_path, make_result(True), registry=registry)
+    assert code == 0 and registry.aliases["staging"] == "3"
+    assert "ancien staging : v2" in log_rows(tmp_path)[0]
+
+
+def test_staging_that_does_not_load_is_reported_loudly(tmp_path, capsys):
+    code, _registry, _ = do_promote(tmp_path, make_result(True), registry=FakeRegistry(loads=False))
+    assert code == 3
+    assert "does NOT load" in capsys.readouterr().err
+    assert "ne se charge pas" in log_rows(tmp_path)[0]
+
+
+# --- gate failed -----------------------------------------------------------------------------------
+
+
+def test_failed_gate_registers_nothing_and_touches_no_alias(tmp_path, capsys):
+    registry = FakeRegistry(aliases={"production": "1", "staging": "2"}, versions=2)
+    code, registry, _ = do_promote(tmp_path, make_result(False), registry=registry)
+    assert code == 1
+    assert registry.calls == []  # no register, no set_alias, not even a load check
+    assert registry.n_versions == 2 and registry.aliases == {"production": "1", "staging": "2"}
+    out = capsys.readouterr().out
+    assert "REJECTED" in out and "condition 4" in out and "condition 2" in out
+
+
+def test_failed_gate_is_logged_with_the_failed_conditions(tmp_path):
+    do_promote(tmp_path, make_result(False, degraded=True))
+    (row,) = log_rows(tmp_path)
+    assert "rejetée" in row and "non enregistrée" in row
+    assert "4. Précision" in row and "0.220000" in row and "2. PR-AUC" in row
+    assert "volontairement dégradé" in row
+
+
+# --- gate error ------------------------------------------------------------------------------------
+
+
+def test_gate_error_stops_with_code_2_and_registers_nothing(tmp_path, capsys):
+    code, registry, seen = do_promote(tmp_path, error=GateError("run already evaluated"))
+    assert code == 2 and seen == ["run-xyz"]
+    assert registry.calls == []
+    assert "GATE ERROR" in capsys.readouterr().err
+    assert not (tmp_path / "acceptance_log.md").exists()  # nothing was evaluated
+
+
+# --- no way around the gate; log file ------------------------------------------------------------------
+
+
+def test_promote_always_calls_the_gate_and_has_no_bypass_option():
+    import inspect
+
+    assert "gate_fn" in inspect.signature(promote.promote).parameters
+    source = (REPO_ROOT / "scripts" / "promote.py").read_text(encoding="utf-8")
+    for forbidden in ("--skip", "--force", "--no-gate", "--bypass"):
+        assert forbidden not in source
+    # the alias production is only ever mentioned in comments / docstrings / the never-rule
+    assert 'set_alias("production"' not in source and "set_alias('production'" not in source
+    tag_lines = [ln for ln in source.splitlines() if "previous_production_version" in ln]
+    assert all(ln.lstrip().startswith(("#", "It ", "\"")) or "never writes" in ln
+               for ln in tag_lines)  # only mentioned in the docstring, never written
+
+
+def test_acceptance_log_is_a_markdown_table_that_grows(tmp_path):
+    do_promote(tmp_path, make_result(True))
+    do_promote(tmp_path, make_result(False, run_id="run-two"))
+    text = (tmp_path / "acceptance_log.md").read_text(encoding="utf-8")
+    assert text.startswith("# Journal d'acceptation")
+    assert "| Date (UTC) | Type de modèle | Run | Statut |" in text
+    assert text.count("\n| 2026-12-05") == 2
+    assert len(log_rows(tmp_path)) == 2
+
+
+def test_pipe_characters_do_not_break_the_table(tmp_path):
+    promote.append_acceptance_row(tmp_path / "log.md", ["a|b", "c", "d", "e", "f", "g", "h"])
+    assert "a/b" in (tmp_path / "log.md").read_text(encoding="utf-8")
+
+
+def test_registry_error_after_a_passed_gate_is_reported_and_logged(tmp_path, capsys):
+    class BrokenRegistry(FakeRegistry):
+        def register(self, model_uri, run_id, tags):
+            raise RuntimeError("registry down")
+
+    code, registry, _ = do_promote(tmp_path, make_result(True), registry=BrokenRegistry())
+    assert code == 3
+    assert "registry step failed" in capsys.readouterr().err
+    assert "enregistrement en échec" in log_rows(tmp_path)[0]
+    assert registry.aliases == {"production": "1"}  # no alias moved

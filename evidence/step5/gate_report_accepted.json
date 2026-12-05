@@ -1,0 +1,93 @@
+{
+  "run_id": "46b1fdd032b94c58b9644770dc2f6f0d",
+  "model_uri": "models:/m-957d5a320fc347d6a9f31e5c0fac6816",
+  "model_type": "logistic_regression",
+  "candidate_kind": null,
+  "created_at": "2026-12-05T15:20:26+00:00",
+  "git_commit": "def048f",
+  "test_set_sha256": "6809328fd3ad4ef94f7caaa531b92cebf07d99cfc750af1a602f6666ac8213ce",
+  "status": "passed",
+  "decision_thresholds": {
+    "accept_below": 0.18,
+    "reject_from": 0.4
+  },
+  "gate_config": {
+    "min_recall": 0.56,
+    "min_precision": 0.39,
+    "min_pr_auc": 0.36,
+    "tolerance_pr_auc": 0.015
+  },
+  "positive_definition": "score >= accept_below",
+  "test_metrics": {
+    "pr_auc": 0.49640746720287976,
+    "brier": 0.14226139092081874,
+    "recall_at_threshold": 0.5959798994974874,
+    "precision_at_threshold": 0.4025797691785472,
+    "f1_at_threshold": 0.4805510534846029
+  },
+  "production_reference": {
+    "state": "dummy",
+    "version": "1",
+    "run_id": null,
+    "pr_auc": null,
+    "test_set_sha256": null
+  },
+  "tests_run": {
+    "passed": true,
+    "returncode": 0,
+    "command": "make test-data test-model",
+    "output_tail": "rootdir: /home/lenovo/credit-default-mlops\nconfigfile: pytest.ini\nplugins: anyio-4.16.0, platformdirs-4.14.9, typeguard-4.6.1, hydra-core-1.3.8\ncollected 199 items\n\ntests/model/test_dummy_model.py ................                         [  8%]\ntests/model/test_features.py ...................                         [ 17%]\ntests/model/test_gate.py ............................................... [ 41%]\n.................................                                        [ 57%]\ntests/model/test_interface.py ....                                       [ 59%]\ntests/model/test_promote.py ...........                                  [ 65%]\ntests/model/test_registry.py .......                                     [ 68%]\ntests/model/test_smoke.py .                                              [ 69%]\ntests/model/test_thresholds.py .............................             [ 83%]\ntests/model/test_train.py ...........................                    [ 97%]\ntests/model/test_train_integration.py .....                              [100%]\n\n=============================== warnings summary ===============================\ntests/model/test_train_integration.py::test_run_has_params_metrics_and_tags\n  /home/lenovo/credit-default-mlops/.venv/lib/python3.11/site-packages/mlflow/types/utils.py:440: UserWarning: Hint: Inferred schema contains integer column(s). Integer columns in Python cannot represent missing values. If your input data contains missing values at inference time, it will be encoded as floats and will cause a schema enforcement error. The best way to avoid this problem is to infer the model schema based on a realistic data sample (training dataset) that includes missing values. Alternatively, you can declare integer columns as doubles (float64) whenever these columns may have missing values. See `Handling Integers With Missing Values <https://www.mlflow.org/docs/latest/models.html#handling-integers-with-missing-values>`_ for more details.\n    warnings.warn(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n================== 199 passed, 1 warning in 98.76s (0:01:38) ===================\nmake[1]: Leaving directory '/home/lenovo/credit-default-mlops'"
+  },
+  "conditions": [
+    {
+      "number": 1,
+      "name": "pr_auc_vs_production",
+      "label": "PR-AUC ≥ PR-AUC de la production − tolérance",
+      "measured": 0.49640746720287976,
+      "threshold": null,
+      "comparator": ">=",
+      "status": "skipped",
+      "reason": "condition SAUTÉE (ni réussie ni échouée) : la version 1 en production est le modèle factice (dummy=true, sans métriques) : ce n'est pas une référence"
+    },
+    {
+      "number": 2,
+      "name": "pr_auc_floor",
+      "label": "PR-AUC ≥ plancher absolu",
+      "measured": 0.49640746720287976,
+      "threshold": 0.36,
+      "comparator": ">=",
+      "status": "passed",
+      "reason": "valeur mesurée 0.496407 ≥ seuil 0.360000"
+    },
+    {
+      "number": 3,
+      "name": "recall_at_threshold",
+      "label": "Rappel ≥ minimum (positif = score ≥ accept_below)",
+      "measured": 0.5959798994974874,
+      "threshold": 0.56,
+      "comparator": ">=",
+      "status": "passed",
+      "reason": "valeur mesurée 0.595980 ≥ seuil 0.560000"
+    },
+    {
+      "number": 4,
+      "name": "precision_at_threshold",
+      "label": "Précision ≥ minimum (positif = score ≥ accept_below)",
+      "measured": 0.4025797691785472,
+      "threshold": 0.39,
+      "comparator": ">=",
+      "status": "passed",
+      "reason": "valeur mesurée 0.402580 ≥ seuil 0.390000"
+    },
+    {
+      "number": 5,
+      "name": "tests_green",
+      "label": "Tests de données et de modèle verts",
+      "measured": 1.0,
+      "threshold": 1.0,
+      "comparator": "==",
+      "status": "passed",
+      "reason": "`make test-data test-model` : code de sortie 0"
+    }
+  ]
+}

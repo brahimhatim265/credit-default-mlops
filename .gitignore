@@ -21,3 +21,7 @@ data/processed/*
 # Grafana / Prometheus locaux
 monitoring/data/
 *:Zone.Identifier
+
+# Étape 5 : fichiers lus par des scripts, non versionnés
+reports/last_train_run.json
+reports/data_quality_report.md

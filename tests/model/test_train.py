@@ -245,3 +245,50 @@ def test_skops_trusted_types_only_lists_common_and_sklearn(data_dir):
 def test_target_is_not_among_the_model_inputs(data_dir):
     X, _ = train.load_train(data_dir)
     assert TARGET_COLUMN not in X.columns
+
+
+# --- degraded candidate of the gate demo (step 5) -------------------------------------------------------
+
+
+def test_shuffled_labels_give_a_model_without_information(data_dir):
+    normal = train.train_reference(data_dir, 42, THRESHOLDS, calibration=None)
+    degraded = train.train_reference(data_dir, 42, THRESHOLDS, calibration=None, shuffle_labels=True)
+    assert normal.metrics["cv_roc_auc"] > 0.65
+    assert abs(degraded.metrics["cv_roc_auc"] - 0.5) < 0.15  # nothing to learn
+    assert degraded.params["candidate_kind"] == train.DEGRADED_KIND
+    assert "candidate_kind" not in normal.params
+    assert float(degraded.y.mean()) == pytest.approx(float(normal.y.mean()))  # same prevalence
+
+
+def test_shuffled_labels_are_deterministic(data_dir):
+    first = train.train_reference(data_dir, 42, THRESHOLDS, calibration=None, shuffle_labels=True)
+    second = train.train_reference(data_dir, 42, THRESHOLDS, calibration=None, shuffle_labels=True)
+    assert first.metrics == second.metrics
+
+
+def test_cli_degraded_option_is_announced_and_needs_no_mlflow(data_dir, tmp_path, capsys):
+    code = train.main(
+        ["--data-dir", str(data_dir), "--report-dir", str(tmp_path / "reports"),
+         "--thresholds", str(THRESHOLDS), "--no-mlflow", "--degraded-shuffled-labels"]
+    )  # fmt: skip
+    assert code == 0
+    assert "DELIBERATELY DEGRADED" in capsys.readouterr().out
+
+
+def test_last_run_file_is_readable_by_a_script(tmp_path):
+    import json
+
+    path = tmp_path / "last.json"
+    train.write_last_run({"run_id": "abc", "model_uri": "models:/m-1"}, "http://x:5000", path)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["run_id"] == "abc" and data["model_uri"] == "models:/m-1"
+
+
+def test_report_of_a_forced_no_calibration_run_does_not_crash_when_condition_a_is_true():
+    """Bug found in step 5: condition A true + calibration forced to none -> no Brier gain."""
+    table = train.calibration_analysis(
+        np.array([1] * 9 + [0] * 1).repeat(40), np.full(400, 0.5)  # observed 0.9 vs predicted 0.5
+    )
+    assert table["condition_A"] is True and table["relative_brier_gain"] is None
+    text = train.calibration_markdown(table, {"cv_pr_auc": 0.5, "cv_roc_auc": 0.5}, 400)
+    assert "condition B n'a pas été évaluée" in text

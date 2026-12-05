@@ -40,6 +40,7 @@ import os
 import subprocess
 import sys
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 
 import matplotlib
@@ -79,6 +80,8 @@ DEFAULT_TRACKING_URI = "http://localhost:5000"
 DATA_DIR = Path("data/processed")
 THRESHOLDS_PATH = Path("configs/thresholds.yaml")
 REPORT_DIR = Path("reports")
+LAST_RUN_PATH = REPORT_DIR / "last_train_run.json"  # not versioned (.gitignore), read by scripts
+DEGRADED_KIND = "degraded_shuffled_labels"
 DVC_LOCK_PATH = Path("dvc.lock")
 SUMS_PATH = Path("data/raw/SHA256SUMS")
 
@@ -275,6 +278,12 @@ def calibration_markdown(
             f"**Recalibration nécessaire** (méthode `{analysis['best_method']}`) : les deux "
             f"conditions sont vraies (gain relatif du Brier {analysis['relative_brier_gain']:.1%})."
         )
+    elif analysis["condition_A"] and analysis["relative_brier_gain"] is None:
+        decision = (
+            "**Pas de recalibration** : la condition A est vraie, mais la condition B n'a pas "
+            "été évaluée (la calibration a été forcée à « aucune », par exemple pour le candidat "
+            "dégradé de la démo de la gate)."
+        )
     elif analysis["condition_A"]:
         cands = analysis["recalibration_candidates_brier"]
         decision = (
@@ -409,15 +418,22 @@ def train_reference(
     thresholds_path: Path = THRESHOLDS_PATH,
     model_type: str = "logistic_regression",
     calibration: str | None = "auto",
+    shuffle_labels: bool = False,
     **hyperparams,
 ) -> ReferenceResult:
     """Cross-validate, apply the calibration rule, then fit on the whole train set. No MLflow.
 
     calibration: "auto" (default) follows the written rule of the module docstring;
     None forces no calibration; "sigmoid" / "isotonic" force that method (experiments).
+    shuffle_labels: DEMO ONLY (make demo-fail-gate). The train labels are randomly permuted
+    (seed fixed), so the model learns nothing: a deliberately bad candidate that goes through
+    the SAME path as any other (train -> gate -> promote.py). It is no way around the gate.
     """
     thresholds = load_thresholds(thresholds_path)
     X, y = load_train(data_dir)
+    if shuffle_labels:
+        shuffled = np.random.RandomState(seed).permutation(y.to_numpy())
+        y = pd.Series(shuffled, index=y.index, name=y.name)
     base = build_pipeline(model_type, seed, **hyperparams)
     oof = out_of_fold_probabilities(base, X, y, seed)
 
@@ -452,6 +468,8 @@ def train_reference(
         "calibration": chosen or "none",
         **thresholds,
     }
+    if shuffle_labels:
+        params.update({"candidate_kind": DEGRADED_KIND, "shuffle_labels": "true"})
     return ReferenceResult(
         model_type, used, chosen, thresholds, metrics, analysis, analysis_after, final, X, y, oof,
         params,
@@ -548,10 +566,13 @@ def log_to_mlflow(
     report_paths: dict,
     tracking_uri: str,
     experiment: str = EXPERIMENT,
+    run_name: str | None = None,
 ) -> dict:
     """Log params, metrics, tags, artifacts and the Pipeline as a run artifact.
 
     The model is NOT registered (no registered_model_name) and no alias is touched.
+    The URI of the logged model is also written in the run tag `model_uri`, which is how the
+    gate and promote.py find the model of a candidate (an `m-...` id in MLflow 3).
     """
     import mlflow
     import mlflow.sklearn
@@ -565,7 +586,7 @@ def log_to_mlflow(
     log_model_params = inspect.signature(mlflow.sklearn.log_model).parameters
     name_argument = "name" if "name" in log_model_params else "artifact_path"  # MLflow 3 vs 2
 
-    with mlflow.start_run(run_name=f"reference-{result.model_type}") as run:
+    with mlflow.start_run(run_name=run_name or f"reference-{result.model_type}") as run:
         mlflow.log_params(result.params)
         mlflow.log_metrics(result.metrics)
         mlflow.set_tags(tags)
@@ -578,7 +599,23 @@ def log_to_mlflow(
             code_paths=["common"],
             skops_trusted_types=skops_trusted_types(result.pipeline),
         )
+        if getattr(info, "model_uri", None):
+            mlflow.set_tag("model_uri", info.model_uri)
     return {"run_id": run.info.run_id, "model_uri": getattr(info, "model_uri", None)}
+
+
+def write_last_run(logged: dict, tracking_uri: str, path: Path = LAST_RUN_PATH) -> None:
+    """Make the id of the run readable by a script (not versioned, see .gitignore)."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "run_id": logged["run_id"],
+        "model_uri": logged["model_uri"],
+        "experiment": EXPERIMENT,
+        "tracking_uri": tracking_uri,
+        "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
+    }
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
 # --- command line -----------------------------------------------------------------------------
@@ -600,6 +637,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--no-mlflow", action="store_true", help="compute and print the metrics, log nothing"
     )
+    parser.add_argument(
+        "--degraded-shuffled-labels", action="store_true",
+        help="DEMO ONLY: shuffle the train labels (seed fixed) to build a deliberately bad "
+        "candidate for 'make demo-fail-gate'; the run is tagged candidate_kind",
+    )  # fmt: skip
+    parser.add_argument("--run-name", default=None, help="MLflow run name (default: automatic)")
+    parser.add_argument(
+        "--run-info", type=Path, default=LAST_RUN_PATH,
+        help="JSON file where the id of the created run is written (default: %(default)s)",
+    )  # fmt: skip
     args = parser.parse_args(argv)
 
     if not (args.data_dir / "train.csv").exists():
@@ -612,7 +659,14 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     calibration = None if args.calibration == "none" else args.calibration
-    result = train_reference(args.data_dir, args.seed, args.thresholds, calibration=calibration)
+    if args.degraded_shuffled_labels:
+        calibration = None  # a deliberately bad candidate: no recalibration of a noise model
+        print("DEMO: this candidate is DELIBERATELY DEGRADED (train labels shuffled). "
+              "It must be rejected by the gate.")
+    result = train_reference(
+        args.data_dir, args.seed, args.thresholds, calibration=calibration,
+        shuffle_labels=args.degraded_shuffled_labels,
+    )  # fmt: skip
     print("Out-of-fold metrics (cross-validation on train.csv, NOT the test set):")
     for name, value in result.metrics.items():
         print(f"  {name} = {value:.6f}")
@@ -630,10 +684,19 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.no_mlflow:
         return 0
-    logged = log_to_mlflow(result, collect_tags(args.data_dir), report_paths, args.tracking_uri)
+    tags = collect_tags(args.data_dir)
+    run_name = args.run_name
+    if args.degraded_shuffled_labels:
+        tags["candidate_kind"] = DEGRADED_KIND
+        run_name = run_name or "demo-degraded-shuffled-labels"
+    logged = log_to_mlflow(
+        result, tags, report_paths, args.tracking_uri, run_name=run_name
+    )
+    write_last_run(logged, args.tracking_uri, args.run_info)
     print(f"OK: run logged in experiment '{EXPERIMENT}' (not registered, no alias touched)")
     print(f"MLflow URL: {args.tracking_uri}   run id: {logged['run_id']}")
     print(f"Model URI: {logged['model_uri']}")
+    print(f"Run id written in {args.run_info}")
     return 0
 
 
