@@ -33,6 +33,14 @@ def typed(df: pd.DataFrame) -> pd.DataFrame:
     return X
 
 
+@pytest.fixture(autouse=True)
+def _allow_gate_in_tests(monkeypatch):
+    """The real gate sets QUALITY_GATE_RUNNING in the tests it launches (no recursion). These
+    tests call the gate with FAKES, so they must not inherit that variable when they are
+    themselves launched by the gate (condition 5)."""
+    monkeypatch.delenv("QUALITY_GATE_RUNNING", raising=False)
+
+
 @pytest.fixture(scope="session")
 def repo_root() -> Path:
     return REPO_ROOT

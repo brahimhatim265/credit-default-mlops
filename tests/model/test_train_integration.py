@@ -35,12 +35,16 @@ THRESHOLDS = Path(__file__).resolve().parents[2] / "configs" / "thresholds.yaml"
 
 
 def _registry_state(client):
+    """Versions and the versions behind `production` / `staging`: compared BEFORE / AFTER the
+    test, never against an absolute value (promote.py and release.py change the registry)."""
     versions = sorted(v.version for v in client.search_model_versions(f"name='{MODEL_NAME}'"))
-    try:
-        alias = client.get_model_version_by_alias(MODEL_NAME, "production").version
-    except mlflow.exceptions.MlflowException:
-        alias = None
-    return versions, alias
+    aliases = {}
+    for name in ("production", "staging"):
+        try:
+            aliases[name] = client.get_model_version_by_alias(MODEL_NAME, name).version
+        except mlflow.exceptions.MlflowException:
+            aliases[name] = None
+    return versions, aliases
 
 
 @pytest.fixture(scope="module")

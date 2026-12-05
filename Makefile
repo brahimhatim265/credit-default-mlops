@@ -3,7 +3,7 @@ VENV := .venv
 COMPOSE := docker compose -f docker/docker-compose.yml
 MLFLOW_TRACKING_URI ?= http://localhost:5000
 
-.PHONY: setup mlflow-up mlflow-down lint pipeline split sample dummy-model train thresholds thresholds-write test-data test-model test
+.PHONY: setup mlflow-up mlflow-down lint pipeline split sample dummy-model train thresholds thresholds-write test-data test-model test gate promote demo-nominal demo-fail-data demo-fail-gate
 
 setup:
 	$(PYTHON) -m venv $(VENV)
@@ -51,3 +51,27 @@ test-model:
 	pytest tests/model
 
 test: lint test-data test-model
+
+# Step 5: quality gate and promotion up to `staging` (RUN_ID = id of a candidate run, see make train).
+gate:
+	@curl -sf $(MLFLOW_TRACKING_URI)/health >/dev/null || { echo "MLflow server not reachable at $(MLFLOW_TRACKING_URI): run 'make mlflow-up' first"; exit 1; }
+	@test -n "$(RUN_ID)" || { echo "usage: make gate RUN_ID=<run id>"; exit 2; }
+	MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) python -m pipelines.gate --run-id $(RUN_ID)
+
+promote:
+	@curl -sf $(MLFLOW_TRACKING_URI)/health >/dev/null || { echo "MLflow server not reachable at $(MLFLOW_TRACKING_URI): run 'make mlflow-up' first"; exit 1; }
+	@test -n "$(RUN_ID)" || { echo "usage: make promote RUN_ID=<run id>"; exit 2; }
+	MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) python -m scripts.promote --run-id $(RUN_ID)
+
+# The three demos: each succeeds (exit 0) when the EXPECTED behaviour is observed.
+demo-nominal:
+	@curl -sf $(MLFLOW_TRACKING_URI)/health >/dev/null || { echo "MLflow server not reachable at $(MLFLOW_TRACKING_URI): run 'make mlflow-up' first"; exit 1; }
+	MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) python -m scripts.demo nominal
+
+demo-fail-data:
+	@curl -sf $(MLFLOW_TRACKING_URI)/health >/dev/null || { echo "MLflow server not reachable at $(MLFLOW_TRACKING_URI): run 'make mlflow-up' first"; exit 1; }
+	MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) python -m scripts.demo fail-data
+
+demo-fail-gate:
+	@curl -sf $(MLFLOW_TRACKING_URI)/health >/dev/null || { echo "MLflow server not reachable at $(MLFLOW_TRACKING_URI): run 'make mlflow-up' first"; exit 1; }
+	MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) python -m scripts.demo fail-gate

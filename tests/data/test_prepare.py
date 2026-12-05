@@ -74,3 +74,17 @@ def test_audit_file_columns_and_rows(prepared_outputs):
     assert list(audit.columns) == ["ID", "SEX", "MARRIAGE", "AGE", "EDUCATION"]
     assert len(audit) == len(prepared)
     assert audit["ID"].tolist() == prepared["ID"].tolist()
+
+
+def test_failure_writes_a_readable_quality_report_only_when_asked(tmp_path, capsys):
+    report = tmp_path / "reports" / "quality.md"
+    args = [
+        "--raw", str(FIXTURES / "invalid_credit.csv"),
+        "--processed-dir", str(tmp_path / "processed"), "--audit-dir", str(tmp_path / "audit"),
+    ]
+    assert prepare.main(args) != 0
+    assert not report.exists()  # no report unless --report is given
+    assert prepare.main([*args, "--report", str(report)]) != 0
+    text = report.read_text(encoding="utf-8")
+    assert "REFUSÉ" in text and "AGE" in text and "PAY_3" in text
+    assert not (tmp_path / "processed").exists() and not (tmp_path / "audit").exists()

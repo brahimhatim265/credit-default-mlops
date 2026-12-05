@@ -1,0 +1,42 @@
+MLFLOW_TRACKING_URI=http://localhost:5000 python -m scripts.demo fail-data
+WARNING: custom --raw without --sums: checksum NOT verified
+ERROR: Raw schema validation failed:
+  - column AGE: check 'in_range(18, 100)' failed on 1 row(s) (first row indexes: [1]); example values: -5
+  - column PAY_3: check 'in_range(-2, 8)' failed on 1 row(s) (first row indexes: [2]); example values: 12
+Data-quality report written: reports/data_quality_report.md
+
+==============================================================================
+DEMO FAIL-DATA: an invalid data file stops the pipeline before any training
+Shows: the preparation step on tests/fixtures/invalid_credit.csv exits with a non-zero code, writes a readable data-quality report (reports/data_quality_report.md), creates NO training run and leaves data/processed/, data/audit/ and the registry unchanged.
+==============================================================================
+
+Checks:
+  [OK] preparation exit code is non-zero (got 1)
+  [OK] data-quality report written (reports/data_quality_report.md)
+  [OK] report names the faulty field AGE
+  [OK] report names the faulty field PAY_3
+  [OK] nothing was written in the separate output folder
+  [OK] data/processed/ and data/audit/ unchanged (SHA256 of every file)
+  [OK] no training run created (4 runs)
+  [OK] registry unchanged
+
+--- reports/data_quality_report.md ---
+# Rapport de qualité des données : fichier REFUSÉ
+
+- Date (UTC) : 2026-12-05T15:17:45+00:00
+- Fichier analysé : `tests/fixtures/invalid_credit.csv`
+- Résultat : **validation échouée, le pipeline s'arrête avant tout entraînement**.
+- Aucun fichier de `data/processed/` ni de `data/audit/` n'a été écrit.
+
+## Problèmes détectés (champ, contrôle en échec, lignes fautives)
+
+Les numéros de ligne sont les index des lignes de données (0 = première ligne après l'en-tête).
+
+```
+Raw schema validation failed:
+  - column AGE: check 'in_range(18, 100)' failed on 1 row(s) (first row indexes: [1]); example values: -5
+  - column PAY_3: check 'in_range(-2, 8)' failed on 1 row(s) (first row indexes: [2]); example values: 12
+```
+
+
+DEMO SUCCEEDED: invalid data refused before training, nothing overwritten.

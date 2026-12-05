@@ -1,0 +1,8 @@
+# Journal d'acceptation des candidats (gate qualité)
+
+Une ligne par candidat évalué par la gate (écrit par `scripts/promote.py`). Le journal de mise en production est `reports/release_log.md` (personne B).
+
+| Date (UTC) | Type de modèle | Run | Statut | Version / alias | Condition(s) en échec | Réf. décision |
+|---|---|---|---|---|---|---|
+| 2026-12-05 15:18:32 | logistic_regression | 46b1fdd032b94c58b9644770dc2f6f0d | acceptée | v2 / staging | aucune ; condition(s) sautée(s) : 1 | démo |
+| 2026-12-05 15:22:25 | logistic_regression (volontairement dégradé : étiquettes mélangées) | 63cd7d280c12465fb3c43303a7a45b3f | rejetée | — (non enregistrée) | 2. PR-AUC ≥ plancher absolu : 0.212201 (seuil >= 0.360000); 4. Précision ≥ minimum (positif = score ≥ accept_below) : 0.222397 (seuil >= 0.390000) | démo |
