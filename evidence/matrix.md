@@ -59,3 +59,21 @@
 | Validation du feedback | `tests/api/test_schemas.py` | `make test-api` | UUID et labels contrôlés |
 | Validation des seuils | `tests/api/test_schemas.py` | `make test-api` | Seuils incohérents refusés |
 | Qualité du code | `evidence/person_b/step2/lint.txt` | `ruff check serving/ tests/api/` | Aucun problème détecté |
+
+## Hamza — Étape 3 : Service de prédiction FastAPI
+
+| Exigence | Fichier | Commande | Résultat attendu |
+|---|---|---|---|
+| Configuration du service | `serving/config.py` | `pytest tests/api/test_config.py` | Configuration valide |
+| Seuils métier configurables | `serving/decision.py` | `pytest tests/api/test_decision.py` | Décisions conformes |
+| Interface du modèle | `serving/model_loader.py` | `pytest tests/api/test_model_loader.py` | 21 features, types conformes |
+| Traçabilité du modèle | `serving/model_loader.py` | Test de chargement par version | Version exacte chargée |
+| Disponibilité du modèle | `serving/main.py` | `GET /health` | HTTP 200 |
+| Modèle indisponible | `serving/main.py` | `GET /health` sans modèle | HTTP 503 |
+| Prédiction nominale | `serving/main.py` | `POST /predict` | Probabilité et décision |
+| Requête invalide | `serving/main.py` | `POST /predict` avec AGE=150 | HTTP 422 |
+| Qualité du code | `evidence/person_b/step3/lint.txt` | `ruff check serving/ tests/api/` | Aucun problème |
+
+**Limitation temporaire :** les prédictions sont testées avec
+LOG_PREDICTIONS=false. La persistance SQLite et le feedback
+seront intégrés à l'étape 4.

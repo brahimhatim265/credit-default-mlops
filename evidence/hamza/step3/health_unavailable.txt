@@ -1,0 +1,7 @@
+HTTP/1.1 503 Service Unavailable
+date: Sun, 06 Dec 2026 22:38:56 GMT
+server: uvicorn
+content-length: 45
+content-type: application/json
+
+{"status":"unavailable","model_loaded":false}
