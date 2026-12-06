@@ -1,0 +1,47 @@
+{
+  "status": "passed",
+  "test_metrics": {
+    "pr_auc": 0.5434061678317641,
+    "brier": 0.13611672973088756,
+    "recall_at_threshold": 0.6964824120603015,
+    "precision_at_threshold": 0.4017391304347826,
+    "f1_at_threshold": 0.5095588235294117
+  },
+  "conditions": [
+    {
+      "number": 1,
+      "name": "pr_auc_vs_production",
+      "status": "skipped",
+      "measured": 0.5434061678317641,
+      "threshold": null
+    },
+    {
+      "number": 2,
+      "name": "pr_auc_floor",
+      "status": "passed",
+      "measured": 0.5434061678317641,
+      "threshold": 0.36
+    },
+    {
+      "number": 3,
+      "name": "recall_at_threshold",
+      "status": "passed",
+      "measured": 0.6964824120603015,
+      "threshold": 0.56
+    },
+    {
+      "number": 4,
+      "name": "precision_at_threshold",
+      "status": "passed",
+      "measured": 0.4017391304347826,
+      "threshold": 0.39
+    },
+    {
+      "number": 5,
+      "name": "tests_green",
+      "status": "passed",
+      "measured": 1.0,
+      "threshold": 1.0
+    }
+  ]
+}

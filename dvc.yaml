@@ -21,3 +21,57 @@ stages:
       - data/processed/test.csv
       - data/processed/feedback_retrain.csv
       - data/processed/feedback_monitor.csv
+  reference:
+    # Distribution of the 21 raw inputs on the TRAIN set (contract_model.md section 6).
+    cmd: python -m pipelines.reference --train data/processed/train.csv --output data/processed/reference_distribution.json
+    deps:
+      - data/processed/train.csv
+      - pipelines/reference.py
+      - pipelines/schemas.py
+    outs:
+      - data/processed/reference_distribution.json
+  train:
+    # Needs the MLflow server (make mlflow-up). Reads test.csv ONLY to hash its bytes (tag
+    # test_set_sha256). The id of the new MLflow run changes at every execution, so
+    # reports/last_train_run.json is not cached by DVC (cache: false) and its hash in dvc.lock
+    # changes each time `train` really runs; the deterministic result is reports/train_metrics.json.
+    cmd: python -m pipelines.train --params params.yaml --metrics-out reports/train_metrics.json --run-info reports/last_train_run.json
+    deps:
+      - data/processed/train.csv
+      - data/processed/test.csv
+      - data/processed/reference_distribution.json
+      - data/raw/SHA256SUMS
+      - configs/thresholds.yaml
+      - pipelines/train.py
+      - pipelines/features.py
+      - pipelines/schemas.py
+      - pipelines/prepare.py
+      - pipelines/reference.py
+      - common/preprocessing.py
+    params:
+      - train.model_type
+    outs:
+      - reports/last_train_run.json:
+          cache: false
+    metrics:
+      - reports/train_metrics.json:
+          cache: false
+  gate:
+    # Evaluates the candidate ONCE on test.csv. --report-only: exit 0 whatever the verdict (a
+    # rejected candidate must not make DVC re-run the gate, which refuses to evaluate twice);
+    # the verdict is in reports/gate_metrics.json and `make pipeline` prints it.
+    # reports/gate_report.json and .md are written too but NOT tracked by DVC (they hold a date
+    # and a run id).
+    cmd: python -m pipelines.gate --run-info reports/last_train_run.json --report-only --metrics-out reports/gate_metrics.json
+    deps:
+      - reports/last_train_run.json
+      - data/processed/test.csv
+      - configs/thresholds.yaml
+      - configs/gate.yaml
+      - pipelines/gate.py
+      - pipelines/features.py
+      - pipelines/schemas.py
+      - common/preprocessing.py
+    metrics:
+      - reports/gate_metrics.json:
+          cache: false

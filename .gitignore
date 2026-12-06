@@ -25,3 +25,4 @@ monitoring/data/
 # Étape 5 : fichiers lus par des scripts, non versionnés
 reports/last_train_run.json
 reports/data_quality_report.md
+reports/last_demo_run.json

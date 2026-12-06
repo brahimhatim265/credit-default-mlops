@@ -1,0 +1,151 @@
+{
+  "n_train_rows": 21000,
+  "n_bootstrap": 1000,
+  "seed": 42,
+  "thresholds": {
+    "accept_below": 0.18,
+    "reject_from": 0.4
+  },
+  "candidates": [
+    {
+      "name": "régression logistique",
+      "model_type": "logistic_regression",
+      "hyperparams": {
+        "C": 1.0,
+        "max_iter": 1000
+      },
+      "calibration_applied": "isotonic",
+      "calibration_condition_A": true,
+      "max_gap_in_zone": 0.011547417359934087,
+      "review_share": 0.16233333333333333,
+      "metrics": {
+        "cv_pr_auc": 0.5018216429493173,
+        "cv_roc_auc": 0.7254817509384588,
+        "cv_brier": 0.14024105625243513,
+        "cv_recall_at_threshold": 0.5972012917115178,
+        "cv_precision_at_threshold": 0.42454851545760636,
+        "cv_f1_at_threshold": 0.4962876822613829
+      },
+      "pr_auc_sigma": 0.008077324873379645,
+      "fit_seconds": 15
+    },
+    {
+      "name": "HistGradientBoosting #1",
+      "model_type": "hist_gradient_boosting",
+      "hyperparams": {
+        "learning_rate": 0.05,
+        "max_iter": 200,
+        "max_leaf_nodes": 15
+      },
+      "calibration_applied": "none",
+      "calibration_condition_A": false,
+      "max_gap_in_zone": 0.04800025735584923,
+      "review_share": 0.23766666666666666,
+      "metrics": {
+        "cv_pr_auc": 0.5554892288080681,
+        "cv_roc_auc": 0.7845678712921953,
+        "cv_brier": 0.13321810040311127,
+        "cv_recall_at_threshold": 0.7151776103336921,
+        "cv_precision_at_threshold": 0.4059635830380056,
+        "cv_f1_at_threshold": 0.5179295291549735
+      },
+      "pr_auc_sigma": 0.008170099364670315,
+      "fit_seconds": 3
+    },
+    {
+      "name": "HistGradientBoosting #2",
+      "model_type": "hist_gradient_boosting",
+      "hyperparams": {
+        "learning_rate": 0.05,
+        "max_iter": 200,
+        "max_leaf_nodes": 31
+      },
+      "calibration_applied": "none",
+      "calibration_condition_A": false,
+      "max_gap_in_zone": 0.025191948697081745,
+      "review_share": 0.2351904761904762,
+      "metrics": {
+        "cv_pr_auc": 0.5543725733448884,
+        "cv_roc_auc": 0.7830040618555141,
+        "cv_brier": 0.13340388729812028,
+        "cv_recall_at_threshold": 0.7145317545748117,
+        "cv_precision_at_threshold": 0.40634182174338884,
+        "cv_f1_at_threshold": 0.5180675876063373
+      },
+      "pr_auc_sigma": 0.008273319708110414,
+      "fit_seconds": 4
+    },
+    {
+      "name": "HistGradientBoosting #3",
+      "model_type": "hist_gradient_boosting",
+      "hyperparams": {
+        "learning_rate": 0.1,
+        "max_iter": 200,
+        "max_leaf_nodes": 15
+      },
+      "calibration_applied": "none",
+      "calibration_condition_A": false,
+      "max_gap_in_zone": 0.00915470550100661,
+      "review_share": 0.2337142857142857,
+      "metrics": {
+        "cv_pr_auc": 0.5542202019547979,
+        "cv_roc_auc": 0.7834720752780988,
+        "cv_brier": 0.13331066909536657,
+        "cv_recall_at_threshold": 0.7108719052744887,
+        "cv_precision_at_threshold": 0.4056511056511056,
+        "cv_f1_at_threshold": 0.5165428236214313
+      },
+      "pr_auc_sigma": 0.008185143705922318,
+      "fit_seconds": 2
+    },
+    {
+      "name": "HistGradientBoosting #4",
+      "model_type": "hist_gradient_boosting",
+      "hyperparams": {
+        "learning_rate": 0.1,
+        "max_iter": 200,
+        "max_leaf_nodes": 31
+      },
+      "calibration_applied": "none",
+      "calibration_condition_A": false,
+      "max_gap_in_zone": 0.020722698383671245,
+      "review_share": 0.23195238095238097,
+      "metrics": {
+        "cv_pr_auc": 0.5540428646130693,
+        "cv_roc_auc": 0.7821980025398526,
+        "cv_brier": 0.13367692818634977,
+        "cv_recall_at_threshold": 0.7128094725511303,
+        "cv_precision_at_threshold": 0.4058592792351066,
+        "cv_f1_at_threshold": 0.5172225259704757
+      },
+      "pr_auc_sigma": 0.008126331569535574,
+      "fit_seconds": 3
+    }
+  ],
+  "best_hgb": "HistGradientBoosting #1",
+  "decision": {
+    "conditions": [
+      {
+        "number": 1,
+        "name": "gain_vs_noise",
+        "passed": true,
+        "text": "delta cv_pr_auc = 0.053668 ; 2 sigma = 0.008850"
+      },
+      {
+        "number": 2,
+        "name": "calibration",
+        "passed": true,
+        "text": "ecart maximal en zone 0,2-0,7 = 0.0480 (limite 0.05)"
+      },
+      {
+        "number": 3,
+        "name": "review_share",
+        "passed": true,
+        "text": "part d'examen = 0.2377 (entre 0.15 et 0.25)"
+      }
+    ],
+    "chosen_model_type": "hist_gradient_boosting",
+    "delta": 0.053667585858750755,
+    "sigma": 0.004424769295101124
+  }
+}

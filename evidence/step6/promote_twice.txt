@@ -1,0 +1,11 @@
+MLFLOW_TRACKING_URI=http://localhost:5000 python -m scripts.promote 
+Downloading artifacts:   0%|          | 0/1 [00:00<?, ?it/s]Downloading artifacts: 100%|██████████| 1/1 [00:00<00:00, 47.47it/s]Downloading artifacts: 100%|██████████| 1/1 [00:00<00:00, 46.69it/s]
+ERROR: run f11d7a2e3cae4144b89d342b642dc668 is already registered as version 3: nothing done (train a new candidate to get a new version).
+The gate already evaluated this run: its verdict is reused (the test set is NOT read again).
+Gate: PASSED (run f11d7a2e3cae4144b89d342b642dc668)
+  [skipped] condition 1 - PR-AUC ≥ PR-AUC de la production − tolérance: condition SAUTÉE (ni réussie ni échouée) : la version 1 en production est le modèle factice (dummy=true, sans métriques) : ce n'est pas une référence
+  [passed ] condition 2 - PR-AUC ≥ plancher absolu: valeur mesurée 0.543406 ≥ seuil 0.360000
+  [passed ] condition 3 - Rappel ≥ minimum (positif = score ≥ accept_below): valeur mesurée 0.696482 ≥ seuil 0.560000
+  [passed ] condition 4 - Précision ≥ minimum (positif = score ≥ accept_below): valeur mesurée 0.401739 ≥ seuil 0.390000
+  [passed ] condition 5 - Tests de données et de modèle verts: `make test-data test-model` : code de sortie 0
+make: *** [Makefile:79: promote] Error 2

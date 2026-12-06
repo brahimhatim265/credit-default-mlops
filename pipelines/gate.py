@@ -5,6 +5,9 @@ Usage (from the repository root, MLflow server running: `make mlflow-up`):
 
 Exit code: 0 = gate passed; 1 = gate failed (at least one condition failed);
            2 = configuration or precondition error (nothing was evaluated, or it was impossible).
+With --report-only (used by the DVC stage `gate`): 0 as soon as the evaluation is finished,
+whatever the verdict (it is written in the JSON files); 2 still means "nothing was evaluated".
+Without that option the codes above are unchanged (promote.py and the demos rely on them).
 
 A candidate is ONE MLflow run of the experiment `credit-default` (made by pipelines/train.py).
 The gate is the ONLY place where data/processed/test.csv is used, ONCE per candidate:
@@ -32,7 +35,6 @@ import io
 import json
 import math
 import os
-import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -69,9 +71,7 @@ CONTRACT_METRICS = (
 THRESHOLD_KEYS = {"version", "accept_below", "reject_from"}
 GATE_NUMERIC_KEYS = ("min_recall", "min_precision", "min_pr_auc", "tolerance_pr_auc")
 GATE_KEYS = {"version", "positive_definition", *GATE_NUMERIC_KEYS}
-# "score >= accept_below" (contract) or the same followed by the value, as written by
-# pipelines/thresholds.py: "score >= accept_below (0.18)" (the value must equal accept_below).
-POSITIVE_DEFINITION = re.compile(r"^score >= accept_below(?: \((?P<value>[0-9.]+)\))?$")
+POSITIVE_DEFINITION = "score >= accept_below"  # exact string of docs/contract_model.md 7.1
 EPSILON = 1e-12  # float noise only: 0.5 - 0.015 must not fail against 0.485
 
 
@@ -129,15 +129,10 @@ def load_config(
     raw_gate = _load_yaml(gate_path)
     _check_keys(raw_gate, GATE_KEYS, str(gate_path))
     definition = raw_gate["positive_definition"]
-    match = POSITIVE_DEFINITION.match(definition) if isinstance(definition, str) else None
-    if match is None:
+    if definition != POSITIVE_DEFINITION:
         raise GateError(
-            f"{gate_path}: positive_definition must be 'score >= accept_below', got {definition!r}"
-        )
-    written = match.group("value")
-    if written is not None and not math.isclose(float(written), accept, abs_tol=1e-9):
-        raise GateError(
-            f"{gate_path}: positive_definition mentions {written} but accept_below is {accept}"
+            f"{gate_path}: positive_definition must be exactly {POSITIVE_DEFINITION!r}, "
+            f"got {definition!r}"
         )
     gate = {}
     for key in GATE_NUMERIC_KEYS:
@@ -464,6 +459,84 @@ def format_summary(result: GateResult) -> str:
     return "\n".join(lines)
 
 
+# --- 4b. verdict already written by the gate, and the metrics file of the DVC stage -------------
+
+
+def existing_verdict(run: RunData, report: dict | None) -> GateResult | None:
+    """The verdict the gate already gave to this run, rebuilt from its `gate_report.json`.
+
+    Returns None if the run was never evaluated (no `gate_status` tag): the caller must then
+    run the gate. Raises GateError if a verdict exists but is not trustworthy (missing or
+    inconsistent report): in that case nothing may be promoted.
+    """
+    tag = run.tags.get("gate_status")
+    if tag is None:
+        return None
+    where = f"run {run.run_id} (gate_status={tag})"
+    if tag not in ("passed", "rejected"):
+        raise GateError(f"{where}: unknown gate_status")
+    if report is None:
+        raise GateError(f"{where}: artifact gate_report.json is missing or unreadable")
+    problems = []
+    if report.get("run_id") != run.run_id:
+        problems.append(f"report is about run {report.get('run_id')!r}")
+    if report.get("test_set_sha256") != run.tags.get("test_set_sha256"):
+        problems.append("test_set_sha256 of the report differs from the tag of the run")
+    if report.get("status") != tag:
+        problems.append(f"report status is {report.get('status')!r}")
+    if report.get("positive_definition") != POSITIVE_DEFINITION:
+        problems.append("unexpected positive_definition")
+    if not report.get("model_uri"):
+        problems.append("no model_uri")
+    try:
+        conditions = [Condition(**entry) for entry in report["conditions"]]
+        metrics = dict(report["test_metrics"])
+    except (KeyError, TypeError) as exc:
+        raise GateError(f"{where}: unreadable report ({exc!r})") from exc
+    failed = any(c.status == "failed" for c in conditions)
+    if tag == "passed" and failed:
+        problems.append("status passed but a condition failed")
+    if tag == "rejected" and not failed:
+        problems.append("status rejected but no condition failed")
+    if problems:
+        raise GateError(f"{where}: inconsistent verdict: " + "; ".join(problems))
+    return GateResult(tag, conditions, metrics, report)
+
+
+def gate_metrics(result: GateResult) -> dict:
+    """Deterministic content of reports/gate_metrics.json (tracked by DVC).
+
+    Only values that are the same on every execution with the same data and the same model:
+    NO date, NO run id, NO commit (those are in gate_report.json, which DVC does not track).
+    """
+    return {
+        "status": result.status,
+        "test_metrics": {name: float(value) for name, value in result.metrics.items()},
+        "conditions": [
+            {"number": c.number, "name": c.name, "status": c.status,
+             "measured": c.measured, "threshold": c.threshold}
+            for c in result.conditions
+        ],
+    }  # fmt: skip
+
+
+def write_gate_metrics(result: GateResult, path: Path) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(gate_metrics(result), indent=2, ensure_ascii=False, allow_nan=False)
+    path.write_text(text + "\n", encoding="utf-8", newline="\n")
+
+
+def read_run_id(run_info: Path) -> str:
+    """Run id written by pipelines/train.py (--run-info)."""
+    try:
+        return str(json.loads(Path(run_info).read_text(encoding="utf-8"))["run_id"])
+    except (OSError, ValueError, KeyError) as exc:
+        raise GateError(
+            f"cannot read the run id in {run_info} ({exc!r}): run 'make pipeline' first"
+        ) from exc
+
+
 # --- 5. tests of condition 5 --------------------------------------------------------------------
 
 
@@ -512,6 +585,17 @@ class MlflowBackend:
             raise GateError(f"cannot read run {run_id}: {exc}") from exc
         data = run.data
         return RunData(run_id, dict(data.params), dict(data.tags), dict(data.metrics))
+
+    def read_report(self, run_id: str) -> dict | None:
+        """The artifact gate_report.json of a run already evaluated (None if unreadable)."""
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as folder:
+            try:
+                path = self.client.download_artifacts(run_id, "gate_report.json", folder)
+                return json.loads(Path(path).read_text(encoding="utf-8"))
+            except Exception:  # noqa: BLE001 - missing artifact, server error, bad JSON
+                return None
 
     @staticmethod
     def model_uri_of(run: RunData) -> str:
@@ -660,26 +744,51 @@ def run_gate(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Quality gate of a candidate (MLflow run).")
-    parser.add_argument("--run-id", required=True, help="id of the candidate run")
+    parser.add_argument("--run-id", default=None, help="id of the candidate run")
+    parser.add_argument(
+        "--run-info", type=Path, default=None,
+        help="JSON file written by pipelines.train that holds the run id (instead of --run-id)",
+    )  # fmt: skip
     parser.add_argument(
         "--tracking-uri", default=os.environ.get("MLFLOW_TRACKING_URI", DEFAULT_TRACKING_URI)
     )
     parser.add_argument("--report-dir", type=Path, default=REPORT_DIR)
+    parser.add_argument(
+        "--report-only", action="store_true",
+        help="DVC stage: exit 0 once the evaluation is finished, whatever the verdict "
+        "(the verdict is in the JSON files); errors still exit 2",
+    )  # fmt: skip
+    parser.add_argument(
+        "--metrics-out", type=Path, default=None,
+        help="also write the deterministic metrics file (tracked by DVC)",
+    )  # fmt: skip
     args = parser.parse_args(argv)
+    if (args.run_id is None) == (args.run_info is None):
+        parser.error("give exactly one of --run-id and --run-info")
 
     try:
+        run_id = args.run_id or read_run_id(args.run_info)
         if not server_is_up(args.tracking_uri):
             raise GateError(
                 f"MLflow server not reachable at {args.tracking_uri}. Run 'make mlflow-up' first."
             )
         result = run_gate(
-            args.run_id, backend=MlflowBackend(args.tracking_uri), report_dir=args.report_dir
+            run_id, backend=MlflowBackend(args.tracking_uri), report_dir=args.report_dir
         )
     except GateError as exc:
         print(f"GATE ERROR (nothing was promoted): {exc}", file=sys.stderr)
+        if args.report_only and "already evaluated" in str(exc):
+            print("Hint: the test set is used ONCE per candidate; 'make pipeline-force' trains "
+                  "and evaluates a new candidate.", file=sys.stderr)
         return 2
     print(format_summary(result))
     print(f"Report: {result.report_paths['json']} and {result.report_paths['md']}")
+    if args.metrics_out is not None:
+        write_gate_metrics(result, args.metrics_out)
+        print(f"Metrics: {args.metrics_out}")
+    if args.report_only:
+        print(f"Evaluation finished (--report-only): verdict {result.status.upper()}, exit 0.")
+        return 0
     return result.exit_code
 
 
