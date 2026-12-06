@@ -46,3 +46,16 @@
 | Tests et lint verts (#37) | `evidence/step6/make_test_output.txt` | `make lint test-data test-model` | tous réussis | — |
 | Reproduction en clone propre (#12) | `evidence/step6/clean_clone_pipeline.txt`, `evidence/step6/clean_clone_comparison.txt` | `git clone` dans `/tmp`, `make setup`, `make pipeline` | verdict PASSED ; `train_metrics.json` et `gate_metrics.json` identiques à l'original ; seul l'identifiant du run change dans `dvc.lock` | — |
 | Tests verts sans `data/processed/` ni MLflow (#37) | `evidence/step6/tests_without_data_or_mlflow.txt` | clone neuf puis `MLFLOW_TRACKING_URI=http://localhost:59999 make lint test-data test-model` | verts ; tests d'intégration ignorés avec la raison affichée | — |
+
+
+## Hamza — Étape 2 : Validation des schémas de l'API
+
+| Exigence | Fichier | Commande | Résultat attendu |
+|---|---|---|---|
+| Validation des 21 variables | `serving/schemas.py` | `make test-api` | Requête nominale acceptée |
+| Rejet des données invalides | `tests/api/test_schemas.py` | `make test-api` | ValidationError |
+| Rejet des variables exclues | `tests/api/test_schemas.py` | `make test-api` | SEX, MARRIAGE et ID refusés |
+| Respect des données brutes | `serving/schemas.py` | `make test-api` | EDUCATION brute et factures négatives acceptées |
+| Validation du feedback | `tests/api/test_schemas.py` | `make test-api` | UUID et labels contrôlés |
+| Validation des seuils | `tests/api/test_schemas.py` | `make test-api` | Seuils incohérents refusés |
+| Qualité du code | `evidence/person_b/step2/lint.txt` | `ruff check serving/ tests/api/` | Aucun problème détecté |
