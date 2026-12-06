@@ -53,3 +53,33 @@
 | L'audit n'a rien modifié (#53) | `evidence/step7/git_diff_configs.txt` | `git diff main -- configs/ params.yaml` | sortie vide | — |
 | Tests et lint verts (#37) | `evidence/step7/make_test_output.txt` | `make lint test-data test-model` | 358 tests model + 43 tests data réussis, lint propre | — |
 
+
+## Hamza — Étape 2 : Validation des schémas de l'API
+
+| Exigence | Fichier | Commande | Résultat attendu |
+|---|---|---|---|
+| Validation des 21 variables | `serving/schemas.py` | `make test-api` | Requête nominale acceptée |
+| Rejet des données invalides | `tests/api/test_schemas.py` | `make test-api` | ValidationError |
+| Rejet des variables exclues | `tests/api/test_schemas.py` | `make test-api` | SEX, MARRIAGE et ID refusés |
+| Respect des données brutes | `serving/schemas.py` | `make test-api` | EDUCATION brute et factures négatives acceptées |
+| Validation du feedback | `tests/api/test_schemas.py` | `make test-api` | UUID et labels contrôlés |
+| Validation des seuils | `tests/api/test_schemas.py` | `make test-api` | Seuils incohérents refusés |
+| Qualité du code | `evidence/person_b/step2/lint.txt` | `ruff check serving/ tests/api/` | Aucun problème détecté |
+
+## Hamza — Étape 3 : Service de prédiction FastAPI
+
+| Exigence | Fichier | Commande | Résultat attendu |
+|---|---|---|---|
+| Configuration du service | `serving/config.py` | `pytest tests/api/test_config.py` | Configuration valide |
+| Seuils métier configurables | `serving/decision.py` | `pytest tests/api/test_decision.py` | Décisions conformes |
+| Interface du modèle | `serving/model_loader.py` | `pytest tests/api/test_model_loader.py` | 21 features, types conformes |
+| Traçabilité du modèle | `serving/model_loader.py` | Test de chargement par version | Version exacte chargée |
+| Disponibilité du modèle | `serving/main.py` | `GET /health` | HTTP 200 |
+| Modèle indisponible | `serving/main.py` | `GET /health` sans modèle | HTTP 503 |
+| Prédiction nominale | `serving/main.py` | `POST /predict` | Probabilité et décision |
+| Requête invalide | `serving/main.py` | `POST /predict` avec AGE=150 | HTTP 422 |
+| Qualité du code | `evidence/person_b/step3/lint.txt` | `ruff check serving/ tests/api/` | Aucun problème |
+
+**Limitation temporaire :** les prédictions sont testées avec
+LOG_PREDICTIONS=false. La persistance SQLite et le feedback
+seront intégrés à l'étape 4.
