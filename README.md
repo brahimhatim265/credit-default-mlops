@@ -30,6 +30,8 @@ make mlflow-up                             # serveur MLflow sur http://localhost
 
 Le jeu de test n'est lu que par la gate, une seule fois par candidat. Le modèle final se règle dans `params.yaml` (`train.model_type`) ; il a été choisi sur le train seulement (`make compare-models`, rapport `reports/model_comparison.md`, décision #5 du journal).
 
+**Graines.** Toutes les graines valent 42 : découpage des données, validation croisée, modèles (`random_state`) et bootstrap de la comparaison des modèles. Deux exécutions complètes avec les mêmes données donnent les mêmes métriques (`reports/train_metrics.json` et `reports/gate_metrics.json`).
+
 **Où sont les rapports (`reports/`).** `model_comparison.md` (choix du modèle), `threshold_report.md` (coûts, seuils, zones), `calibration_report.md`, `gate_report.md` (verdict de la gate), `acceptance_log.md` (journal des promotions). Le format du fichier de référence de la dérive, à l'usage de la personne B, est dans `docs/reference_distribution_format.md`.
 
 **Promouvoir un candidat.** `make promote` prend le dernier candidat entraîné. Si la gate l'a déjà évalué (étape DVC `gate`), son verdict est réutilisé après vérification ; un candidat rejeté ou un verdict incohérent est refusé. Un candidat accepté est enregistré dans le registre (`credit_default_model`) avec l'alias `staging`. L'alias `production` n'est jamais modifié par ce script.

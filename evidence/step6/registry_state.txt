@@ -1,0 +1,5 @@
+version 1 | run fa6ad2fb | git_commit 86c17f3 | gate_status None | dummy true
+version 2 | run 46b1fdd0 | git_commit def048f | gate_status passed | dummy None
+version 3 | run f11d7a2e | git_commit 5aba70a | gate_status passed | dummy None
+alias production -> version 1
+alias staging -> version 3

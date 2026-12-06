@@ -1,0 +1,14 @@
+Downloading artifacts:   0%|          | 0/1 [00:00<?, ?it/s]Downloading artifacts: 100%|██████████| 1/1 [00:00<00:00, 58.31it/s]Downloading artifacts: 100%|██████████| 1/1 [00:00<00:00, 57.17it/s]
+The gate already evaluated this run: its verdict is reused (the test set is NOT read again).
+Gate: REJECTED (run 63cd7d280c12465fb3c43303a7a45b3f)
+  [skipped] condition 1 - PR-AUC ≥ PR-AUC de la production − tolérance: condition SAUTÉE (ni réussie ni échouée) : la version 1 en production est le modèle factice (dummy=true, sans métriques) : ce n'est pas une référence
+  [failed ] condition 2 - PR-AUC ≥ plancher absolu: valeur mesurée 0.212201 < seuil 0.360000
+  [passed ] condition 3 - Rappel ≥ minimum (positif = score ≥ accept_below): valeur mesurée 0.993970 ≥ seuil 0.560000
+  [failed ] condition 4 - Précision ≥ minimum (positif = score ≥ accept_below): valeur mesurée 0.222397 < seuil 0.390000
+  [passed ] condition 5 - Tests de données et de modèle verts: `make test-data test-model` : code de sortie 0
+
+REJECTED: nothing registered, no alias touched. Failed condition(s):
+  - condition 2 (PR-AUC ≥ plancher absolu): measured 0.212201, threshold >= 0.360000
+  - condition 4 (Précision ≥ minimum (positif = score ≥ accept_below)): measured 0.222397, threshold >= 0.390000
+Proof of non-promotion: run tagged gate_status=rejected + artifact gate_report.json
+exit code: 1

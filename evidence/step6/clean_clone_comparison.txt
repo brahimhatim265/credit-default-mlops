@@ -1,0 +1,28 @@
+train_metrics.json: IDENTICAL to the original repository
+gate_metrics.json: IDENTICAL to the original repository
+--- diff of dvc.lock (original vs clean clone) ---
+142c142
+<       md5: 5875ea6f5fcf0d32fba014dbe8dc72d2
+---
+>       md5: 26314f6c708130cb94099280a7f86865
+182c182
+<       md5: 5875ea6f5fcf0d32fba014dbe8dc72d2
+---
+>       md5: 26314f6c708130cb94099280a7f86865
+--- the two lines concerned (context) ---
+    params:
+      params.yaml:
+        train.model_type: hist_gradient_boosting
+    outs:
+    - path: reports/last_train_run.json
+      hash: md5
+      md5: 26314f6c708130cb94099280a7f86865
+      size: 234
+    - path: pipelines/schemas.py
+      hash: md5
+      md5: 7254aade41dffb32af1bdcabc2aa878d
+      size: 4757
+    - path: reports/last_train_run.json
+      hash: md5
+      md5: 26314f6c708130cb94099280a7f86865
+      size: 234

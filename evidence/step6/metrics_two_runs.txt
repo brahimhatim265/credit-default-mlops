@@ -1,0 +1,15 @@
+train_metrics IDENTICAL
+gate_metrics IDENTICAL
+metric                               run 1       run 2
+cv_pr_auc                         0.555489    0.555489
+cv_roc_auc                        0.784568    0.784568
+cv_brier                          0.133218    0.133218
+cv_recall_at_threshold            0.715178    0.715178
+cv_precision_at_threshold         0.405964    0.405964
+cv_f1_at_threshold                0.517930    0.517930
+test pr_auc                       0.543406    0.543406
+test brier                        0.136117    0.136117
+test recall_at_threshold          0.696482    0.696482
+test precision_at_threshold       0.401739    0.401739
+test f1_at_threshold              0.509559    0.509559
+run ids: 2ea168eaeaf345d6aa001ab2f8c398f0 f11d7a2e3cae4144b89d342b642dc668

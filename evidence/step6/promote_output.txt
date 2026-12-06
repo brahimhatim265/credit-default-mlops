@@ -1,0 +1,18 @@
+MLFLOW_TRACKING_URI=http://localhost:5000 python -m scripts.promote 
+Downloading artifacts:   0%|          | 0/1 [00:00<?, ?it/s]Downloading artifacts: 100%|██████████| 1/1 [00:00<00:00, 56.37it/s]Downloading artifacts: 100%|██████████| 1/1 [00:00<00:00, 55.61it/s]
+Registered model 'credit_default_model' already exists. Creating a new version of this model...
+2026/12/06 11:16:21 INFO mlflow.store.model_registry.abstract_store: Waiting up to 300 seconds for model version to finish creation. Model name: credit_default_model, version 3
+Created version '3' of model 'credit_default_model'.
+The gate already evaluated this run: its verdict is reused (the test set is NOT read again).
+Gate: PASSED (run f11d7a2e3cae4144b89d342b642dc668)
+  [skipped] condition 1 - PR-AUC ≥ PR-AUC de la production − tolérance: condition SAUTÉE (ni réussie ni échouée) : la version 1 en production est le modèle factice (dummy=true, sans métriques) : ce n'est pas une référence
+  [passed ] condition 2 - PR-AUC ≥ plancher absolu: valeur mesurée 0.543406 ≥ seuil 0.360000
+  [passed ] condition 3 - Rappel ≥ minimum (positif = score ≥ accept_below): valeur mesurée 0.696482 ≥ seuil 0.560000
+  [passed ] condition 4 - Précision ≥ minimum (positif = score ≥ accept_below): valeur mesurée 0.401739 ≥ seuil 0.390000
+  [passed ] condition 5 - Tests de données et de modèle verts: `make test-data test-model` : code de sortie 0
+
+PROMOTED: credit_default_model version 3 registered, tag gate_status=passed, alias 'staging' set.
+Alias 'staging' moved from version 2 to version 3.
+Alias 'production' was NOT touched (scripts/release.py, person B).
+Check OK: models:/credit_default_model@staging loads in a fresh process (only common/ importable): fresh-process-ok /tmp/tmpyvi05zcq/code/common/__init__.py p_default=0.152246
+exit code: 0

@@ -1,0 +1,23 @@
+MLFLOW_TRACKING_URI=http://localhost:5000 dvc repro
+Stage 'prepare' didn't change, skipping
+Stage 'split' didn't change, skipping
+Stage 'reference' didn't change, skipping
+Stage 'train' didn't change, skipping
+Stage 'gate' didn't change, skipping
+Data and pipelines are up to date.
+python -m scripts.pipeline_verdict
+
+================================================================
+  QUALITY GATE: PASSED
+================================================================
+  pr_auc                   0.543406
+  brier                    0.136117
+  recall_at_threshold      0.696482
+  precision_at_threshold   0.401739
+  f1_at_threshold          0.509559
+  [skipped] condition 1 (pr_auc_vs_production): 0.543406
+  [passed ] condition 2 (pr_auc_floor): 0.543406
+  [passed ] condition 3 (recall_at_threshold): 0.696482
+  [passed ] condition 4 (precision_at_threshold): 0.401739
+  [passed ] condition 5 (tests_green): 1.000000
+The candidate may be promoted: make promote

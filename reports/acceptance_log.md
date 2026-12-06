@@ -6,3 +6,5 @@ Une ligne par candidat évalué par la gate (écrit par `scripts/promote.py`). L
 |---|---|---|---|---|---|---|
 | 2026-12-05 15:18:32 | logistic_regression | 46b1fdd032b94c58b9644770dc2f6f0d | acceptée | v2 / staging | aucune ; condition(s) sautée(s) : 1 | démo |
 | 2026-12-05 15:22:25 | logistic_regression (volontairement dégradé : étiquettes mélangées) | 63cd7d280c12465fb3c43303a7a45b3f | rejetée | — (non enregistrée) | 2. PR-AUC ≥ plancher absolu : 0.212201 (seuil >= 0.360000); 4. Précision ≥ minimum (positif = score ≥ accept_below) : 0.222397 (seuil >= 0.390000) | démo |
+| 2026-12-06 11:16:21 | hist_gradient_boosting | f11d7a2e3cae4144b89d342b642dc668 | acceptée (verdict de la gate réutilisé) | v3 / staging (ancien staging : v2) | aucune ; condition(s) sautée(s) : 1 |  |
+| 2026-12-06 11:25:29 | logistic_regression (volontairement dégradé : étiquettes mélangées) | 63cd7d280c12465fb3c43303a7a45b3f | rejetée (verdict de la gate réutilisé) | — (non enregistrée) | 2. PR-AUC ≥ plancher absolu : 0.212201 (seuil >= 0.360000); 4. Précision ≥ minimum (positif = score ≥ accept_below) : 0.222397 (seuil >= 0.390000) |  |

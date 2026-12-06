@@ -1,0 +1,18 @@
+NOTE: cv_roc_auc = 0.725 is outside the indicative range (0.75-0.78); not a leak (< 0.85), but to be reported as is.
+/home/lenovo/credit-default-mlops/.venv/lib/python3.11/site-packages/mlflow/types/utils.py:440: UserWarning: Hint: Inferred schema contains integer column(s). Integer columns in Python cannot represent missing values. If your input data contains missing values at inference time, it will be encoded as floats and will cause a schema enforcement error. The best way to avoid this problem is to infer the model schema based on a realistic data sample (training dataset) that includes missing values. Alternatively, you can declare integer columns as doubles (float64) whenever these columns may have missing values. See `Handling Integers With Missing Values <https://www.mlflow.org/docs/latest/models.html#handling-integers-with-missing-values>`_ for more details.
+  warnings.warn(
+Out-of-fold metrics (cross-validation on train.csv, NOT the test set):
+  cv_pr_auc = 0.501822
+  cv_roc_auc = 0.725482
+  cv_brier = 0.140241
+  cv_recall_at_threshold = 0.597201
+  cv_precision_at_threshold = 0.424549
+  cv_f1_at_threshold = 0.496288
+Metrics file (deterministic, tracked by DVC): /tmp/lr_metrics.json
+Calibration: max gap in the threshold zone = 0.1587, recalibration needed = True, applied = isotonic
+🏃 View run reference-logistic_regression at: http://localhost:5000/#/experiments/3/runs/74f22c71871f441bab3d92c93a683afc
+🧪 View experiment at: http://localhost:5000/#/experiments/3
+OK: run logged in experiment 'credit-default' (not registered, no alias touched)
+MLflow URL: http://localhost:5000   run id: 74f22c71871f441bab3d92c93a683afc
+Model URI: models:/m-494bfb52e7564282923a52793e29d853
+Run id written in /tmp/lr_run.json
