@@ -1,6 +1,7 @@
 """The three demos of step 5 (decision #29). One command each, see the Makefile:
 
-    make demo-nominal      a valid candidate goes through the gate and reaches `staging`
+    make demo-nominal      a valid candidate goes through the gate, the fairness audit and the
+                           model card, then reaches `staging` (the card is mandatory, step 7)
     make demo-fail-data    an invalid data file stops the pipeline BEFORE any training
     make demo-fail-gate    a deliberately bad candidate is rejected by the gate
 
@@ -97,17 +98,26 @@ def run_count(c) -> int:
     return len(c.search_runs([experiment.experiment_id], max_results=50000))
 
 
-def train_candidate(extra: list[str]) -> str | None:
-    """Run pipelines.train in a new process; returns the run id (None if it failed)."""
+def train_candidate(extra: list[str], reports_dir: Path | None = None) -> str | None:
+    """Run pipelines.train in a new process; returns the run id (None if it failed).
+
+    reports_dir: where the calibration reports and train_metrics.json go (the nominal demo keeps
+    them for the model card). Default: a temporary folder, so that the versioned reports/ stay
+    untouched.
+    """
     LAST_RUN.unlink(missing_ok=True)
-    with tempfile.TemporaryDirectory() as reports:
-        # calibration reports go to a temporary folder: the versioned reports/ stay untouched
-        command = [sys.executable, "-m", "pipelines.train", "--report-dir", reports,
-                   "--run-info", str(LAST_RUN), *extra]
+    with tempfile.TemporaryDirectory() as temporary:
+        command = [sys.executable, "-m", "pipelines.train", "--report-dir",
+                   str(reports_dir or temporary), "--run-info", str(LAST_RUN), *extra]
         done = subprocess.run(command, check=False)
     if done.returncode != 0 or not LAST_RUN.exists():
         return None
     return json.loads(LAST_RUN.read_text(encoding="utf-8"))["run_id"]
+
+
+def run_module(module: str, *arguments: str) -> int:
+    """Run `python -m <module> ...` in a new process (same environment, same tracking URI)."""
+    return subprocess.run([sys.executable, "-m", module, *arguments], check=False).returncode
 
 
 def promote_candidate(run_id: str) -> int:
@@ -145,6 +155,20 @@ def expected_condition_1(before: dict, c) -> tuple[str, str]:
     return "evaluated", f"production v{production} is a real model (compared with tolerance)"
 
 
+def version_has_file(version: str, name: str) -> bool:
+    """True when models:/<name>/<version>/<file> can be downloaded (file in the model folder)."""
+    import mlflow.artifacts
+
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            path = mlflow.artifacts.download_artifacts(
+                artifact_uri=f"models:/{MODEL_NAME}/{version}/{name}", dst_path=folder
+            )
+            return Path(path).stat().st_size > 0
+    except Exception:  # noqa: BLE001 - any failure means the file is not there
+        return False
+
+
 def last_log_row(run_id: str) -> str:
     if not ACCEPTANCE_LOG.exists():
         return ""
@@ -159,8 +183,10 @@ def demo_nominal() -> int:
     banner(
         "DEMO NOMINAL: a valid candidate is promoted to staging",
         "Shows: train (new run) -> gate (condition 1 skipped while production is the dummy, "
-        "conditions 2 to 5 passed) -> new version + gate_status=passed + alias staging, "
-        "production untouched, row 'acceptée' in reports/acceptance_log.md.",
+        "conditions 2 to 5 passed) -> fairness audit -> model card -> promote.py (card "
+        "mandatory) -> new version + gate_status=passed + alias staging, model_card.md and "
+        "reference_distribution.json in the model folder, production untouched, row 'acceptée' "
+        "in reports/acceptance_log.md.",
     )
     if not require_server():
         return 2
@@ -169,16 +195,33 @@ def demo_nominal() -> int:
     expected_1, why_1 = expected_condition_1(before, c)
     print(f"Registry before: {before}. Condition 1 expected: {expected_1} ({why_1}).\n")
 
-    run_id = train_candidate([])
-    if run_id is None:
-        print("ERROR: training failed (see above).", file=sys.stderr)
-        return 1
-    code = promote_candidate(run_id)
+    with tempfile.TemporaryDirectory() as work:
+        work = Path(work)
+        run_id = train_candidate([], reports_dir=work)
+        if run_id is None:
+            print("ERROR: training failed (see above).", file=sys.stderr)
+            return 1
+        # Step 7: gate -> audit -> model card -> promote.py (the card is mandatory).
+        gate_metrics = work / "gate_metrics.json"
+        steps = {
+            "gate": run_module("pipelines.gate", "--run-id", run_id, "--report-only",
+                               "--metrics-out", str(gate_metrics)),
+            "audit": run_module("pipelines.fairness_audit", "--run-id", run_id,
+                                "--gate-metrics", str(gate_metrics)),
+            "model card": run_module("pipelines.model_card", "--gate-metrics", str(gate_metrics),
+                                     "--train-metrics", str(work / "train_metrics.json"),
+                                     "--calibration-report", str(work / "calibration_report.json")),
+        }  # fmt: skip
+        code = promote_candidate(run_id)
     after = registry_state(c)
     report = read_gate_report()
 
     print("\nChecks:")
+    for step, step_code in steps.items():
+        checks.check(step_code == 0, f"{step} exit code is 0 (got {step_code})")
     checks.check(code == 0, f"promote.py exit code is 0 (got {code})")
+    checks.check(Path("reports/fairness_table.csv").is_file() and Path(
+        "reports/model_card.md").is_file(), "fairness table and model card written in reports/")
     checks.check(report is not None and report["status"] == "passed", "gate status is passed")
     if report is not None:
         cond = conditions_by_number(report)
@@ -197,6 +240,9 @@ def demo_nominal() -> int:
     if new_version:
         tags = c.get_model_version(MODEL_NAME, new_version).tags
         checks.check(tags.get("gate_status") == "passed", "version tag gate_status=passed")
+        for name in ("model_card.md", "reference_distribution.json"):
+            checks.check(version_has_file(new_version, name),
+                         f"version {new_version} exposes {name} in its model folder")
     checks.check(after["production"] == before["production"],
                  f"alias production unchanged (version {before['production']})")
     run_tags = c.get_run(run_id).data.tags

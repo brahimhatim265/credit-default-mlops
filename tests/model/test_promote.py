@@ -5,10 +5,12 @@ by the real decision code of pipelines/gate.py. The stand-in REFUSES to touch th
 `production`: if promote.py ever tried, the test would fail.
 """
 
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 
 from pipelines import gate
+from pipelines import model_card as card_module
 from pipelines.gate import GateError, GateResult
 from scripts import promote
 
@@ -52,6 +54,10 @@ class FakeRegistry:
     def version_of_run(self, run_id):
         return self.registered.get(run_id)
 
+    def attach_model_card(self, model_uri, card_path):
+        self.calls.append(("attach_card", model_uri, Path(card_path).name))
+        self.attached = Path(card_path).read_text(encoding="utf-8")
+
     def register(self, model_uri, run_id, tags):
         self.calls.append(("register", model_uri, run_id))
         self.n_versions += 1
@@ -70,8 +76,28 @@ class FakeRegistry:
         )
 
 
-def do_promote(tmp_path, result=None, error=None, registry=None, decision_ref="", verdict_fn=None):
+def card_text(report: dict, **changes) -> str:
+    """A card with the machine-readable block of step 7 (the real check block, no figures typed)."""
+    block = {"status": "passed", "model_type": report["model_type"],
+             "test_set_sha256": report["test_set_sha256"],
+             "test_metrics": dict(report["test_metrics"])}  # fmt: skip
+    block.update(changes)
+    return f"# Model card\n\n{card_module.CHECK_PREFIX}{json.dumps(block, sort_keys=True)} -->\n"
+
+
+def do_promote(tmp_path, result=None, error=None, registry=None, decision_ref="", verdict_fn=None,
+               card="consistent"):  # fmt: skip
+    """card: "consistent" (matches the run), "absent", or the text of the card to write."""
     registry = registry or FakeRegistry()
+    card_path = tmp_path / "model_card.md"
+    if card == "consistent" and result is not None:
+        try:
+            evaluated = verdict_fn("run-xyz") if verdict_fn else None  # the verdict that is used
+        except GateError:  # a broken verdict: promote.py will refuse before looking at the card
+            evaluated = None
+        card_path.write_text(card_text((evaluated or result).report), encoding="utf-8")
+    elif card not in ("consistent", "absent"):
+        card_path.write_text(card, encoding="utf-8")
     seen = []
 
     def gate_fn(run_id):
@@ -83,6 +109,7 @@ def do_promote(tmp_path, result=None, error=None, registry=None, decision_ref=""
     code = promote.promote(
         "run-xyz", gate_fn=gate_fn, registry=registry, log_path=tmp_path / "acceptance_log.md",
         decision_ref=decision_ref, repo_root=REPO_ROOT, now=NOW, verdict_fn=verdict_fn,
+        card_path=card_path,
     )  # fmt: skip
     return code, registry, seen
 
@@ -250,3 +277,53 @@ def test_run_already_registered_is_not_registered_twice(tmp_path, capsys):
     code, registry, _seen = do_promote(tmp_path, make_result(True), registry=registry)
     assert code == 2 and registry.calls == []
     assert "already registered as version 2" in capsys.readouterr().err
+
+
+# --- step 7: the model card is mandatory -------------------------------------------------------------
+
+
+def test_card_is_attached_to_the_model_before_it_is_registered(tmp_path):
+    code, registry, _ = do_promote(tmp_path, make_result(True))
+    assert code == 0
+    kinds = [c[0] for c in registry.calls]
+    assert kinds.index("attach_card") < kinds.index("register") < kinds.index("set_alias")
+    assert ("attach_card", "models:/m-abc", "model_card.md") in registry.calls
+    assert card_module.CHECK_PREFIX in registry.attached
+    assert registry.aliases["production"] == "1"  # still untouched
+
+
+def test_no_card_means_nothing_is_registered(tmp_path, capsys):
+    code, registry, _ = do_promote(tmp_path, make_result(True), card="absent")
+    assert code == 2 and registry.calls == [] and registry.n_versions == 1
+    assert not (tmp_path / "acceptance_log.md").exists()
+
+
+def test_refusal_message_tells_what_to_run(tmp_path, capsys):
+    do_promote(tmp_path, make_result(True), card="absent")
+    err = capsys.readouterr().err
+    assert "make audit" in err and "make model-card" in err and "nothing registered" in err
+
+
+def test_card_of_another_run_is_refused(tmp_path):
+    result = make_result(True)
+    for changes in ({"test_set_sha256": "0" * 64}, {"model_type": "other_model"},
+                    {"test_metrics": {**result.report["test_metrics"], "pr_auc": 0.9}}):  # fmt: skip
+        registry = FakeRegistry()
+        code, registry, _ = do_promote(tmp_path, result, registry=registry,
+                                       card=card_text(result.report, **changes))  # fmt: skip
+        assert code == 2 and registry.calls == [], changes
+
+
+def test_hand_written_card_without_check_block_is_refused(tmp_path):
+    code, registry, _ = do_promote(tmp_path, make_result(True), card="# a card typed by hand\n")
+    assert code == 2 and registry.calls == []
+
+
+def test_a_rejected_candidate_needs_no_card_and_is_still_refused_by_the_gate(tmp_path):
+    code, registry, _ = do_promote(tmp_path, make_result(False), card="absent")
+    assert code == 1 and registry.calls == []
+
+
+def test_promote_never_touches_production_even_with_the_card(tmp_path):
+    _, registry, _ = do_promote(tmp_path, make_result(True))
+    assert all(c[:2] != ("set_alias", "production") for c in registry.calls)

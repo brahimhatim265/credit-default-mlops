@@ -75,3 +75,56 @@ stages:
     metrics:
       - reports/gate_metrics.json:
           cache: false
+  audit:
+    # Step 7 (decision #28): descriptive fairness audit of the model that PASSED the gate, by SEX
+    # and age band. SECOND, wanted reading of test.csv (after the gate), to describe the already
+    # chosen model: nothing is selected or changed from its results. Needs MLflow (loads the model
+    # of the run). Candidate rejected by the gate: explicit "audit non produit" outputs, exit 0.
+    # The outputs hold no date and no run id (same bytes at each run).
+    cmd: python -m pipelines.fairness_audit --run-info reports/last_train_run.json --gate-metrics reports/gate_metrics.json
+    deps:
+      - reports/last_train_run.json
+      - reports/gate_metrics.json
+      - data/processed/test.csv
+      - data/audit/audit_columns.csv
+      - configs/thresholds.yaml
+      - configs/gate.yaml
+      - pipelines/fairness_audit.py
+      - pipelines/gate.py
+      - pipelines/features.py
+      - pipelines/schemas.py
+      - common/preprocessing.py
+    outs:
+      - reports/fairness_table.csv:
+          cache: false
+      - reports/fairness_report.md:
+          cache: false
+  model_card:
+    # Step 7 (decision #28): model card generated from files only. It NEVER reads test.csv: the
+    # test figures come from the JSON of the gate. Candidate rejected: explicit "non produite"
+    # card. scripts/promote.py attaches reports/model_card.md to the model folder of the run.
+    cmd: python -m pipelines.model_card
+    deps:
+      - reports/gate_metrics.json
+      - reports/gate_report.json
+      - reports/train_metrics.json
+      - reports/calibration_report.json
+      - reports/model_comparison.json
+      - reports/split_report.md
+      - reports/fairness_table.csv
+      - configs/thresholds.yaml
+      - configs/costs.yaml
+      - data/raw/SHA256SUMS
+      - docs/data_dictionary.md
+      - decisions/decisions.md
+      - pipelines/model_card.py
+      - pipelines/fairness_audit.py
+      - pipelines/gate.py
+      - pipelines/features.py
+      - pipelines/schemas.py
+      - common/preprocessing.py
+    params:
+      - train.model_type
+    outs:
+      - reports/model_card.md:
+          cache: false

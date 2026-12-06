@@ -1,0 +1,2 @@
+python -m pipelines.model_card
+Model card written: reports/model_card.md (144 lines, model hist_gradient_boosting, test_set_sha256 6809328fd3ad4ef94f7caaa531b92cebf07d99cfc750af1a602f6666ac8213ce)

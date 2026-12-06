@@ -3,7 +3,7 @@ VENV := .venv
 COMPOSE := docker compose -f docker/docker-compose.yml
 MLFLOW_TRACKING_URI ?= http://localhost:5000
 
-.PHONY: setup mlflow-up mlflow-down lint pipeline pipeline-force compare-models split sample dummy-model train thresholds thresholds-write test-data test-model test-api test gate promote demo-nominal demo-fail-data demo-fail-gate
+.PHONY: setup mlflow-up mlflow-down lint pipeline pipeline-force compare-models split sample dummy-model train thresholds thresholds-write test-data test-model test gate audit model-card promote demo-nominal demo-fail-data demo-fail-gate
 
 setup:
 	$(PYTHON) -m venv $(VENV)
@@ -21,7 +21,7 @@ mlflow-down:
 lint:
 	ruff check .
 
-# Step 6: the whole pipeline (prepare, split, reference, train, gate). Needs MLflow (make mlflow-up).
+# Steps 6 and 7: the whole pipeline (prepare, split, reference, train, gate, audit, model_card). Needs MLflow (make mlflow-up).
 # DVC runs only the stages whose inputs changed; the verdict of the gate is printed at the end and
 # the command FAILS (exit 1) if the candidate is rejected (the pipeline itself went to the end).
 pipeline:
@@ -65,10 +65,7 @@ test-data:
 test-model:
 	pytest tests/model
 
-test-api:
-	pytest tests/api
-
-test: lint test-data test-model test-api
+test: lint test-data test-model
 
 # Step 5: quality gate and promotion up to `staging` (RUN_ID = id of a candidate run, see make train).
 gate:
@@ -76,7 +73,19 @@ gate:
 	@test -n "$(RUN_ID)" || { echo "usage: make gate RUN_ID=<run id>"; exit 2; }
 	MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) python -m pipelines.gate --run-id $(RUN_ID)
 
+# Step 7: fairness audit of the model that passed the gate (reports/fairness_table.csv and .md), then
+# its model card (reports/model_card.md). Both also run inside `make pipeline` (DVC stages `audit`
+# and `model_card`). RUN_ID optional for `audit`: without it the last candidate is audited.
+audit:
+	@curl -sf $(MLFLOW_TRACKING_URI)/health >/dev/null || { echo "MLflow server not reachable at $(MLFLOW_TRACKING_URI): run 'make mlflow-up' first"; exit 1; }
+	MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) python -m pipelines.fairness_audit $(if $(RUN_ID),--run-id $(RUN_ID),)
+
+model-card:
+	@curl -sf $(MLFLOW_TRACKING_URI)/health >/dev/null || { echo "MLflow server not reachable at $(MLFLOW_TRACKING_URI): run 'make mlflow-up' first"; exit 1; }
+	python -m pipelines.model_card
+
 # RUN_ID optional: without it, the last candidate (reports/last_train_run.json) is promoted.
+# The model card (reports/model_card.md) is mandatory: promote.py refuses a run without a matching card.
 promote:
 	@curl -sf $(MLFLOW_TRACKING_URI)/health >/dev/null || { echo "MLflow server not reachable at $(MLFLOW_TRACKING_URI): run 'make mlflow-up' first"; exit 1; }
 	MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) python -m scripts.promote $(if $(RUN_ID),--run-id $(RUN_ID),)
