@@ -44,9 +44,13 @@ class FakeRegistry:
     def __init__(self, versions=1, aliases=None, loads=True):
         self.n_versions, self.aliases = versions, dict(aliases or {"production": "1"})
         self.version_tags, self.calls, self.loads = {}, [], loads
+        self.registered = {}  # run id -> version already made from it
 
     def get_alias(self, alias):
         return self.aliases.get(alias)
+
+    def version_of_run(self, run_id):
+        return self.registered.get(run_id)
 
     def register(self, model_uri, run_id, tags):
         self.calls.append(("register", model_uri, run_id))
@@ -66,7 +70,7 @@ class FakeRegistry:
         )
 
 
-def do_promote(tmp_path, result=None, error=None, registry=None, decision_ref=""):
+def do_promote(tmp_path, result=None, error=None, registry=None, decision_ref="", verdict_fn=None):
     registry = registry or FakeRegistry()
     seen = []
 
@@ -78,7 +82,7 @@ def do_promote(tmp_path, result=None, error=None, registry=None, decision_ref=""
 
     code = promote.promote(
         "run-xyz", gate_fn=gate_fn, registry=registry, log_path=tmp_path / "acceptance_log.md",
-        decision_ref=decision_ref, repo_root=REPO_ROOT, now=NOW,
+        decision_ref=decision_ref, repo_root=REPO_ROOT, now=NOW, verdict_fn=verdict_fn,
     )  # fmt: skip
     return code, registry, seen
 
@@ -200,3 +204,49 @@ def test_registry_error_after_a_passed_gate_is_reported_and_logged(tmp_path, cap
     assert "registry step failed" in capsys.readouterr().err
     assert "enregistrement en échec" in log_rows(tmp_path)[0]
     assert registry.aliases == {"production": "1"}  # no alias moved
+
+
+# --- step 6: the verdict already written by the DVC stage `gate` is reused -----------------------
+
+
+def test_existing_passed_verdict_is_reused_and_the_gate_is_not_called(tmp_path, capsys):
+    code, registry, seen = do_promote(
+        tmp_path, make_result(False), verdict_fn=lambda rid: make_result(True)
+    )
+    assert code == 0 and seen == []  # gate_fn never called: the test set is not read again
+    assert ("set_alias", "staging", "2") in registry.calls
+    assert "verdict is reused" in capsys.readouterr().out
+    assert "acceptée (verdict de la gate réutilisé)" in log_rows(tmp_path)[0]
+
+
+def test_existing_rejected_verdict_is_refused_without_registering(tmp_path):
+    code, registry, seen = do_promote(
+        tmp_path, make_result(True), verdict_fn=lambda rid: make_result(False)
+    )
+    assert code == 1 and seen == [] and registry.calls == []
+    assert "rejetée (verdict de la gate réutilisé)" in log_rows(tmp_path)[0]
+
+
+def test_inconsistent_existing_verdict_stops_with_code_2(tmp_path, capsys):
+    def broken(rid):
+        raise GateError("inconsistent verdict")
+
+    code, registry, seen = do_promote(tmp_path, make_result(True), verdict_fn=broken)
+    assert code == 2 and seen == [] and registry.calls == []
+    assert "inconsistent verdict" in capsys.readouterr().err
+
+
+def test_run_never_evaluated_still_goes_through_the_gate(tmp_path):
+    code, _registry, seen = do_promote(
+        tmp_path, make_result(True), verdict_fn=lambda rid: None
+    )
+    assert code == 0 and seen == ["run-xyz"]
+    assert "réutilisé" not in log_rows(tmp_path)[0]
+
+
+def test_run_already_registered_is_not_registered_twice(tmp_path, capsys):
+    registry = FakeRegistry()
+    registry.registered["run-xyz"] = "2"
+    code, registry, _seen = do_promote(tmp_path, make_result(True), registry=registry)
+    assert code == 2 and registry.calls == []
+    assert "already registered as version 2" in capsys.readouterr().err

@@ -177,7 +177,7 @@ def test_gate_file_is_complete_and_sane():
     for key in ("min_recall", "min_precision", "min_pr_auc"):
         assert 0 < gate[key] < 1
     assert 0 < gate["tolerance_pr_auc"] < 0.05
-    assert str(load("thresholds.yaml")["accept_below"]) in gate["positive_definition"]
+    assert gate["positive_definition"] == "score >= accept_below"  # exact contract string
 
 
 def test_module_never_names_the_fixed_test_file():

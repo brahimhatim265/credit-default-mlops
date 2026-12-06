@@ -60,11 +60,18 @@ def logged(tmp_path_factory, sample_path):
     data_dir = tmp_path_factory.mktemp("processed")
     shutil.copy(sample_path, data_dir / "train.csv")
     (data_dir / "test.csv").write_bytes(b"test set bytes, never parsed")
+    reference = data_dir / "reference_distribution.json"
+    shutil.copy(sample_path.parent / "reference_distribution_sample.json", reference)
     result = train.train_reference(data_dir, 42, THRESHOLDS, calibration=None)
     reports = train.write_reports(result, tmp_path_factory.mktemp("reports"))
     tags = train.collect_tags(data_dir)
-    info = train.log_to_mlflow(result, tags, reports, TRACKING_URI, experiment=TEST_EXPERIMENT)
-    return {"client": client, "before": before, "info": info, "result": result, "tags": tags}
+    info = train.log_to_mlflow(
+        result, tags, reports, TRACKING_URI, experiment=TEST_EXPERIMENT, reference_path=reference
+    )
+    return {
+        "client": client, "before": before, "info": info, "result": result, "tags": tags,
+        "reference": reference,
+    }  # fmt: skip
 
 
 def test_run_has_params_metrics_and_tags(logged):
@@ -133,3 +140,31 @@ def test_model_of_the_run_loads_in_a_fresh_process_where_only_common_is_importab
 
 def test_logged_model_signature_matches_the_contract(logged):
     train.check_signature(mlflow.models.Model.load(logged["info"]["model_uri"]).signature)
+
+
+def test_reference_file_is_inside_the_model_folder_next_to_mlmodel(logged):
+    files = {f.path for f in logged["client"].list_logged_model_artifacts(logged["info"]["model_id"])}
+    assert {"MLmodel", "reference_distribution.json"} <= files
+
+
+def test_registered_version_exposes_the_reference_to_a_new_process(logged, tmp_path):
+    """What person B does: download the file from the registry by alias, in another process."""
+    name, client = "credit_default_model_reference_test", logged["client"]
+    version = mlflow.register_model(logged["info"]["model_uri"], name).version
+    try:
+        client.set_registered_model_alias(name, "staging", version)
+        code = (
+            "import sys, mlflow, mlflow.artifacts; mlflow.set_tracking_uri(sys.argv[1]);"
+            "print(mlflow.artifacts.download_artifacts(artifact_uri=sys.argv[2]))"
+        )
+        uri = f"models:/{name}@staging/reference_distribution.json"
+        env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+        done = subprocess.run([sys.executable, "-c", code, TRACKING_URI, uri], check=False,
+                              cwd=tmp_path, env=env, capture_output=True, text=True)  # fmt: skip
+        assert done.returncode == 0, done.stderr[-1500:]
+        downloaded = Path(done.stdout.strip().splitlines()[-1])
+        assert json.loads(downloaded.read_text(encoding="utf-8")) == json.loads(
+            logged["reference"].read_text(encoding="utf-8")
+        )
+    finally:
+        client.delete_registered_model(name)

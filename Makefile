@@ -3,7 +3,7 @@ VENV := .venv
 COMPOSE := docker compose -f docker/docker-compose.yml
 MLFLOW_TRACKING_URI ?= http://localhost:5000
 
-.PHONY: setup mlflow-up mlflow-down lint pipeline split sample dummy-model train thresholds thresholds-write test-data test-model test gate promote demo-nominal demo-fail-data demo-fail-gate
+.PHONY: setup mlflow-up mlflow-down lint pipeline pipeline-force compare-models split sample dummy-model train thresholds thresholds-write test-data test-model test gate promote demo-nominal demo-fail-data demo-fail-gate
 
 setup:
 	$(PYTHON) -m venv $(VENV)
@@ -21,8 +21,23 @@ mlflow-down:
 lint:
 	ruff check .
 
+# Step 6: the whole pipeline (prepare, split, reference, train, gate). Needs MLflow (make mlflow-up).
+# DVC runs only the stages whose inputs changed; the verdict of the gate is printed at the end and
+# the command FAILS (exit 1) if the candidate is rejected (the pipeline itself went to the end).
 pipeline:
-	dvc repro
+	@curl -sf $(MLFLOW_TRACKING_URI)/health >/dev/null || { echo "MLflow server not reachable at $(MLFLOW_TRACKING_URI): run 'make mlflow-up' first"; exit 1; }
+	MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) dvc repro
+	python -m scripts.pipeline_verdict
+
+# Step 6: choice of the final model on the TRAIN set only (no MLflow, the test set is not read).
+compare-models:
+	python -m pipelines.compare_models
+
+# Re-runs EVERY stage (new candidate: the gate refuses to evaluate the same run twice).
+pipeline-force:
+	@curl -sf $(MLFLOW_TRACKING_URI)/health >/dev/null || { echo "MLflow server not reachable at $(MLFLOW_TRACKING_URI): run 'make mlflow-up' first"; exit 1; }
+	MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) dvc repro --force
+	python -m scripts.pipeline_verdict
 
 split:
 	python -m pipelines.split
@@ -58,10 +73,10 @@ gate:
 	@test -n "$(RUN_ID)" || { echo "usage: make gate RUN_ID=<run id>"; exit 2; }
 	MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) python -m pipelines.gate --run-id $(RUN_ID)
 
+# RUN_ID optional: without it, the last candidate (reports/last_train_run.json) is promoted.
 promote:
 	@curl -sf $(MLFLOW_TRACKING_URI)/health >/dev/null || { echo "MLflow server not reachable at $(MLFLOW_TRACKING_URI): run 'make mlflow-up' first"; exit 1; }
-	@test -n "$(RUN_ID)" || { echo "usage: make promote RUN_ID=<run id>"; exit 2; }
-	MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) python -m scripts.promote --run-id $(RUN_ID)
+	MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) python -m scripts.promote $(if $(RUN_ID),--run-id $(RUN_ID),)
 
 # The three demos: each succeeds (exit 0) when the EXPECTED behaviour is observed.
 demo-nominal:
