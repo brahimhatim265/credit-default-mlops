@@ -12,11 +12,18 @@ What it does:
        evaluated (by the DVC stage `gate`), it REUSES that verdict after checking that the
        `gate_report.json` of the run is consistent (same run, same test_set_sha256, same status,
        no failed condition for a `passed` run). A rejected or inconsistent verdict is refused;
-    2. gate PASSED  -> registers the model of the run in the registry as a NEW version of
+    2. gate PASSED  -> first checks the MODEL CARD (reports/model_card.md, made by `make audit`
+       and `make model-card`): it must exist and match this run (same test_set_sha256, same
+       model type, same test metrics), otherwise NOTHING is registered. The card is then added
+       to the folder of the logged model (same method as reference_distribution.json:
+       MlflowClient.log_model_artifact), so that the registered version contains `model_card.md`
+       next to MLmodel and reference_distribution.json. Then it
+       registers the model of the run in the registry as a NEW version of
        `credit_default_model`, tags that version `gate_status=passed` (+ git_commit,
        test_set_sha256, run_id, contract_version) and puts the alias `staging` on it;
        then checks that `models:/credit_default_model@staging` loads in a fresh process where
-       only common/ is importable (what the smoke test of person B will do);
+       only common/ is importable (what the smoke test of person B will do) and that
+       model_card.md and reference_distribution.json can be downloaded by alias;
     3. gate FAILED  -> NOTHING in the registry (a rejected version is never registered): the
        proof is the run tagged `gate_status=rejected` + the artifact `gate_report.json`;
     4. in both cases a row is added to reports/acceptance_log.md.
@@ -25,7 +32,8 @@ It NEVER touches the alias `production` and never writes `previous_production_ve
 that is the job of scripts/release.py (person B).
 
 Exit code: 0 promoted to staging; 1 rejected by the gate; 2 gate error (nothing evaluated),
-           unusable existing verdict, or run already registered;
+           unusable existing verdict, run already registered, or model card missing or not
+           matching the run (nothing registered);
            3 gate passed but the registry step failed, or the `staging` version does not
            load (written in the log).
 """
@@ -41,11 +49,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from pipelines import gate as gate_module
+from pipelines import model_card as card_module
 from pipelines.gate import MODEL_NAME, GateError, GateResult
 
 ALIAS = "staging"
 LOG_PATH = Path("reports/acceptance_log.md")
 RUN_INFO_PATH = Path("reports/last_train_run.json")
+CARD_PATH = card_module.CARD_PATH
+CARD_HINT = "run 'make audit' and 'make model-card' (or 'make pipeline') to produce a matching card"
 REUSED = " (verdict de la gate réutilisé)"
 CONTRACT_VERSION = "1.2"
 LOG_HEADER = (
@@ -78,7 +89,15 @@ LOAD_SCRIPT = textwrap.dedent(
     assert proba.shape == (1, 2), proba.shape
     assert 0.0 <= proba[0, 1] <= 1.0, proba
     import common
-    print("fresh-process-ok", common.__file__, "p_default=%.6f" % proba[0, 1])
+    import mlflow.artifacts
+    import tempfile
+    sizes = []
+    for name in ("model_card.md", "reference_distribution.json"):
+        path = mlflow.artifacts.download_artifacts(
+            artifact_uri=sys.argv[2] + "/" + name, dst_path=tempfile.mkdtemp()
+        )
+        sizes.append("%s=%d bytes" % (name, len(open(path, "rb").read())))
+    print("fresh-process-ok", common.__file__, "p_default=%.6f" % proba[0, 1], "; ".join(sizes))
     """
 )
 
@@ -122,6 +141,23 @@ class MlflowRegistry:
         for key, value in tags.items():
             self.client.set_model_version_tag(self.model_name, version, key, value)
         return version
+
+    def attach_model_card(self, model_uri: str, card_path: Path) -> None:
+        """Add model_card.md to the folder of the logged model, BEFORE it is registered.
+
+        Same method as reference_distribution.json (pipelines/train.py): MlflowClient.
+        log_model_artifact(<model id>, file). Registering the model then copies the folder.
+        """
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / card_module.CARD_FILE_NAME  # the name inside the folder
+            shutil.copyfile(card_path, target)
+            if model_uri.startswith("models:/m-"):  # MLflow 3 logged model: models:/<model id>
+                self.client.log_model_artifact(model_uri.rsplit("/", 1)[-1], str(target))
+            elif model_uri.startswith("runs:/"):  # fallback form runs:/<run id>/<path>
+                run_id, _, path = model_uri[len("runs:/"):].partition("/")
+                self.client.log_artifact(run_id, str(target), artifact_path=path or None)
+            else:
+                raise ValueError(f"cannot add a file to the model folder of {model_uri!r}")
 
     def set_alias(self, alias: str, version: str) -> None:
         self.client.set_registered_model_alias(self.model_name, alias, version)
@@ -174,6 +210,18 @@ def model_type_text(report: dict) -> str:
     return f"{text} (volontairement dégradé : étiquettes mélangées)" if kind else text
 
 
+# --- model card -----------------------------------------------------------------------------------
+
+
+def card_problems(card_path: Path, report: dict) -> list[str]:
+    """Why the model card cannot go with this run (empty list: it can). Never raises."""
+    try:
+        text = Path(card_path).read_text(encoding="utf-8")
+    except OSError:
+        return [f"{card_path} not found or unreadable"]
+    return card_module.check_card_matches_run(text, report)
+
+
 # --- promotion ------------------------------------------------------------------------------------
 
 
@@ -187,6 +235,7 @@ def promote(
     repo_root: Path = Path("."),
     now: datetime | None = None,
     verdict_fn=None,
+    card_path: Path = CARD_PATH,
 ) -> int:
     """Get the verdict of the gate, then (only if it passed) register + `staging`.
 
@@ -194,7 +243,8 @@ def promote(
     NEW verdict, and there is no parameter to skip it.
     verdict_fn: optional function run_id -> GateResult | None giving the verdict the gate ALREADY
     wrote for this run (None = never evaluated, so the gate is called). It raises GateError if
-    that verdict is not consistent. Returns the exit code.
+    that verdict is not consistent. card_path: the model card, REQUIRED for a passed gate: it
+    must match the run (see card_problems). Returns the exit code.
     """
     now = (now or datetime.now(UTC)).strftime("%Y-%m-%d %H:%M:%S")
     try:
@@ -228,6 +278,14 @@ def promote(
         print("Proof of non-promotion: run tagged gate_status=rejected + artifact gate_report.json")
         return 1
 
+    problems = card_problems(card_path, report)
+    if problems:
+        print(f"ERROR: model card {card_path} refused (nothing registered, no alias touched):",
+              file=sys.stderr)
+        for problem in problems:
+            print(f"  - {problem}", file=sys.stderr)
+        print(f"Fix: {CARD_HINT}.", file=sys.stderr)
+        return 2
     already = registry.version_of_run(run_id)
     if already is not None:
         print(f"ERROR: run {run_id} is already registered as version {already}: nothing done "
@@ -243,6 +301,7 @@ def promote(
     }
     version = None
     try:
+        registry.attach_model_card(report["model_uri"], card_path)  # before register: copied
         version = registry.register(report["model_uri"], run_id, tags)
         registry.set_alias(ALIAS, version)  # only `staging`: `production` is never touched here
     except Exception as exc:  # noqa: BLE001 - registry error AFTER a passed gate: say it, never hide it
@@ -304,6 +363,8 @@ def main(argv: list[str] | None = None) -> int:
         help="optional reference of the decision (e.g. '#29'), written in the acceptance log",
     )  # fmt: skip
     parser.add_argument("--log", type=Path, default=LOG_PATH)
+    parser.add_argument("--model-card", type=Path, default=CARD_PATH,
+                        help="model card to attach (default: %(default)s)")  # fmt: skip
     args = parser.parse_args(argv)
 
     if not gate_module.server_is_up(args.tracking_uri):
@@ -332,6 +393,7 @@ def main(argv: list[str] | None = None) -> int:
         log_path=args.log,
         decision_ref=args.decision_ref,
         repo_root=Path(__file__).resolve().parents[1],
+        card_path=args.model_card,
     )
 
 

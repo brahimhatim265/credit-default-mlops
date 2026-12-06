@@ -1,0 +1,11 @@
+Downloading artifacts:   0%|          | 0/1 [00:00<?, ?it/s]Downloading artifacts: 100%|██████████| 1/1 [00:00<00:00, 25.93it/s]Downloading artifacts: 100%|██████████| 1/1 [00:00<00:00, 25.39it/s]
+ERROR: model card /tmp/absent.md refused (nothing registered, no alias touched):
+  - /tmp/absent.md not found or unreadable
+Fix: run 'make audit' and 'make model-card' (or 'make pipeline') to produce a matching card.
+The gate already evaluated this run: its verdict is reused (the test set is NOT read again).
+Gate: PASSED (run 104543d692f64f38958c4a7f009de37a)
+  [skipped] condition 1 - PR-AUC ≥ PR-AUC de la production − tolérance: condition SAUTÉE (ni réussie ni échouée) : la version 1 en production est le modèle factice (dummy=true, sans métriques) : ce n'est pas une référence
+  [passed ] condition 2 - PR-AUC ≥ plancher absolu: valeur mesurée 0.543406 ≥ seuil 0.360000
+  [passed ] condition 3 - Rappel ≥ minimum (positif = score ≥ accept_below): valeur mesurée 0.696482 ≥ seuil 0.560000
+  [passed ] condition 4 - Précision ≥ minimum (positif = score ≥ accept_below): valeur mesurée 0.401739 ≥ seuil 0.390000
+  [passed ] condition 5 - Tests de données et de modèle verts: `make test-data test-model` : code de sortie 0

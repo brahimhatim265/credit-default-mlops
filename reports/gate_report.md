@@ -2,9 +2,9 @@
 
 **GATE RÉUSSIE** : le candidat peut être promu en `staging`.
 
-- Run candidat : `f11d7a2e3cae4144b89d342b642dc668` (modèle `hist_gradient_boosting`)
-- URI du modèle : `models:/m-f380acd27a884f6b85a2a905275bb794`
-- Date (UTC) : 2026-12-06T11:05:39+00:00 ; commit Git : `5aba70a`
+- Run candidat : `104543d692f64f38958c4a7f009de37a` (modèle `hist_gradient_boosting`)
+- URI du modèle : `models:/m-1a1f43e7303c438997caa2eb98f646df`
+- Date (UTC) : 2026-12-06T21:15:52+00:00 ; commit Git : `b974bb8`
 - Jeu de test fixe (SHA256 des octets) : `6809328fd3ad4ef94f7caaa531b92cebf07d99cfc750af1a602f6666ac8213ce`
 - Seuils de décision : accept_below = 0.180000, reject_from = 0.400000
 - Positif pour rappel et précision : score ≥ accept_below

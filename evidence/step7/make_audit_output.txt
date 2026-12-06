@@ -1,0 +1,11 @@
+MLFLOW_TRACKING_URI=http://localhost:5000 python -m pipelines.fairness_audit 
+Downloading artifacts:   0%|          | 0/9 [00:00<?, ?it/s]Downloading artifacts:  11%|█         | 1/9 [00:00<00:00, 2668.13it/s]Downloading artifacts:  22%|██▏       | 2/9 [00:00<00:00, 36.62it/s]  Downloading artifacts:  33%|███▎      | 3/9 [00:00<00:00, 48.03it/s]Downloading artifacts:  44%|████▍     | 4/9 [00:00<00:00, 63.85it/s]Downloading artifacts:  56%|█████▌    | 5/9 [00:00<00:00, 62.59it/s]Downloading artifacts:  67%|██████▋   | 6/9 [00:00<00:00, 70.03it/s]Downloading artifacts:  78%|███████▊  | 7/9 [00:00<00:00, 78.00it/s]Downloading artifacts:  89%|████████▉ | 8/9 [00:00<00:00, 88.29it/s]Downloading artifacts: 100%|██████████| 9/9 [00:00<00:00, 86.12it/s]Downloading artifacts: 100%|██████████| 9/9 [00:00<00:00, 86.12it/s]Downloading artifacts: 100%|██████████| 9/9 [00:00<00:00, 85.74it/s]
+Fairness audit of run 104543d692f64f38958c4a7f009de37a written: reports/fairness_table.csv and reports/fairness_report.md
+variable group    n  accept_rate  review_rate  refuse_rate  false_refusal_rate   recall
+     all   all 4500     0.616667     0.236222     0.147111            0.070471 0.696482
+     SEX     1 1797     0.603784     0.241514     0.154702            0.076703 0.703980
+     SEX     2 2703     0.625231     0.232704     0.142064            0.066351 0.691400
+     AGE  < 30 1468     0.587875     0.250000     0.162125            0.079295 0.717718
+     AGE 30–39 1632     0.646446     0.229167     0.124387            0.057795 0.678233
+     AGE 40–49  983     0.623601     0.228891     0.147508            0.069293 0.688259
+     AGE   50+  417     0.585132     0.232614     0.182254            0.094044 0.704082
