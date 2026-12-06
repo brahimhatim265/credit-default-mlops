@@ -1,0 +1,6 @@
+Python 3.11.18
+git version 2.53.0
+Docker version 29.8.2, build 7fc2dff
+Docker Compose version v5.6.0
+mlflow, version 3.18.0
+3.67.1

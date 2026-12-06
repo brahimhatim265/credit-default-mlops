@@ -1,0 +1,2 @@
+NAME                            IMAGE                          COMMAND                  SERVICE   CREATED        STATUS        PORTS
+credit-default-mlops-mlflow-1   credit-default-mlflow:3.18.0   "mlflow server --hos…"   mlflow    19 hours ago   Up 19 hours   0.0.0.0:5000->5000/tcp, [::]:5000->5000/tcp
