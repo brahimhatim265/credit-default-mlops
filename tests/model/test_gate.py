@@ -63,7 +63,7 @@ def test_valid_configuration_is_loaded(tmp_path):
 
 
 def test_the_real_configuration_files_are_valid():
-    """configs/*.yaml as written by step 4 (positive_definition carries the value in brackets)."""
+    """configs/*.yaml as written by step 4 and made strict by step 6."""
     thresholds, cfg = gate.load_config(
         REPO_ROOT / "configs" / "thresholds.yaml", REPO_ROOT / "configs" / "gate.yaml"
     )
@@ -99,17 +99,12 @@ def test_missing_or_unknown_key_in_thresholds_is_refused(tmp_path):
 
 @pytest.mark.parametrize(
     "definition", ["score > accept_below", "score >= reject_from", "", None, 0.18,
-                   "score >= accept_below (0.30)"],
+                   "score >= accept_below (0.30)", "score >= accept_below (0.18)"],
 )  # fmt: skip
 def test_wrong_positive_definition_is_refused(tmp_path, definition):
     cfg = {**GATE_CFG, "positive_definition": definition}
     with pytest.raises(GateError, match="positive_definition"):
         gate.load_config(*write_config(tmp_path, gate_cfg=cfg))
-
-
-def test_positive_definition_with_the_matching_value_is_accepted(tmp_path):
-    cfg = {**GATE_CFG, "positive_definition": "score >= accept_below (0.18)"}
-    gate.load_config(*write_config(tmp_path, gate_cfg=cfg))
 
 
 @pytest.mark.parametrize(
@@ -592,3 +587,140 @@ def test_gate_report_values_are_finite_numbers(workspace):
 def test_a_dataframe_with_extra_columns_is_still_given_21_columns(workspace, sample):
     assert "ID" in pd.read_csv(workspace["test"]).columns  # the file has ID ...
     run(workspace, good_scores(workspace["y"]))  # ... and FixedModel asserts it never reaches it
+
+
+# --- step 6: verdict already written, metrics file, --report-only -----------------------------------
+
+
+def evaluated(workspace, scores=None, reference=DUMMY_PRODUCTION):
+    """A run the gate already evaluated, with its report, as promote.py would find them."""
+    scores = good_scores(workspace["y"]) if scores is None else scores
+    result, backend = run(workspace, scores, reference)
+    return result, backend.run
+
+
+def test_never_evaluated_run_has_no_existing_verdict(workspace):
+    assert gate.existing_verdict(workspace["run"], None) is None
+
+
+def test_existing_passed_verdict_is_rebuilt_from_its_report(workspace):
+    result, evaluated_run = evaluated(workspace)
+    again = gate.existing_verdict(evaluated_run, result.report)
+    assert again.status == "passed" and again.exit_code == 0
+    assert [c.status for c in again.conditions] == [c.status for c in result.conditions]
+    assert again.metrics == result.metrics
+
+
+def test_existing_rejected_verdict_is_rebuilt_and_still_rejected(workspace):
+    constant = np.full(len(workspace["y"]), 0.22)
+    result, evaluated_run = evaluated(workspace, constant)
+    again = gate.existing_verdict(evaluated_run, result.report)
+    assert again.status == "rejected" and again.failed()
+
+
+def test_existing_verdict_without_report_is_an_error(workspace):
+    _result, evaluated_run = evaluated(workspace)
+    with pytest.raises(GateError, match="gate_report.json is missing"):
+        gate.existing_verdict(evaluated_run, None)
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        (lambda r, run_: r.update(run_id="another-run"), "report is about run"),
+        (lambda r, run_: r.update(test_set_sha256="other"), "test_set_sha256"),
+        (lambda r, run_: r.update(status="rejected"), "report status"),
+        (lambda r, run_: r.update(positive_definition="score > accept_below"),
+         "positive_definition"),
+        (lambda r, run_: r["conditions"][1].update(status="failed"),
+         "status passed but a condition failed"),
+        (lambda r, run_: run_.tags.update(gate_status="rejected"), "report status"),
+    ],
+)  # fmt: skip
+def test_inconsistent_existing_verdict_is_refused(workspace, change, message):
+    result, evaluated_run = evaluated(workspace)
+    report = copy.deepcopy(result.report)
+    change(report, evaluated_run)
+    with pytest.raises(GateError, match=message):
+        gate.existing_verdict(evaluated_run, report)
+
+
+def test_rejected_tag_with_no_failed_condition_is_refused(workspace):
+    result, evaluated_run = evaluated(workspace)
+    evaluated_run.tags["gate_status"] = "rejected"
+    report = copy.deepcopy(result.report)
+    report["status"] = "rejected"
+    with pytest.raises(GateError, match="no condition failed"):
+        gate.existing_verdict(evaluated_run, report)
+
+
+def test_gate_metrics_file_is_deterministic_and_holds_no_date_or_run_id(workspace, tmp_path):
+    first, _ = evaluated(workspace)
+    content = gate.gate_metrics(first)
+    assert set(content) == {"status", "test_metrics", "conditions"}
+    text = json.dumps(content)
+    for volatile in ("run-1", "deadbee", "created_at", "T0", "T1", "T2"):
+        assert volatile not in text
+    workspace["run"].tags.pop("gate_status", None)  # same candidate evaluated again
+    workspace["run"].metrics = {"cv_pr_auc": 0.5}
+    second, _ = evaluated(workspace)
+    gate.write_gate_metrics(first, tmp_path / "a" / "m.json")
+    gate.write_gate_metrics(second, tmp_path / "b" / "m.json")
+    assert (tmp_path / "a" / "m.json").read_bytes() == (tmp_path / "b" / "m.json").read_bytes()
+
+
+def test_run_id_is_read_from_the_run_info_file(tmp_path):
+    info = tmp_path / "last.json"
+    info.write_text(json.dumps({"run_id": "abc123", "created_at": "x"}), encoding="utf-8")
+    assert gate.read_run_id(info) == "abc123"
+    with pytest.raises(GateError, match="make pipeline"):
+        gate.read_run_id(tmp_path / "absent.json")
+
+
+def cli_workspace(workspace, monkeypatch, tmp_path, scores):
+    monkeypatch.setattr(gate, "server_is_up", lambda uri: True)
+
+    def build(uri):
+        workspace["run"].tags.pop("gate_status", None)
+        workspace["run"].metrics = {"cv_pr_auc": 0.5}
+        return FakeBackend(workspace["run"], scores["value"], DUMMY_PRODUCTION)
+
+    monkeypatch.setattr(gate, "MlflowBackend", build)
+    monkeypatch.setattr(gate, "run_test_suites", lambda: PASSING_TESTS)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "configs").mkdir()
+    for name in ("thresholds", "gate"):
+        shutil_copy(workspace[name], tmp_path / "configs" / f"{name}.yaml")
+    (tmp_path / "data" / "processed").mkdir(parents=True)
+    shutil_copy(workspace["test"], tmp_path / "data" / "processed" / "test.csv")
+    (tmp_path / "last.json").write_text(json.dumps({"run_id": "run-1"}), encoding="utf-8")
+
+
+def test_report_only_exits_0_even_for_a_rejected_candidate(
+    workspace, monkeypatch, tmp_path, capsys
+):
+    scores = {"value": np.full(len(workspace["y"]), 0.22)}  # no information: rejected
+    cli_workspace(workspace, monkeypatch, tmp_path, scores)
+    base = ["--run-info", "last.json", "--report-dir", str(tmp_path / "out")]
+    assert gate.main(base) == 1  # without the option: the usual code 1
+    assert gate.main([*base, "--report-only", "--metrics-out", "m.json"]) == 0
+    assert json.loads((tmp_path / "m.json").read_text(encoding="utf-8"))["status"] == "rejected"
+    assert "verdict REJECTED" in capsys.readouterr().out
+
+
+def test_report_only_still_exits_2_when_nothing_was_evaluated(
+    workspace, monkeypatch, tmp_path, capsys
+):
+    scores = {"value": good_scores(workspace["y"])}
+    cli_workspace(workspace, monkeypatch, tmp_path, scores)
+    (tmp_path / "data" / "processed" / "test.csv").write_text("broken", encoding="utf-8")
+    code = gate.main(["--run-info", "last.json", "--report-only", "--metrics-out", "m.json"])
+    assert code == 2 and not (tmp_path / "m.json").exists()
+    assert "GATE ERROR" in capsys.readouterr().err
+
+
+def test_command_line_needs_exactly_one_of_run_id_and_run_info():
+    for argv in ([], ["--run-id", "a", "--run-info", "b.json"]):
+        with pytest.raises(SystemExit) as stop:
+            gate.main(argv)
+        assert stop.value.code == 2

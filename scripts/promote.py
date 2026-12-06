@@ -4,8 +4,14 @@ Usage (from the repository root, MLflow server running: `make mlflow-up`):
     MLFLOW_TRACKING_URI=http://localhost:5000 python -m scripts.promote --run-id <run id>
     (the run id is printed by `make train` and written in reports/last_train_run.json)
 
+    (without --run-id it reads the run id in reports/last_train_run.json: `make promote`)
+
 What it does:
-    1. calls the quality gate (pipelines/gate.py) ITSELF: there is no option to skip it;
+    1. needs a verdict of the quality gate (pipelines/gate.py), and there is no option to skip
+       it: if the run was never evaluated, it calls the gate ITSELF; if the run was already
+       evaluated (by the DVC stage `gate`), it REUSES that verdict after checking that the
+       `gate_report.json` of the run is consistent (same run, same test_set_sha256, same status,
+       no failed condition for a `passed` run). A rejected or inconsistent verdict is refused;
     2. gate PASSED  -> registers the model of the run in the registry as a NEW version of
        `credit_default_model`, tags that version `gate_status=passed` (+ git_commit,
        test_set_sha256, run_id, contract_version) and puts the alias `staging` on it;
@@ -18,7 +24,8 @@ What it does:
 It NEVER touches the alias `production` and never writes `previous_production_version`:
 that is the job of scripts/release.py (person B).
 
-Exit code: 0 promoted to staging; 1 rejected by the gate; 2 gate error (nothing evaluated);
+Exit code: 0 promoted to staging; 1 rejected by the gate; 2 gate error (nothing evaluated),
+           unusable existing verdict, or run already registered;
            3 gate passed but the registry step failed, or the `staging` version does not
            load (written in the log).
 """
@@ -38,6 +45,8 @@ from pipelines.gate import MODEL_NAME, GateError, GateResult
 
 ALIAS = "staging"
 LOG_PATH = Path("reports/acceptance_log.md")
+RUN_INFO_PATH = Path("reports/last_train_run.json")
+REUSED = " (verdict de la gate réutilisé)"
 CONTRACT_VERSION = "1.2"
 LOG_HEADER = (
     "# Journal d'acceptation des candidats (gate qualité)\n\n"
@@ -95,6 +104,13 @@ class MlflowRegistry:
         except MlflowException:
             # Only used to NOTE the version that `staging` leaves: no decision depends on it.
             return None
+
+    def version_of_run(self, run_id: str) -> str | None:
+        """Version of the registry already made from this run (None if there is none)."""
+        for version in self.client.search_model_versions(f"name='{self.model_name}'"):
+            if version.run_id == run_id or (version.tags or {}).get("run_id") == run_id:
+                return str(version.version)
+        return None
 
     def register(self, model_uri: str, run_id: str, tags: dict) -> str:
         """New version from the model of the run; the version tags are set right away."""
@@ -170,25 +186,36 @@ def promote(
     decision_ref: str = "",
     repo_root: Path = Path("."),
     now: datetime | None = None,
+    verdict_fn=None,
 ) -> int:
-    """Run the gate, then (only if it passed) register + `staging`. Returns the exit code.
+    """Get the verdict of the gate, then (only if it passed) register + `staging`.
 
-    gate_fn: function run_id -> GateResult (raises GateError). It is called by this function,
-    always: there is no parameter to skip it.
+    gate_fn: function run_id -> GateResult (raises GateError). It is the only way to obtain a
+    NEW verdict, and there is no parameter to skip it.
+    verdict_fn: optional function run_id -> GateResult | None giving the verdict the gate ALREADY
+    wrote for this run (None = never evaluated, so the gate is called). It raises GateError if
+    that verdict is not consistent. Returns the exit code.
     """
     now = (now or datetime.now(UTC)).strftime("%Y-%m-%d %H:%M:%S")
     try:
-        result = gate_fn(run_id)
+        result = verdict_fn(run_id) if verdict_fn else None
+        reused = result is not None
+        if not reused:
+            result = gate_fn(run_id)
     except GateError as exc:
         print(f"GATE ERROR (nothing was promoted, nothing registered): {exc}", file=sys.stderr)
         return 2
+    suffix = REUSED if reused else ""
+    if reused:
+        print("The gate already evaluated this run: its verdict is reused (the test set is NOT "
+              "read again).")
 
     print(gate_module.format_summary(result))
     report = result.report
     if result.status != "passed":
         append_acceptance_row(
             log_path,
-            [now, model_type_text(report), run_id, "rejetée", "— (non enregistrée)",
+            [now, model_type_text(report), run_id, "rejetée" + suffix, "— (non enregistrée)",
              failed_conditions_text(result), decision_ref],
         )  # fmt: skip
         print("\nREJECTED: nothing registered, no alias touched. Failed condition(s):")
@@ -201,6 +228,11 @@ def promote(
         print("Proof of non-promotion: run tagged gate_status=rejected + artifact gate_report.json")
         return 1
 
+    already = registry.version_of_run(run_id)
+    if already is not None:
+        print(f"ERROR: run {run_id} is already registered as version {already}: nothing done "
+              "(train a new candidate to get a new version).", file=sys.stderr)
+        return 2
     previous_staging = registry.get_alias(ALIAS)
     tags = {
         "gate_status": "passed",
@@ -220,7 +252,8 @@ def promote(
         append_acceptance_row(
             log_path,
             [now, model_type_text(report), run_id,
-             f"gate réussie MAIS enregistrement en échec ({where})", "—", "aucune", decision_ref],
+             f"gate réussie{suffix} MAIS enregistrement en échec ({where})", "—", "aucune",
+             decision_ref],
         )  # fmt: skip
         return 3
     print(f"\nPROMOTED: {MODEL_NAME} version {version} registered, tag gate_status=passed, "
@@ -230,13 +263,13 @@ def promote(
     print("Alias 'production' was NOT touched (scripts/release.py, person B).")
 
     loads, detail = registry.verify_loads(ALIAS, Path(repo_root))
-    status = "acceptée"
+    status = "acceptée" + suffix
     code = 0
     if loads:
         print(f"Check OK: models:/{MODEL_NAME}@{ALIAS} loads in a fresh process "
               f"(only common/ importable): {detail}")
     else:
-        status = "acceptée MAIS `staging` ne se charge pas (voir sortie du terminal)"
+        status = f"acceptée{suffix} MAIS `staging` ne se charge pas (voir sortie du terminal)"
         code = 3
         print(f"ERROR: models:/{MODEL_NAME}@{ALIAS} does NOT load in a fresh process:\n{detail}",
               file=sys.stderr)
@@ -257,7 +290,11 @@ def promote(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Gate, then register and set `staging`.")
-    parser.add_argument("--run-id", required=True, help="id of the candidate run")
+    parser.add_argument(
+        "--run-id", default=None,
+        help="id of the candidate run (default: the run id in --run-info)",
+    )  # fmt: skip
+    parser.add_argument("--run-info", type=Path, default=RUN_INFO_PATH)
     parser.add_argument(
         "--tracking-uri",
         default=os.environ.get("MLFLOW_TRACKING_URI", gate_module.DEFAULT_TRACKING_URI),
@@ -273,11 +310,24 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: MLflow server not reachable at {args.tracking_uri}. "
               "Run 'make mlflow-up' first.", file=sys.stderr)
         return 2
+    try:
+        run_id = args.run_id or gate_module.read_run_id(args.run_info)
+    except GateError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
     backend = gate_module.MlflowBackend(args.tracking_uri)
     registry = MlflowRegistry(args.tracking_uri)
+
+    def existing_verdict(rid: str):
+        run = backend.get_run(rid)
+        if "gate_status" not in run.tags:
+            return None  # never evaluated: promote() calls the gate
+        return gate_module.existing_verdict(run, backend.read_report(rid))
+
     return promote(
-        args.run_id,
-        gate_fn=lambda run_id: gate_module.run_gate(run_id, backend=backend),
+        run_id,
+        gate_fn=lambda rid: gate_module.run_gate(rid, backend=backend),
+        verdict_fn=existing_verdict,
         registry=registry,
         log_path=args.log,
         decision_ref=args.decision_ref,

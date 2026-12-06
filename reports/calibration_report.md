@@ -20,30 +20,18 @@ diagonale, c'est calibré.
 
 ## Ce qu'on observe
 
-- Brier out-of-fold : **0.1445** ; Brier d'un modèle qui prédit toujours la prévalence
+- Brier out-of-fold : **0.1332** ; Brier d'un modèle qui prédit toujours la prévalence
   (prévalence 22.12%, p(1-p) = 0.1723) : 0.1723. Un Brier plus
   bas que cette référence montre que le modèle apporte de l'information.
-- PR-AUC 0.502, ROC-AUC 0.725 (out-of-fold).
+- PR-AUC 0.555, ROC-AUC 0.785 (out-of-fold).
 - Intervalles de la zone des seuils (≥ 100 lignes) :
-  - probabilité prédite ≈ 0.236 : fréquence observée 0.176 (écart -0.061, 6250 lignes)
-  - probabilité prédite ≈ 0.349 : fréquence observée 0.366 (écart +0.017, 959 lignes)
-  - probabilité prédite ≈ 0.452 : fréquence observée 0.550 (écart +0.099, 1192 lignes)
-  - probabilité prédite ≈ 0.548 : fréquence observée 0.707 (écart +0.159, 869 lignes)
-  - probabilité prédite ≈ 0.637 : fréquence observée 0.735 (écart +0.099, 461 lignes)
-- Écart maximal dans la zone : **0.159** (règle : 0.05).
+  - probabilité prédite ≈ 0.241 : fréquence observée 0.238 (écart -0.003, 2649 lignes)
+  - probabilité prédite ≈ 0.342 : fréquence observée 0.348 (écart +0.007, 1335 lignes)
+  - probabilité prédite ≈ 0.445 : fréquence observée 0.429 (écart -0.016, 704 lignes)
+  - probabilité prédite ≈ 0.553 : fréquence observée 0.601 (écart +0.048, 439 lignes)
+  - probabilité prédite ≈ 0.661 : fréquence observée 0.665 (écart +0.005, 1111 lignes)
+- Écart maximal dans la zone : **0.048** (règle : 0.05).
 
 ## Conclusion
 
-**Recalibration nécessaire** (méthode `isotonic`) : les deux conditions sont vraies (gain relatif du Brier 2.9%).
-
-## Après recalibration
-
-- Brier out-of-fold : **0.1402** (avant : 0.1445).
-- Écart maximal dans la zone des seuils : **0.012** (avant : 0.159).
-- Intervalles de la zone (≥ 100 lignes) :
-  - probabilité prédite ≈ 0.239 : fréquence observée 0.240 (écart +0.000, 1958 lignes)
-  - probabilité prédite ≈ 0.340 : fréquence observée 0.352 (écart +0.012, 580 lignes)
-  - probabilité prédite ≈ 0.452 : fréquence observée 0.448 (écart -0.004, 571 lignes)
-  - probabilité prédite ≈ 0.548 : fréquence observée 0.558 (écart +0.011, 686 lignes)
-  - probabilité prédite ≈ 0.661 : fréquence observée 0.659 (écart -0.002, 791 lignes)
-- Les métriques `cv_*` de ce rapport et du run MLflow décrivent le modèle recalibré (celui qui est journalisé).
+**Pas de recalibration** : la condition A est fausse (écart maximal dans la zone des seuils : 0.048 ≤ 0.05). La condition B n'a donc pas été évaluée.

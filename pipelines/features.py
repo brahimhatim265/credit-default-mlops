@@ -30,7 +30,9 @@ CALIBRATION_METHODS = ("sigmoid", "isotonic")
 # on purpose; build_pipeline refuses it.
 DEFAULT_HYPERPARAMS = {
     "logistic_regression": {"C": 1.0, "max_iter": 1000},
-    "hist_gradient_boosting": {"learning_rate": 0.1, "max_iter": 100},
+    # Combination #1 of the grid of pipelines/compare_models.py, retained on 2026-12-06 by the rule
+    # written before the results (reports/model_comparison.md, decision #5).
+    "hist_gradient_boosting": {"learning_rate": 0.05, "max_iter": 200, "max_leaf_nodes": 15},
 }
 
 

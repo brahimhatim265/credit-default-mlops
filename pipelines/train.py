@@ -61,11 +61,13 @@ from sklearn.model_selection import StratifiedKFold, cross_val_predict
 
 from pipelines.features import (
     CALIBRATION_METHODS,
+    MODEL_TYPES,
     build_pipeline,
     model_hyperparams,
     typed_features,
 )
 from pipelines.prepare import PrepareError, find_raw_file, parse_sums
+from pipelines.reference import ReferenceDistributionError, check_reference
 from pipelines.schemas import FEATURE_COLUMNS, FLOAT_COLUMNS, TARGET_COLUMN
 
 matplotlib.use("Agg")  # no display needed (CI, WSL without GUI)
@@ -79,6 +81,8 @@ EXPERIMENT = "credit-default"
 DEFAULT_TRACKING_URI = "http://localhost:5000"
 DATA_DIR = Path("data/processed")
 THRESHOLDS_PATH = Path("configs/thresholds.yaml")
+PARAMS_PATH = Path("params.yaml")  # DVC parameter of the stage `train`: train.model_type
+DEFAULT_MODEL_TYPE = "logistic_regression"
 REPORT_DIR = Path("reports")
 LAST_RUN_PATH = REPORT_DIR / "last_train_run.json"  # not versioned (.gitignore), read by scripts
 DEGRADED_KIND = "degraded_shuffled_labels"
@@ -104,6 +108,20 @@ LEAK_ROC_AUC = 0.85  # above this: stop and look for a leak
 def load_thresholds(path: Path = THRESHOLDS_PATH) -> dict:
     values = yaml.safe_load(path.read_text(encoding="utf-8"))
     return {key: float(values[key]) for key in ("accept_below", "reject_from")}
+
+
+def load_model_type(path: Path = PARAMS_PATH) -> str:
+    """The final model type, set ONCE in params.yaml (`train.model_type`, a DVC parameter)."""
+    path = Path(path)
+    if not path.is_file():
+        return DEFAULT_MODEL_TYPE
+    values = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    model_type = (values.get("train") or {}).get("model_type", DEFAULT_MODEL_TYPE)
+    if model_type not in MODEL_TYPES:
+        raise ValueError(
+            f"{path}: train.model_type must be one of {MODEL_TYPES}, got {model_type!r}"
+        )
+    return model_type
 
 
 def load_train(data_dir: Path = DATA_DIR) -> tuple[pd.DataFrame, pd.Series]:
@@ -476,6 +494,43 @@ def train_reference(
     )  # fmt: skip
 
 
+REFERENCE_FILE_NAME = "reference_distribution.json"  # name inside the model folder (contract 3)
+
+
+def load_reference_for(result: ReferenceResult, path: Path) -> Path:
+    """Check that the reference distribution is valid AND describes THIS training set.
+
+    Returns the path. Raises ValueError otherwise (a stale file of another train set would give
+    person B a wrong PSI without any error).
+    """
+    path = Path(path)
+    if path.name != REFERENCE_FILE_NAME:
+        raise ValueError(f"the reference file must be named {REFERENCE_FILE_NAME}, got {path.name}")
+    try:
+        reference = json.loads(path.read_text(encoding="utf-8"))
+        check_reference(reference)
+    except (OSError, ValueError, KeyError, ReferenceDistributionError) as exc:
+        raise ValueError(f"{path} is not a valid reference distribution: {exc}") from exc
+    if reference["n_rows"] != len(result.X):
+        raise ValueError(
+            f"{path} describes {reference['n_rows']} rows but the training set has "
+            f"{len(result.X)}: re-run the stage `reference`"
+        )
+    return path
+
+
+def metrics_file_content(result: ReferenceResult) -> dict:
+    """Deterministic content of reports/train_metrics.json (tracked by DVC): the cv_* only."""
+    return {name: float(value) for name, value in result.metrics.items()}
+
+
+def write_metrics_file(result: ReferenceResult, path: Path) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(metrics_file_content(result), indent=2, allow_nan=False)
+    path.write_text(text + "\n", encoding="utf-8", newline="\n")
+
+
 def plausibility_message(metrics: dict) -> str | None:
     """Sanity check on the out-of-fold ROC-AUC (indicative range, never a target)."""
     auc = metrics["cv_roc_auc"]
@@ -567,8 +622,13 @@ def log_to_mlflow(
     tracking_uri: str,
     experiment: str = EXPERIMENT,
     run_name: str | None = None,
+    reference_path: Path | None = None,
 ) -> dict:
     """Log params, metrics, tags, artifacts and the Pipeline as a run artifact.
+
+    reference_path: reference_distribution.json, added INSIDE the folder of the logged model, next
+    to MLmodel (MlflowClient.log_model_artifact). Registering the model copies it, so that
+    models:/credit_default_model@<alias>/reference_distribution.json works (tested, step 6).
 
     The model is NOT registered (no registered_model_name) and no alias is touched.
     The URI of the logged model is also written in the run tag `model_uri`, which is how the
@@ -576,6 +636,7 @@ def log_to_mlflow(
     """
     import mlflow
     import mlflow.sklearn
+    from mlflow import MlflowClient
     from mlflow.models import infer_signature
 
     mlflow.set_tracking_uri(tracking_uri)
@@ -601,7 +662,17 @@ def log_to_mlflow(
         )
         if getattr(info, "model_uri", None):
             mlflow.set_tag("model_uri", info.model_uri)
-    return {"run_id": run.info.run_id, "model_uri": getattr(info, "model_uri", None)}
+        if reference_path is not None:
+            if Path(reference_path).name != REFERENCE_FILE_NAME:
+                raise ValueError(f"the reference file must be named {REFERENCE_FILE_NAME}")
+            MlflowClient(tracking_uri=tracking_uri).log_model_artifact(
+                info.model_id, str(reference_path)
+            )
+    return {
+        "run_id": run.info.run_id,
+        "model_uri": getattr(info, "model_uri", None),
+        "model_id": getattr(info, "model_id", None),
+    }
 
 
 def write_last_run(logged: dict, tracking_uri: str, path: Path = LAST_RUN_PATH) -> None:
@@ -627,6 +698,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--thresholds", type=Path, default=THRESHOLDS_PATH)
     parser.add_argument("--report-dir", type=Path, default=REPORT_DIR)
     parser.add_argument("--seed", type=int, default=SEED)
+    parser.add_argument(
+        "--model-type", choices=MODEL_TYPES, default=None,
+        help="default: train.model_type of --params (params.yaml)",
+    )  # fmt: skip
+    parser.add_argument("--params", type=Path, default=PARAMS_PATH)
+    parser.add_argument(
+        "--reference", type=Path, default=None,
+        help=f"{REFERENCE_FILE_NAME} to log with the model (default: <data-dir>/{REFERENCE_FILE_NAME})",
+    )  # fmt: skip
+    parser.add_argument(
+        "--metrics-out", type=Path, default=None,
+        help="deterministic cv_* metrics file (default: <report-dir>/train_metrics.json)",
+    )  # fmt: skip
     parser.add_argument(
         "--tracking-uri", default=os.environ.get("MLFLOW_TRACKING_URI", DEFAULT_TRACKING_URI)
     )
@@ -658,14 +742,25 @@ def main(argv: list[str] | None = None) -> int:
               "Run 'make mlflow-up' first.", file=sys.stderr)
         return 1
 
+    reference_path = args.reference or args.data_dir / REFERENCE_FILE_NAME
+    if not args.no_mlflow and not reference_path.is_file():
+        print(f"ERROR: {reference_path} not found (it is logged with the model). "
+              "Run 'make pipeline' (stage `reference`) first.", file=sys.stderr)
+        return 1
+
     calibration = None if args.calibration == "none" else args.calibration
     if args.degraded_shuffled_labels:
         calibration = None  # a deliberately bad candidate: no recalibration of a noise model
         print("DEMO: this candidate is DELIBERATELY DEGRADED (train labels shuffled). "
               "It must be rejected by the gate.")
+    try:
+        model_type = args.model_type or load_model_type(args.params)
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
     result = train_reference(
-        args.data_dir, args.seed, args.thresholds, calibration=calibration,
-        shuffle_labels=args.degraded_shuffled_labels,
+        args.data_dir, args.seed, args.thresholds, model_type=model_type,
+        calibration=calibration, shuffle_labels=args.degraded_shuffled_labels,
     )  # fmt: skip
     print("Out-of-fold metrics (cross-validation on train.csv, NOT the test set):")
     for name, value in result.metrics.items():
@@ -677,6 +772,9 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
     report_paths = write_reports(result, args.report_dir)
+    metrics_path = args.metrics_out or args.report_dir / "train_metrics.json"
+    write_metrics_file(result, metrics_path)
+    print(f"Metrics file (deterministic, tracked by DVC): {metrics_path}")
     analysis = result.analysis
     print(f"Calibration: max gap in the threshold zone = {analysis['max_gap_in_zone']:.4f}, "
           f"recalibration needed = {analysis['recalibration_needed']}, "
@@ -684,14 +782,20 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.no_mlflow:
         return 0
+    try:
+        reference_path = load_reference_for(result, reference_path)
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
     tags = collect_tags(args.data_dir)
     run_name = args.run_name
     if args.degraded_shuffled_labels:
         tags["candidate_kind"] = DEGRADED_KIND
         run_name = run_name or "demo-degraded-shuffled-labels"
     logged = log_to_mlflow(
-        result, tags, report_paths, args.tracking_uri, run_name=run_name
-    )
+        result, tags, report_paths, args.tracking_uri, run_name=run_name,
+        reference_path=reference_path,
+    )  # fmt: skip
     write_last_run(logged, args.tracking_uri, args.run_info)
     print(f"OK: run logged in experiment '{EXPERIMENT}' (not registered, no alias touched)")
     print(f"MLflow URL: {args.tracking_uri}   run id: {logged['run_id']}")

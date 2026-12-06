@@ -242,6 +242,19 @@ def test_skops_trusted_types_only_lists_common_and_sklearn(data_dir):
     assert all(t.startswith(("common.", "sklearn.")) for t in types)
 
 
+def test_final_model_hist_gradient_boosting_keeps_the_interface_and_skops_types(data_dir):
+    """Step 6: same Pipeline, 21 columns, predict_proba of shape (n, 2), only trusted types."""
+    pytest.importorskip("skops")
+    result = train.train_reference(
+        data_dir, 42, THRESHOLDS, model_type="hist_gradient_boosting", calibration=None
+    )
+    assert result.hyperparams == {"learning_rate": 0.05, "max_iter": 200, "max_leaf_nodes": 15}
+    proba = result.pipeline.predict_proba(result.X.head(7))
+    assert proba.shape == (7, 2) and np.allclose(proba.sum(axis=1), 1.0)
+    types = train.skops_trusted_types(result.pipeline)
+    assert all(t.startswith(("common.", "sklearn.")) for t in types)
+
+
 def test_target_is_not_among_the_model_inputs(data_dir):
     X, _ = train.load_train(data_dir)
     assert TARGET_COLUMN not in X.columns
@@ -292,3 +305,89 @@ def test_report_of_a_forced_no_calibration_run_does_not_crash_when_condition_a_i
     assert table["condition_A"] is True and table["relative_brier_gain"] is None
     text = train.calibration_markdown(table, {"cv_pr_auc": 0.5, "cv_roc_auc": 0.5}, 400)
     assert "condition B n'a pas été évaluée" in text
+
+
+# --- step 6: model type from params.yaml, deterministic metrics file ------------------------------
+
+
+def test_model_type_comes_from_params_yaml(tmp_path):
+    params = tmp_path / "params.yaml"
+    assert train.load_model_type(tmp_path / "absent.yaml") == "logistic_regression"
+    params.write_text("train:\n  model_type: hist_gradient_boosting\n", encoding="utf-8")
+    assert train.load_model_type(params) == "hist_gradient_boosting"
+    params.write_text("train:\n  model_type: random_forest\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="model_type"):
+        train.load_model_type(params)
+
+
+def test_params_file_of_the_repository_is_read_by_train():
+    repo = Path(__file__).resolve().parents[2]
+    assert train.load_model_type(repo / "params.yaml") in ("logistic_regression",
+                                                           "hist_gradient_boosting")
+
+
+def test_cli_uses_the_model_type_of_params_and_writes_the_metrics_file(data_dir, tmp_path):
+    import json
+
+    params = tmp_path / "params.yaml"
+    params.write_text("train:\n  model_type: hist_gradient_boosting\n", encoding="utf-8")
+    out = tmp_path / "metrics.json"
+    argv = ["--data-dir", str(data_dir), "--report-dir", str(tmp_path / "r"), "--no-mlflow",
+            "--calibration", "none", "--params", str(params), "--metrics-out", str(out)]  # fmt: skip
+    assert train.main(argv) == 0
+    metrics = json.loads(out.read_text(encoding="utf-8"))
+    assert "cv_pr_auc" in metrics and all(name.startswith("cv_") for name in metrics)
+    assert not (set(metrics) & CONTRACT_METRIC_NAMES)  # never the names of the gate
+    first = out.read_bytes()
+    assert train.main(argv) == 0
+    assert out.read_bytes() == first  # deterministic: same bytes at every execution
+
+
+def test_metrics_file_defaults_to_the_report_dir(data_dir, tmp_path):
+    report_dir = tmp_path / "r"
+    assert train.main(["--data-dir", str(data_dir), "--report-dir", str(report_dir),
+                       "--no-mlflow", "--calibration", "none"]) == 0  # fmt: skip
+    assert (report_dir / "train_metrics.json").is_file()
+
+
+# --- step 6: the reference distribution travels with the model ------------------------------------
+
+
+@pytest.fixture
+def reference_file(tmp_path, sample_path):
+    path = tmp_path / "reference_distribution.json"
+    shutil.copy(sample_path.parent / "reference_distribution_sample.json", path)
+    return path
+
+
+def test_reference_of_this_training_set_is_accepted(data_dir, reference_file):
+    result = train.train_reference(data_dir, 42, THRESHOLDS, calibration=None)
+    assert train.load_reference_for(result, reference_file) == reference_file
+
+
+def test_reference_of_another_training_set_is_refused(data_dir, reference_file):
+    import json
+
+    stale = json.loads(reference_file.read_text(encoding="utf-8"))
+    stale["n_rows"] = 21000  # file computed on the real train set, data_dir holds the sample
+    reference_file.write_text(json.dumps(stale), encoding="utf-8")
+    result = train.train_reference(data_dir, 42, THRESHOLDS, calibration=None)
+    with pytest.raises(ValueError, match="re-run the stage `reference`"):
+        train.load_reference_for(result, reference_file)
+
+
+def test_broken_or_misnamed_reference_is_refused(data_dir, reference_file, tmp_path):
+    result = train.train_reference(data_dir, 42, THRESHOLDS, calibration=None)
+    reference_file.write_text("not json", encoding="utf-8")
+    with pytest.raises(ValueError, match="not a valid reference"):
+        train.load_reference_for(result, reference_file)
+    other = tmp_path / "other.json"
+    other.write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="must be named"):
+        train.load_reference_for(result, other)
+
+
+def test_logging_without_reference_file_stops_before_training(data_dir, monkeypatch, capsys):
+    monkeypatch.setattr(train, "server_is_up", lambda uri: True)
+    code = train.main(["--data-dir", str(data_dir), "--calibration", "none"])
+    assert code == 1 and "stage `reference`" in capsys.readouterr().err

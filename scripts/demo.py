@@ -26,7 +26,7 @@ from pipelines.gate import MODEL_NAME, server_is_up
 
 EXPERIMENT = "credit-default"
 TRACKING_URI = os.environ.get("MLFLOW_TRACKING_URI", "http://localhost:5000")
-LAST_RUN = Path("reports/last_train_run.json")
+LAST_RUN = Path("reports/last_demo_run.json")  # not the one of the DVC stage `train`
 GATE_REPORT = Path("reports/gate_report.json")
 GATE_REPORT_MD = Path("reports/gate_report.md")
 ACCEPTANCE_LOG = Path("reports/acceptance_log.md")
@@ -102,7 +102,8 @@ def train_candidate(extra: list[str]) -> str | None:
     LAST_RUN.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory() as reports:
         # calibration reports go to a temporary folder: the versioned reports/ stay untouched
-        command = [sys.executable, "-m", "pipelines.train", "--report-dir", reports, *extra]
+        command = [sys.executable, "-m", "pipelines.train", "--report-dir", reports,
+                   "--run-info", str(LAST_RUN), *extra]
         done = subprocess.run(command, check=False)
     if done.returncode != 0 or not LAST_RUN.exists():
         return None

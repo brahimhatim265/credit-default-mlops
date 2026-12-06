@@ -281,7 +281,7 @@ def write_gate_yaml(gate: dict, thresholds: dict, path: Path = GATE_PATH) -> Non
         "# pipelines/thresholds.py (GATE RULE) on the out-of-fold predictions of the reference model;\n"
         f"# written by `python -m pipelines.thresholds --write` on {date.today().isoformat()}.\n"
         "# Positive class of recall / precision: score >= accept_below (decision #16).\n"
-        f"positive_definition: \"score >= accept_below ({thresholds['accept_below']})\"\n"
+        "positive_definition: \"score >= accept_below\"\n"
         f"min_recall: {v['min_recall']}\n"
         f"min_precision: {v['min_precision']}\n"
         f"min_pr_auc: {v['min_pr_auc']}\n"

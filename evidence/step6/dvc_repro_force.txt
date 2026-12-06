@@ -1,0 +1,98 @@
+MLFLOW_TRACKING_URI=http://localhost:5000 dvc repro --force
+Running stage 'prepare':
+> python -m pipelines.prepare
+/home/lenovo/credit-default-mlops/pipelines/prepare.py:106: Pandas4Warning: The xlrd engine is deprecated and will be removed in a future version. Use the calamine engine instead, by setting engine='calamine'.
+  table = pd.read_excel(path, header=None, dtype=object, engine="xlrd")
+WARNING: 35 row(s) duplicated on all columns except ID (kept, see docs/data_dictionary.md)
+OK: 30000 rows prepared, default rate 0.2212
+
+Running stage 'split':
+> python -m pipelines.split
+# Rapport du découpage (split)
+
+Données : `data/processed/prepared.csv`, 30000 lignes, 22.12% de défauts. Seed : 42.
+
+Protocole (décisions #11 et #43), stratifié sur `default` : 70 % entraînement, puis les 30 % restants coupés en deux moitiés (jeu de test fixe 15 % et lot de feedback 15 %), le lot de feedback étant lui-même coupé en deux moitiés disjointes.
+
+| Lot | Lignes | Part du total | Défauts | Proportion de défauts |
+|---|---|---|---|---|
+| `train` | 21000 | 70.00% | 4645 | 22.12% |
+| `test` | 4500 | 15.00% | 995 | 22.11% |
+| `feedback_retrain` | 2250 | 7.50% | 498 | 22.13% |
+| `feedback_monitor` | 2250 | 7.50% | 498 | 22.13% |
+
+## Limite connue : doublons de contenu
+
+Sur les colonnes de `prepared.csv` (les 21 variables + `default`), 75 lignes sont identiques à une autre (gardées, décision #44). Ce chiffre est plus grand que les 35 de l'étape 1, qui comptaient aussi `SEX` et `MARRIAGE` (deux clients au même profil mais de sexe ou de statut marital différent ne sont des doublons que pour le modèle, qui ne voit pas ces colonnes). Le découpage se faisant par ligne, certaines copies se retrouvent dans des lots différents.
+
+- Lignes dont le contenu apparaît dans plusieurs lots : 65
+- Contenus distincts concernés : 31
+- Lignes du test dont le contenu existe aussi dans le train : 8 / 4500
+
+On le documente sans le corriger. Le risque est une très légère surestimation des performances mesurées sur le test (un client « jumeau » déjà vu à l'entraînement).
+
+
+Running stage 'reference':
+> python -m pipelines.reference --train data/processed/train.csv --output data/processed/reference_distribution.json
+OK: data/processed/reference_distribution.json written (21000 rows, 14 binned features, 7 categorical features)
+
+Running stage 'train':
+> python -m pipelines.train --params params.yaml --metrics-out reports/train_metrics.json --run-info reports/last_train_run.json
+NOTE: cv_roc_auc = 0.785 is outside the indicative range (0.75-0.78); not a leak (< 0.85), but to be reported as is.
+/home/lenovo/credit-default-mlops/.venv/lib/python3.11/site-packages/mlflow/types/utils.py:440: UserWarning: Hint: Inferred schema contains integer column(s). Integer columns in Python cannot represent missing values. If your input data contains missing values at inference time, it will be encoded as floats and will cause a schema enforcement error. The best way to avoid this problem is to infer the model schema based on a realistic data sample (training dataset) that includes missing values. Alternatively, you can declare integer columns as doubles (float64) whenever these columns may have missing values. See `Handling Integers With Missing Values <https://www.mlflow.org/docs/latest/models.html#handling-integers-with-missing-values>`_ for more details.
+  warnings.warn(
+Out-of-fold metrics (cross-validation on train.csv, NOT the test set):
+  cv_pr_auc = 0.555489
+  cv_roc_auc = 0.784568
+  cv_brier = 0.133218
+  cv_recall_at_threshold = 0.715178
+  cv_precision_at_threshold = 0.405964
+  cv_f1_at_threshold = 0.517930
+Metrics file (deterministic, tracked by DVC): reports/train_metrics.json
+Calibration: max gap in the threshold zone = 0.0480, recalibration needed = False, applied = none
+🏃 View run reference-hist_gradient_boosting at: http://localhost:5000/#/experiments/3/runs/f11d7a2e3cae4144b89d342b642dc668
+🧪 View experiment at: http://localhost:5000/#/experiments/3
+OK: run logged in experiment 'credit-default' (not registered, no alias touched)
+MLflow URL: http://localhost:5000   run id: f11d7a2e3cae4144b89d342b642dc668
+Model URI: models:/m-f380acd27a884f6b85a2a905275bb794
+Run id written in reports/last_train_run.json
+Updating lock file 'dvc.lock'
+
+Running stage 'gate':
+> python -m pipelines.gate --run-info reports/last_train_run.json --report-only --metrics-out reports/gate_metrics.json
+Downloading artifacts:   0%|          | 0/9 [00:00<?, ?it/s]Downloading artifacts:  11%|█         | 1/9 [00:00<00:00, 3165.51it/s]Downloading artifacts:  22%|██▏       | 2/9 [00:00<00:00, 192.08it/s] Downloading artifacts:  33%|███▎      | 3/9 [00:00<00:00, 163.41it/s]Downloading artifacts:  44%|████▍     | 4/9 [00:00<00:00, 183.00it/s]Downloading artifacts:  56%|█████▌    | 5/9 [00:00<00:00, 95.07it/s] Downloading artifacts:  67%|██████▋   | 6/9 [00:00<00:00, 106.66it/s]Downloading artifacts:  78%|███████▊  | 7/9 [00:00<00:00, 108.36it/s]Downloading artifacts:  89%|████████▉ | 8/9 [00:00<00:00, 120.11it/s]Downloading artifacts: 100%|██████████| 9/9 [00:00<00:00, 105.62it/s]Downloading artifacts: 100%|██████████| 9/9 [00:00<00:00, 105.22it/s]
+Gate: PASSED (run f11d7a2e3cae4144b89d342b642dc668)
+  [skipped] condition 1 - PR-AUC ≥ PR-AUC de la production − tolérance: condition SAUTÉE (ni réussie ni échouée) : la version 1 en production est le modèle factice (dummy=true, sans métriques) : ce n'est pas une référence
+  [passed ] condition 2 - PR-AUC ≥ plancher absolu: valeur mesurée 0.543406 ≥ seuil 0.360000
+  [passed ] condition 3 - Rappel ≥ minimum (positif = score ≥ accept_below): valeur mesurée 0.696482 ≥ seuil 0.560000
+  [passed ] condition 4 - Précision ≥ minimum (positif = score ≥ accept_below): valeur mesurée 0.401739 ≥ seuil 0.390000
+  [passed ] condition 5 - Tests de données et de modèle verts: `make test-data test-model` : code de sortie 0
+Report: reports/gate_report.json and reports/gate_report.md
+Metrics: reports/gate_metrics.json
+Evaluation finished (--report-only): verdict PASSED, exit 0.
+Updating lock file 'dvc.lock'
+
+To track the changes with git, run:
+
+	git add dvc.lock
+
+To enable auto staging, run:
+
+	dvc config core.autostage true
+Use `dvc push` to send your updates to remote storage.
+python -m scripts.pipeline_verdict
+
+================================================================
+  QUALITY GATE: PASSED
+================================================================
+  pr_auc                   0.543406
+  brier                    0.136117
+  recall_at_threshold      0.696482
+  precision_at_threshold   0.401739
+  f1_at_threshold          0.509559
+  [skipped] condition 1 (pr_auc_vs_production): 0.543406
+  [passed ] condition 2 (pr_auc_floor): 0.543406
+  [passed ] condition 3 (recall_at_threshold): 0.696482
+  [passed ] condition 4 (precision_at_threshold): 0.401739
+  [passed ] condition 5 (tests_green): 1.000000
+The candidate may be promoted: make promote

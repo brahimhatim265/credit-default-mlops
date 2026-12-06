@@ -1,0 +1,8 @@
+# DVC parameters (read by pipelines/train.py and declared in dvc.yaml, stage `train`).
+# Final model type of the pipeline: logistic_regression | hist_gradient_boosting.
+# Changing it re-runs `train` and `gate`. The choice is written in reports/model_comparison.md
+# and in decisions/decisions.md (#5); it is made on the out-of-fold metrics of the TRAIN set only.
+# Retained on 2026-12-06: hist_gradient_boosting (hyperparameters: DEFAULT_HYPERPARAMS in
+# pipelines/features.py = combination #1 of pipelines/compare_models.py).
+train:
+  model_type: hist_gradient_boosting

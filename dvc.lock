@@ -17,8 +17,8 @@ stages:
       size: 5539328
     - path: pipelines/prepare.py
       hash: md5
-      md5: d6f88f3bd499871cfcb6f64ace8f505e
-      size: 9375
+      md5: b298d0f5e398e33b73010d74fbfc5de4
+      size: 10898
     - path: pipelines/schemas.py
       hash: md5
       md5: 7254aade41dffb32af1bdcabc2aa878d
@@ -64,3 +64,125 @@ stages:
       hash: md5
       md5: 07eb7d0691d61ea5cf489069c021e0b2
       size: 2469554
+  reference:
+    cmd: python -m pipelines.reference --train data/processed/train.csv --output
+      data/processed/reference_distribution.json
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 07eb7d0691d61ea5cf489069c021e0b2
+      size: 2469554
+    - path: pipelines/reference.py
+      hash: md5
+      md5: 85d37db7da7d71974fbc3c544a7b4012
+      size: 8021
+    - path: pipelines/schemas.py
+      hash: md5
+      md5: 7254aade41dffb32af1bdcabc2aa878d
+      size: 4757
+    outs:
+    - path: data/processed/reference_distribution.json
+      hash: md5
+      md5: 6ea202beabfe86c0b79c442931407844
+      size: 10486
+  train:
+    cmd: python -m pipelines.train --params params.yaml --metrics-out 
+      reports/train_metrics.json --run-info reports/last_train_run.json
+    deps:
+    - path: common/preprocessing.py
+      hash: md5
+      md5: 344eb6a42827e271d95cc17937ca9aa3
+      size: 761
+    - path: configs/thresholds.yaml
+      hash: md5
+      md5: 2fd80d256e2aef84734b36e25b351331
+      size: 213
+    - path: data/processed/reference_distribution.json
+      hash: md5
+      md5: 6ea202beabfe86c0b79c442931407844
+      size: 10486
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 986c0e8be983f2ac9535351464cf1f66
+      size: 529357
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 07eb7d0691d61ea5cf489069c021e0b2
+      size: 2469554
+    - path: data/raw/SHA256SUMS
+      hash: md5
+      md5: 4f6b0c91115d5ae6dae6219d22197017
+      size: 101
+    - path: pipelines/features.py
+      hash: md5
+      md5: 2685cec8a576bf94f646ca2881fee624
+      size: 4495
+    - path: pipelines/prepare.py
+      hash: md5
+      md5: b298d0f5e398e33b73010d74fbfc5de4
+      size: 10898
+    - path: pipelines/reference.py
+      hash: md5
+      md5: 85d37db7da7d71974fbc3c544a7b4012
+      size: 8021
+    - path: pipelines/schemas.py
+      hash: md5
+      md5: 7254aade41dffb32af1bdcabc2aa878d
+      size: 4757
+    - path: pipelines/train.py
+      hash: md5
+      md5: b7940424dc084f585179f1795805d4b7
+      size: 34992
+    params:
+      params.yaml:
+        train.model_type: hist_gradient_boosting
+    outs:
+    - path: reports/last_train_run.json
+      hash: md5
+      md5: 5875ea6f5fcf0d32fba014dbe8dc72d2
+      size: 234
+    - path: reports/train_metrics.json
+      hash: md5
+      md5: e4dbfa49397e7d6035140dfff98a7bfe
+      size: 252
+  gate:
+    cmd: python -m pipelines.gate --run-info reports/last_train_run.json 
+      --report-only --metrics-out reports/gate_metrics.json
+    deps:
+    - path: common/preprocessing.py
+      hash: md5
+      md5: 344eb6a42827e271d95cc17937ca9aa3
+      size: 761
+    - path: configs/gate.yaml
+      hash: md5
+      md5: 266b0eb4600b450b64874aadbeba234b
+      size: 466
+    - path: configs/thresholds.yaml
+      hash: md5
+      md5: 2fd80d256e2aef84734b36e25b351331
+      size: 213
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 986c0e8be983f2ac9535351464cf1f66
+      size: 529357
+    - path: pipelines/features.py
+      hash: md5
+      md5: 2685cec8a576bf94f646ca2881fee624
+      size: 4495
+    - path: pipelines/gate.py
+      hash: md5
+      md5: af9b7a497babcb99d91188baa55efaab
+      size: 32936
+    - path: pipelines/schemas.py
+      hash: md5
+      md5: 7254aade41dffb32af1bdcabc2aa878d
+      size: 4757
+    - path: reports/last_train_run.json
+      hash: md5
+      md5: 5875ea6f5fcf0d32fba014dbe8dc72d2
+      size: 234
+    outs:
+    - path: reports/gate_metrics.json
+      hash: md5
+      md5: 1ffe30301a07b1373369e74cab323d74
+      size: 1038
