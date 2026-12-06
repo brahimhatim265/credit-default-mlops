@@ -3,7 +3,7 @@ VENV := .venv
 COMPOSE := docker compose -f docker/docker-compose.yml
 MLFLOW_TRACKING_URI ?= http://localhost:5000
 
-.PHONY: setup mlflow-up mlflow-down lint pipeline split sample dummy-model train thresholds thresholds-write test-data test-model test gate promote demo-nominal demo-fail-data demo-fail-gate
+.PHONY: setup mlflow-up mlflow-down lint pipeline split sample dummy-model train thresholds thresholds-write test-data test-model test-api test gate promote demo-nominal demo-fail-data demo-fail-gate
 
 setup:
 	$(PYTHON) -m venv $(VENV)
@@ -50,7 +50,10 @@ test-data:
 test-model:
 	pytest tests/model
 
-test: lint test-data test-model
+test-api:
+	pytest tests/api
+
+test: lint test-data test-model test-api
 
 # Step 5: quality gate and promotion up to `staging` (RUN_ID = id of a candidate run, see make train).
 gate:
