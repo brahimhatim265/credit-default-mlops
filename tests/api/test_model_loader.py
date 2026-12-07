@@ -17,6 +17,7 @@ from serving.model_loader import (
     build_dataframe,
     load_registered_model,
     predict_probability,
+    validate_model_inference,
 )
 from serving.schemas import PredictionRequest
 
@@ -185,3 +186,23 @@ def test_load_exact_registered_version(
 
     assert loaded.version == "3"
     assert loaded.alias == "staging"
+
+
+def test_model_inference_validation(dummy_model):
+    validate_model_inference(dummy_model)
+
+
+def test_model_inference_validation_failure():
+    pipeline = Mock()
+
+    pipeline.predict_proba.return_value = np.array([[float("nan"), float("nan")]])
+
+    loaded_model = LoadedModel(
+        model=pipeline,
+        name="credit_default_model",
+        version="test",
+        alias="production",
+    )
+
+    with pytest.raises(ValueError):
+        validate_model_inference(loaded_model)

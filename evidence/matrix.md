@@ -80,10 +80,6 @@
 | Requête invalide | `serving/main.py` | `POST /predict` avec AGE=150 | HTTP 422 |
 | Qualité du code | `evidence/person_b/step3/lint.txt` | `ruff check serving/ tests/api/` | Aucun problème |
 
-**Limitation temporaire :** les prédictions sont testées avec
-LOG_PREDICTIONS=false. La persistance SQLite et le feedback
-seront intégrés à l'étape 4.
-
 ## Hamza — Étape 4 : Journalisation SQLite et feedback
 
 | Exigence | Fichier | Commande | Preuve |
@@ -101,13 +97,18 @@ seront intégrés à l'étape 4.
 | Tests automatisés | `tests/api/` | `make test-api` | `evidence/hamza/step4/make_test_api.txt` |
 | Qualité du code | `serving/` | `ruff check serving/ tests/api/` | `evidence/hamza/step4/lint.txt` |
 
-### Limites et points d'intégration
+  ## Hamza — Étape 5 : Rechargement atomique et tests de contrat API
 
-- Les feedbacks de cette étape sont simulés pour valider
-  le fonctionnement technique du service.
-- Le test WAL entre Docker et WSL sera réalisé à l'étape
-  de dockerisation conformément à la décision #42.
-- L'instance staging avec LOG_PREDICTIONS=false ne
-  modifie pas la base de production.
-- Les lots feedback_train et feedback_monitor doivent
-  rester distincts conformément à la décision #43.
+| Exigence | Fichier | Commande | Preuve |
+|---|---|---|---|
+| Disponibilité du modèle | `tests/api/test_health.py` | `pytest tests/api/test_health.py` | `evidence/hamza/step5/test_health.txt` |
+| Contrat de prédiction | `tests/api/test_predict.py` | `pytest tests/api/test_predict.py` | `evidence/hamza/step5/test_predict.txt` |
+| Contrat de feedback | `tests/api/test_feedback.py` | `pytest tests/api/test_feedback.py` | `evidence/hamza/step5/test_feedback.txt` |
+| Authentification administrateur | `serving/main.py` | `POST /admin/reload` | `evidence/hamza/step5/reload_unauthorized.txt` |
+| Rechargement nominal | `serving/main.py` | `POST /admin/reload` | `evidence/hamza/step5/reload_success.txt` |
+| Rechargement atomique | `tests/api/test_reload.py` | `pytest tests/api/test_reload.py` | `evidence/hamza/step5/test_reload.txt` |
+| Conservation du modèle en cas d'échec | `tests/api/test_reload.py` | `pytest tests/api/test_reload.py` | `evidence/hamza/step5/test_reload.txt` |
+| Isolation de l'instance staging | `tests/api/test_predict.py` | `pytest tests/api/test_predict.py` | `evidence/hamza/step5/test_predict.txt` |
+| Échec contrôlé de persistance | `tests/api/test_predict.py` | `pytest tests/api/test_predict.py` | `evidence/hamza/step5/test_predict.txt` |
+| Tests automatisés de l'API | `tests/api/` | `make test-api` | `evidence/hamza/step5/make_test_api.txt` |
+| Qualité du code | `serving/` | `ruff check serving/ tests/api/` | `evidence/hamza/step5/lint.txt` |
