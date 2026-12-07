@@ -83,3 +83,31 @@
 **Limitation temporaire :** les prédictions sont testées avec
 LOG_PREDICTIONS=false. La persistance SQLite et le feedback
 seront intégrés à l'étape 4.
+
+## Hamza — Étape 4 : Journalisation SQLite et feedback
+
+| Exigence | Fichier | Commande | Preuve |
+|---|---|---|---|
+| Création de la base SQLite | `serving/init_db.sql` | `make init-db` | `evidence/hamza/step4/database_schema.txt` |
+| Conformité du schéma SQL | `tests/api/test_database.py` | `make test-api` | `evidence/hamza/step4/test_database.txt` |
+| Activation WAL et clés étrangères | `serving/database.py` | `make test-api` | `evidence/hamza/step4/database_schema.txt` |
+| Journalisation des prédictions | `serving/main.py` | `POST /predict` | `evidence/hamza/step4/predict_stored.png` |
+| Conservation des features brutes | `tests/api/test_database.py` | `make test-api` | `evidence/hamza/step4/test_database.txt` |
+| Enregistrement du feedback | `serving/main.py` | `POST /feedback` | `evidence/hamza/step4/feedback_success.png` |
+| Rejet des doublons | `serving/database.py` | `POST /feedback` | `evidence/hamza/step4/feedback_duplicate.png` |
+| Rejet des identifiants inconnus | `serving/database.py` | `POST /feedback` | `evidence/hamza/step4/feedback_not_found.png` |
+| Validation du label réel | `serving/schemas.py` | `POST /feedback` | `evidence/hamza/step4/feedback_invalid.png` |
+| Export des données de feedback | `serving/export_feedback.py` | `make export-feedback` | `evidence/hamza/step4/feedback_sample.csv` |
+| Tests automatisés | `tests/api/` | `make test-api` | `evidence/hamza/step4/make_test_api.txt` |
+| Qualité du code | `serving/` | `ruff check serving/ tests/api/` | `evidence/hamza/step4/lint.txt` |
+
+### Limites et points d'intégration
+
+- Les feedbacks de cette étape sont simulés pour valider
+  le fonctionnement technique du service.
+- Le test WAL entre Docker et WSL sera réalisé à l'étape
+  de dockerisation conformément à la décision #42.
+- L'instance staging avec LOG_PREDICTIONS=false ne
+  modifie pas la base de production.
+- Les lots feedback_train et feedback_monitor doivent
+  rester distincts conformément à la décision #43.

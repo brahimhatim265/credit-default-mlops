@@ -9,6 +9,13 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from serving.config import load_settings, load_thresholds
+from serving.database import (
+    DuplicateFeedbackError,
+    PredictionNotFoundError,
+    init_db,
+    insert_feedback,
+    insert_prediction,
+)
 from serving.decision import make_decision
 from serving.model_loader import (
     load_registered_model,
@@ -16,6 +23,8 @@ from serving.model_loader import (
 )
 from serving.schemas import (
     ErrorResponse,
+    FeedbackRequest,
+    FeedbackResponse,
     HealthResponse,
     PredictionRequest,
     PredictionResponse,
@@ -27,14 +36,21 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Initialise la configuration et le modèle ML."""
+    """Initialise la configuration, la base et le modèle ML."""
 
     settings = load_settings()
 
     app.state.settings = settings
 
-    # Des seuils incohérents empêchent le démarrage.
     app.state.thresholds = load_thresholds(settings.thresholds_path)
+
+    if settings.log_predictions:
+        init_db(settings.database_path)
+
+        logger.info(
+            "Base SQLite initialisée : %s",
+            settings.database_path,
+        )
 
     app.state.loaded_model = None
 
@@ -150,7 +166,7 @@ def predict(
     payload: PredictionRequest,
     request: Request,
 ):
-    """Prédit le risque de défaut d'un client."""
+    """Prédit et journalise le risque de défaut."""
 
     loaded_model = request.app.state.loaded_model
 
@@ -162,16 +178,6 @@ def predict(
         )
 
     settings = request.app.state.settings
-
-    # Limitation temporaire de l'étape 3 :
-    # SQLite sera intégré à l'étape 4.
-    if settings.log_predictions:
-        return error_response(
-            status_code=500,
-            code="internal_error",
-            message="Prediction persistence is not available",
-        )
-
     thresholds = request.app.state.thresholds
 
     try:
@@ -185,7 +191,7 @@ def predict(
             thresholds,
         )
 
-        return PredictionResponse(
+        prediction = PredictionResponse(
             request_id=uuid4(),
             default_probability=probability,
             decision=decision,
@@ -194,6 +200,16 @@ def predict(
             thresholds=thresholds,
         )
 
+        # La prédiction doit être enregistrée avant la réponse.
+        if settings.log_predictions:
+            insert_prediction(
+                settings.database_path,
+                payload,
+                prediction,
+            )
+
+        return prediction
+
     except Exception:
         logger.exception("Erreur pendant la prédiction")
 
@@ -201,4 +217,64 @@ def predict(
             status_code=500,
             code="internal_error",
             message="Prediction failed",
+        )
+
+
+@app.post(
+    "/feedback",
+    status_code=201,
+    response_model=FeedbackResponse,
+    responses={
+        404: {"model": ErrorResponse},
+        409: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+)
+def feedback(
+    payload: FeedbackRequest,
+    request: Request,
+):
+    """Enregistre le résultat réel d'une prédiction."""
+
+    settings = request.app.state.settings
+
+    # Une instance sans journalisation ne doit pas
+    # modifier la base de production.
+    if not settings.log_predictions:
+        return error_response(
+            status_code=404,
+            code="request_id_not_found",
+            message="Prediction not found",
+        )
+
+    try:
+        insert_feedback(
+            settings.database_path,
+            payload,
+        )
+
+        return FeedbackResponse()
+
+    except PredictionNotFoundError:
+        return error_response(
+            status_code=404,
+            code="request_id_not_found",
+            message="Prediction not found",
+        )
+
+    except DuplicateFeedbackError:
+        return error_response(
+            status_code=409,
+            code="feedback_already_received",
+            message="Feedback already received",
+        )
+
+    except Exception:
+        logger.exception("Erreur pendant l'enregistrement du feedback")
+
+        return error_response(
+            status_code=500,
+            code="internal_error",
+            message="Feedback persistence failed",
         )

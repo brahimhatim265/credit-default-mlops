@@ -1,0 +1,3 @@
+python -m serving.export_feedback --output "/tmp/feedback_demo.csv"
+Feedbacks exportés : 1
+Fichier : /tmp/feedback_demo.csv
