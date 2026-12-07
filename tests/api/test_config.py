@@ -12,6 +12,7 @@ def test_default_settings(monkeypatch):
         "LOG_PREDICTIONS",
         "ADMIN_TOKEN",
         "THRESHOLDS_PATH",
+        "DATABASE_PATH",
     ):
         monkeypatch.delenv(variable, raising=False)
 
@@ -22,6 +23,7 @@ def test_default_settings(monkeypatch):
     assert settings.tracking_uri == "http://localhost:5000"
     assert settings.log_predictions is True
     assert settings.admin_token == ""
+    assert settings.database_path.name == "serving.db"
 
 
 def test_staging_settings(monkeypatch):
@@ -70,3 +72,16 @@ def test_invalid_thresholds(tmp_path):
 def test_missing_thresholds_file(tmp_path):
     with pytest.raises(FileNotFoundError):
         load_thresholds(tmp_path / "missing.yaml")
+
+
+def test_custom_database_path(monkeypatch, tmp_path):
+    database_path = tmp_path / "custom.db"
+
+    monkeypatch.setenv(
+        "DATABASE_PATH",
+        str(database_path),
+    )
+
+    settings = load_settings()
+
+    assert settings.database_path == database_path

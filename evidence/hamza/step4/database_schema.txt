@@ -1,0 +1,38 @@
+journal_mode = wal
+foreign_keys = 1
+busy_timeout = 5000
+
+Table: predictions
+{'cid': 0, 'name': 'request_id', 'type': 'TEXT', 'notnull': 0, 'dflt_value': None, 'pk': 1}
+{'cid': 1, 'name': 'timestamp', 'type': 'TEXT', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 2, 'name': 'LIMIT_BAL', 'type': 'REAL', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 3, 'name': 'AGE', 'type': 'INTEGER', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 4, 'name': 'EDUCATION', 'type': 'INTEGER', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 5, 'name': 'PAY_1', 'type': 'INTEGER', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 6, 'name': 'PAY_2', 'type': 'INTEGER', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 7, 'name': 'PAY_3', 'type': 'INTEGER', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 8, 'name': 'PAY_4', 'type': 'INTEGER', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 9, 'name': 'PAY_5', 'type': 'INTEGER', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 10, 'name': 'PAY_6', 'type': 'INTEGER', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 11, 'name': 'BILL_AMT1', 'type': 'REAL', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 12, 'name': 'BILL_AMT2', 'type': 'REAL', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 13, 'name': 'BILL_AMT3', 'type': 'REAL', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 14, 'name': 'BILL_AMT4', 'type': 'REAL', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 15, 'name': 'BILL_AMT5', 'type': 'REAL', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 16, 'name': 'BILL_AMT6', 'type': 'REAL', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 17, 'name': 'PAY_AMT1', 'type': 'REAL', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 18, 'name': 'PAY_AMT2', 'type': 'REAL', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 19, 'name': 'PAY_AMT3', 'type': 'REAL', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 20, 'name': 'PAY_AMT4', 'type': 'REAL', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 21, 'name': 'PAY_AMT5', 'type': 'REAL', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 22, 'name': 'PAY_AMT6', 'type': 'REAL', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 23, 'name': 'default_probability', 'type': 'REAL', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 24, 'name': 'decision', 'type': 'TEXT', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 25, 'name': 'model_version', 'type': 'TEXT', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+Nombre de lignes: 1
+
+Table: feedback
+{'cid': 0, 'name': 'request_id', 'type': 'TEXT', 'notnull': 0, 'dflt_value': None, 'pk': 1}
+{'cid': 1, 'name': 'true_label', 'type': 'INTEGER', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+{'cid': 2, 'name': 'timestamp', 'type': 'TEXT', 'notnull': 1, 'dflt_value': None, 'pk': 0}
+Nombre de lignes: 1

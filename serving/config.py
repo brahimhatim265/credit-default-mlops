@@ -14,6 +14,8 @@ MODEL_NAME = "credit_default_model"
 
 DEFAULT_THRESHOLDS_PATH = PROJECT_ROOT / "configs" / "thresholds.yaml"
 
+DEFAULT_DATABASE_PATH = PROJECT_ROOT / "data" / "serving" / "serving.db"
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -25,6 +27,7 @@ class Settings:
     log_predictions: bool
     admin_token: str
     thresholds_path: Path
+    database_path: Path
 
 
 def read_boolean(name: str, default: str) -> bool:
@@ -57,6 +60,12 @@ def load_settings() -> Settings:
             os.getenv(
                 "THRESHOLDS_PATH",
                 str(DEFAULT_THRESHOLDS_PATH),
+            )
+        ),
+        database_path=Path(
+            os.getenv(
+                "DATABASE_PATH",
+                str(DEFAULT_DATABASE_PATH),
             )
         ),
     )

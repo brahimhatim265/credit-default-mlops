@@ -3,7 +3,7 @@ VENV := .venv
 COMPOSE := docker compose -f docker/docker-compose.yml
 MLFLOW_TRACKING_URI ?= http://localhost:5000
 
-.PHONY: setup mlflow-up mlflow-down lint pipeline pipeline-force compare-models split sample dummy-model train thresholds thresholds-write test-data test-model test gate audit model-card promote demo-nominal demo-fail-data demo-fail-gate
+.PHONY: setup mlflow-up mlflow-down lint pipeline pipeline-force compare-models split sample dummy-model train thresholds thresholds-write test-data test-model test-api test gate audit model-card promote demo-nominal demo-fail-data demo-fail-gate init-db export-feedback
 
 setup:
 	$(PYTHON) -m venv $(VENV)
@@ -65,6 +65,9 @@ test-data:
 test-model:
 	pytest tests/model
 
+test-api:
+	pytest tests/api
+
 test: lint test-data test-model
 
 # Step 5: quality gate and promotion up to `staging` (RUN_ID = id of a candidate run, see make train).
@@ -102,3 +105,9 @@ demo-fail-data:
 demo-fail-gate:
 	@curl -sf $(MLFLOW_TRACKING_URI)/health >/dev/null || { echo "MLflow server not reachable at $(MLFLOW_TRACKING_URI): run 'make mlflow-up' first"; exit 1; }
 	MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) python -m scripts.demo fail-gate
+
+init-db:
+	python -c "from serving.config import load_settings; from serving.database import init_db; init_db(load_settings().database_path)"
+
+export-feedback:
+	python -m serving.export_feedback $(if $(OUTPUT),--output "$(OUTPUT)",)
