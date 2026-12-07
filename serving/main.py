@@ -1,10 +1,12 @@
 """Service REST de prédiction du risque de défaut."""
 
+import hmac
 import logging
 from contextlib import asynccontextmanager
+from threading import Lock
 from uuid import uuid4
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -28,6 +30,7 @@ from serving.schemas import (
     HealthResponse,
     PredictionRequest,
     PredictionResponse,
+    ReloadResponse,
     UnavailableHealthResponse,
 )
 
@@ -41,6 +44,8 @@ async def lifespan(app: FastAPI):
     settings = load_settings()
 
     app.state.settings = settings
+
+    app.state.reload_lock = Lock()
 
     app.state.thresholds = load_thresholds(settings.thresholds_path)
 
@@ -278,3 +283,71 @@ def feedback(
             code="internal_error",
             message="Feedback persistence failed",
         )
+
+
+@app.post(
+    "/admin/reload",
+    response_model=ReloadResponse,
+    responses={
+        401: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+)
+def reload_model(
+    request: Request,
+    x_admin_token: str | None = Header(default=None),
+):
+    """Recharge le modèle associé à l'alias configuré."""
+
+    settings = request.app.state.settings
+
+    expected_token = settings.admin_token
+
+    if (
+        not expected_token
+        or not x_admin_token
+        or not hmac.compare_digest(
+            expected_token.encode("utf-8"),
+            x_admin_token.encode("utf-8"),
+        )
+    ):
+        return error_response(
+            status_code=401,
+            code="unauthorized",
+            message="Unauthorized",
+        )
+
+    with request.app.state.reload_lock:
+        previous_model = request.app.state.loaded_model
+
+        previous_version = previous_model.version if previous_model is not None else None
+
+        try:
+            # Le nouveau modèle est chargé et validé
+            # indépendamment du modèle actuellement servi.
+            candidate = load_registered_model(settings)
+
+            response = ReloadResponse(
+                previous_version=previous_version,
+                model_version=candidate.version,
+            )
+
+        except Exception:
+            logger.exception("Échec du rechargement du modèle")
+
+            return error_response(
+                status_code=500,
+                code="reload_failed",
+                message="Model reload failed",
+            )
+
+        # Remplacement uniquement après validation complète.
+        request.app.state.loaded_model = candidate
+
+        logger.info(
+            "Modèle rechargé : %s -> %s",
+            previous_version,
+            candidate.version,
+        )
+
+        return response

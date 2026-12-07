@@ -127,6 +127,36 @@ def predict_probability(
     return probability
 
 
+def validate_model_inference(loaded_model: LoadedModel) -> None:
+    """Vérifie que le modèle chargé peut effectuer une prédiction."""
+
+    sample = PredictionRequest(
+        LIMIT_BAL=50000.0,
+        AGE=35,
+        EDUCATION=2,
+        PAY_1=0,
+        PAY_2=0,
+        PAY_3=0,
+        PAY_4=0,
+        PAY_5=0,
+        PAY_6=0,
+        BILL_AMT1=12000.0,
+        BILL_AMT2=11500.0,
+        BILL_AMT3=11000.0,
+        BILL_AMT4=10500.0,
+        BILL_AMT5=10000.0,
+        BILL_AMT6=9500.0,
+        PAY_AMT1=1500.0,
+        PAY_AMT2=1500.0,
+        PAY_AMT3=1400.0,
+        PAY_AMT4=1400.0,
+        PAY_AMT5=1300.0,
+        PAY_AMT6=1200.0,
+    )
+
+    predict_probability(loaded_model, sample)
+
+
 def load_registered_model(settings: Settings) -> LoadedModel:
     """Charge une version précise du modèle depuis MLflow."""
 
@@ -158,9 +188,13 @@ def load_registered_model(settings: Settings) -> LoadedModel:
     if list(getattr(model, "classes_", [])) != [0, 1]:
         raise ValueError("Les classes du modèle sont incompatibles")
 
-    return LoadedModel(
+    loaded_model = LoadedModel(
         model=model,
         name=settings.model_name,
         version=version,
         alias=settings.model_alias,
     )
+
+    validate_model_inference(loaded_model)
+
+    return loaded_model
