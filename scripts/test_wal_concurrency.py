@@ -9,7 +9,6 @@ from pathlib import Path
 
 import requests
 
-
 PAYLOAD = {
     "LIMIT_BAL": 50000,
     "AGE": 35,
