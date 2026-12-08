@@ -129,3 +129,27 @@
 | Feedback dans Docker | `serving/main.py` | `POST /feedback` | `evidence/hamza/step6/feedback_docker.png` |
 | Test WAL Docker / WSL | `scripts/test_wal_concurrency.py` | Test de 200 prédictions et feedbacks | `evidence/hamza/step6/wal_test.txt` |
 | Export CSV depuis le conteneur | `serving/export_feedback.py` | `make export-feedback` | `evidence/hamza/step6/export_feedback.txt` |
+
+## Hamza - Étape 7 : Mise en production contrôlée
+
+| Exigence | Implémentation | Preuve |
+|---|---|---|
+| Tests de fumée | scripts/smoke_test.py | Validation réelle en attente d'intégration |
+| Mise en production contrôlée | scripts/release.py | evidence/hamza/step7/release_tests.txt |
+| Refus d'un candidat non validé | tests/api/test_release.py | evidence/hamza/step7/release_tests.txt |
+| Refus en l'absence d'un candidat staging | scripts/release.py | evidence/hamza/step7/release_missing_staging.txt |
+| Production avant le refus | GET /health | evidence/hamza/step7/health_before_release.json |
+| Production inchangée après refus | GET /health | evidence/hamza/step7/health_after_refusal.json |
+| Récupération après échec de rechargement | tests/api/test_release.py | evidence/hamza/step7/release_tests.txt |
+| Traçabilité des opérations | reports/release_log.md | Journal des mises en production |
+| Absence de régression API | tests/api/ | evidence/hamza/step7/api_tests.txt |
+| Qualité du code | Ruff | evidence/hamza/step7/lint.txt |
+
+**Limite actuelle :**
+
+Le registre MLflow local contient uniquement le modèle factice
+en production. Le scénario nominal avec le modèle réel sera
+validé lors de l'intégration avec Brahim.
+
+Les tests automatisés utilisent un registre simulé et des
+appels HTTP simulés.

@@ -110,3 +110,103 @@ Le fichier CSV est écrit dans `data/feedback/`.
 - `MLFLOW_TRACKING_URI` : URI MLflow, automatiquement
   configurée à `http://mlflow:5000` dans Docker.
 - `DATABASE_PATH` : chemin SQLite dans le conteneur.
+
+## Mise en production contrôlée du modèle
+
+La mise en production repose sur les alias `staging` et
+`production` du registre MLflow, conformément à la décision #40.
+
+### Conditions de mise en production
+
+- Le candidat possède l'alias `staging`.
+- Le candidat possède le tag `gate_status=passed`.
+- Le candidat n'est pas un modèle factice.
+- Les tests de fumée sont concluants.
+
+### Démarrage des services
+
+```bash
+docker compose -f docker/docker-compose.yml up -d mlflow api
+```
+
+### Démarrage de l'instance temporaire staging
+
+```bash
+docker compose -f docker/docker-compose.yml run \
+    -d --rm --no-deps \
+    --name api-staging \
+    -p 8001:8000 \
+    -e MODEL_ALIAS=staging \
+    -e LOG_PREDICTIONS=false \
+    -e DATABASE_PATH=/app/data/serving/staging-test.db \
+    api
+```
+
+L'instance staging permet de tester le modèle candidat sans
+polluer la base de prédictions de production.
+
+### Exécution des tests de fumée
+
+```bash
+python -m scripts.smoke_test \
+    --url http://localhost:8001 \
+    --alias staging
+```
+
+### Mise en production
+
+```bash
+python -m scripts.release \
+    --tracking-uri http://localhost:5000 \
+    --staging-url http://localhost:8001 \
+    --production-url http://localhost:8000
+```
+
+Le script de mise en production :
+
+1. Vérifie l'existence et la validation du candidat staging.
+2. Exécute les tests de fumée.
+3. Enregistre la version précédente dans le tag
+   `previous_production_version`.
+4. Déplace l'alias production vers le candidat.
+5. Recharge le modèle via `/admin/reload`.
+6. Restaure l'ancienne version en cas d'échec du déploiement.
+7. Journalise le résultat dans `reports/release_log.md`.
+
+Le jeton d'administration est lu depuis la variable
+d'environnement `ADMIN_TOKEN` ou le fichier `.env`.
+
+### Arrêt de l'instance staging
+
+```bash
+docker stop api-staging
+```
+
+### Tests automatisés
+
+```bash
+pytest tests/api/test_release.py -v
+```
+
+### État de validation
+
+L'implémentation de la mise en production contrôlée est terminée.
+
+Les scénarios nominaux et dégradés sont couverts par des tests
+automatisés avec simulation du registre MLflow et des appels HTTP.
+
+Le refus de mise en production en l'absence d'un alias staging
+a été testé sur l'infrastructure locale. La version de production
+est restée inchangée.
+
+La validation nominale avec le modèle réel reste à effectuer
+lors de l'intégration avec Brahim, qui dispose d'un candidat
+validé dans son registre MLflow.
+
+### Limites
+
+Les opérations de promotion, de mise en production et de
+rollback doivent être exécutées séquentiellement.
+
+Il n'existe pas de transaction distribuée entre MLflow et l'API.
+Le rollback opérationnel autonome sera implémenté ultérieurement.

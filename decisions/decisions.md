@@ -186,3 +186,44 @@ Mode WAL activé ; volume Docker partagé entre l'API et le pipeline.
 | v6 | **Étape 4 :** coûts du jeu B (Ca = 100, Cr = 30, Cm = 18) et seuils 0,18 / 0,40 (#15) ; valeurs de la gate (#17) ; section 7 complétée ; `configs/costs.yaml`, `configs/thresholds.yaml` dérivé des coûts, `configs/gate.yaml` créé |
 | v7 | **Étape 6 :** modèle final HistGradientBoosting choisi par une règle écrite avant les résultats (#5, `reports/model_comparison.md`) ; `positive_definition` stricte (#45) ; gate DVC `--report-only` (#46) ; verdict réutilisé par `promote.py` (#47) ; format du fichier de référence de la dérive (#48) ; limite connue de l'étape 4 levée (section 7). À relire par B |
 | v8 | **Étape 7 :** audit d'équité léger (#49, #52, #53), model card générée et obligatoire pour `promote.py` (#50), sorties explicites en cas de rejet (#51) ; étapes DVC `audit` et `model_card` |
+
+
+### Mise en œuvre de la décision #40 — Hamza
+
+**Date :** 2026-12-08
+
+**Statut :** Implémenté — validation d'intégration nominale en attente.
+
+L'implémentation de la mise en production contrôlée repose sur :
+
+- `scripts/smoke_test.py` : validation technique du candidat.
+- `scripts/release.py` : contrôle de la gate, déplacement de
+  l'alias production et rechargement du modèle.
+- `tests/api/test_release.py` : tests automatisés des scénarios
+  nominaux et dégradés.
+- `reports/release_log.md` : journal des mises en production.
+
+Le candidat est testé sur une instance temporaire avec
+`MODEL_ALIAS=staging` et `LOG_PREDICTIONS=false`.
+
+En cas d'échec du rechargement, le script restaure l'ancien
+alias production et vérifie la version effectivement servie.
+
+**Validation locale :**
+
+- Refus de mise en production en l'absence d'un alias staging.
+- Vérification de l'absence de modification de la production.
+- Tests automatisés des scénarios de mise en production,
+  de refus et de récupération.
+
+**Validation restante :**
+
+- Test de fumée avec le modèle réel.
+- Mise en production du candidat validé.
+- Vérification du tag previous_production_version.
+- Vérification de la version réellement servie après déploiement.
+
+Cette validation sera effectuée lors de l'intégration avec Brahim.
+
+Les opérations de promotion et de mise en production sont
+exécutées séquentiellement.
