@@ -97,7 +97,7 @@
 | Tests automatisés | `tests/api/` | `make test-api` | `evidence/hamza/step4/make_test_api.txt` |
 | Qualité du code | `serving/` | `ruff check serving/ tests/api/` | `evidence/hamza/step4/lint.txt` |
 
-  ## Hamza — Étape 5 : Rechargement atomique et tests de contrat API
+## Hamza — Étape 5 : Rechargement atomique et tests de contrat API
 
 | Exigence | Fichier | Commande | Preuve |
 |---|---|---|---|
@@ -112,3 +112,20 @@
 | Échec contrôlé de persistance | `tests/api/test_predict.py` | `pytest tests/api/test_predict.py` | `evidence/hamza/step5/test_predict.txt` |
 | Tests automatisés de l'API | `tests/api/` | `make test-api` | `evidence/hamza/step5/make_test_api.txt` |
 | Qualité du code | `serving/` | `ruff check serving/ tests/api/` | `evidence/hamza/step5/lint.txt` |
+
+
+## Hamza — Étape 6 : Dockerisation et intégration
+
+| Exigence | Fichier | Commande | Preuve |
+|---|---|---|---|
+| Image Docker de l'API | `docker/api/Dockerfile` | `docker compose build api` | `evidence/hamza/step6/docker_build.txt` |
+| Versions identiques à l'entraînement | `requirements.txt` | Vérification dans le conteneur | `evidence/hamza/step6/container_versions.txt` |
+| Module commun disponible | `common/preprocessing.py` | Import Python dans Docker | `evidence/hamza/step6/container_versions.txt` |
+| Service API dans Compose | `docker/docker-compose.yml` | `docker compose config` | `evidence/hamza/step6/compose_config.txt` |
+| Connexion HTTP à MLflow | `docker/docker-compose.yml` | `GET /health` | `evidence/hamza/step6/health_docker.png` |
+| Persistance SQLite | `docker/docker-compose.yml` | Vérification du volume | `evidence/hamza/step6/compose_ps.txt` |
+| Un seul worker Uvicorn | `docker/api/Dockerfile` | Vérification de la commande | `evidence/hamza/step6/docker_build.txt` |
+| Prédiction dans Docker | `serving/main.py` | `POST /predict` | `evidence/hamza/step6/predict_docker.png` |
+| Feedback dans Docker | `serving/main.py` | `POST /feedback` | `evidence/hamza/step6/feedback_docker.png` |
+| Test WAL Docker / WSL | `scripts/test_wal_concurrency.py` | Test de 200 prédictions et feedbacks | `evidence/hamza/step6/wal_test.txt` |
+| Export CSV depuis le conteneur | `serving/export_feedback.py` | `make export-feedback` | `evidence/hamza/step6/export_feedback.txt` |
