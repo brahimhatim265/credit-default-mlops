@@ -1,0 +1,53 @@
+ Image credit-default-api:local Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.14kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 801B 0.0s done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.11-slim
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 233B 0.1s done
+#4 DONE 0.1s
+
+#5 [1/8] FROM docker.io/library/python:3.11-slim
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 1.38kB 0.2s done
+#6 DONE 0.2s
+
+#7 [2/8] WORKDIR /app
+#7 CACHED
+
+#8 [3/8] COPY requirements.txt .
+#8 CACHED
+
+#9 [5/8] COPY common/ ./common/
+#9 CACHED
+
+#10 [6/8] COPY serving/ ./serving/
+#10 CACHED
+
+#11 [7/8] COPY configs/thresholds.yaml ./configs/thresholds.yaml
+#11 CACHED
+
+#12 [4/8] RUN python -m pip install --no-cache-dir --upgrade pip     && python -m pip install --no-cache-dir -r requirements.txt
+#12 CACHED
+
+#13 [8/8] RUN mkdir -p /app/data/serving /app/data/feedback
+#13 CACHED
+
+#14 exporting to image
+#14 exporting layers done
+#14 writing image sha256:bce7db3632a18d19794329ef45671ec78cd8291d17955ebb425689dfb3ba728e done
+#14 naming to docker.io/library/credit-default-api:local done
+#14 DONE 0.0s
+
+#15 resolving provenance for metadata file
+#15 DONE 0.0s
+ Image credit-default-api:local Built 

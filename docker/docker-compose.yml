@@ -1,8 +1,8 @@
-# Service "mlflow" written by A (step 0, decision #36).
-# B adds the other services (API, monitoring) to this same file.
 name: credit-default-mlops
 
 services:
+
+  # Existing MLflow service from Brahim
   mlflow:
     build: ./mlflow
     image: credit-default-mlflow:3.18.0
@@ -15,8 +15,71 @@ services:
       --backend-store-uri sqlite:////mlflow-data/mlflow.db
       --artifacts-destination /mlflow-data/artifacts
       --serve-artifacts
+      --allowed-hosts "mlflow:5000,localhost:*,127.0.0.1:*"
     volumes:
       - mlflow-data:/mlflow-data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:5000/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # Hamza's API service
+  api:
+    build:
+      context: ..
+      dockerfile: docker/api/Dockerfile
+
+    image: credit-default-api:local
+
+    env_file:
+      - ../.env
+
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      DATABASE_PATH: /app/data/serving/serving.db
+      THRESHOLDS_PATH: /app/configs/thresholds.yaml
+
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+
+    depends_on:
+      mlflow:
+        condition: service_healthy
+
+    ports:
+      - "8000:8000"
+
+    volumes:
+      - ../data/serving:/app/data/serving
+      - ../data/feedback:/app/data/feedback
+
+    command:
+      - uvicorn
+      - serving.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --workers
+      - "1"
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+    restart: unless-stopped
 
 volumes:
   mlflow-data:

@@ -1,0 +1,3 @@
+NAME                            IMAGE                          COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+credit-default-mlops-api-1      credit-default-api:local       "uvicorn serving.mai…"   api       31 minutes ago   Up 31 minutes (healthy)   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+credit-default-mlops-mlflow-1   credit-default-mlflow:3.18.0   "mlflow server --hos…"   mlflow    32 minutes ago   Up 31 minutes (healthy)   0.0.0.0:5000->5000/tcp, [::]:5000->5000/tcp

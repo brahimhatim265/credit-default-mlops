@@ -5,6 +5,25 @@ MLFLOW_TRACKING_URI ?= http://localhost:5000
 
 .PHONY: setup mlflow-up mlflow-down lint pipeline pipeline-force compare-models split sample dummy-model train thresholds thresholds-write test-data test-model test-api test gate audit model-card promote demo-nominal demo-fail-data demo-fail-gate init-db export-feedback
 
+# Start MLflow and the API
+up:
+	$(COMPOSE) up -d --build mlflow api
+
+# Stop all services
+down:
+	$(COMPOSE) down
+
+# Follow API logs
+api-logs:
+	$(COMPOSE) logs -f api
+
+# Open a shell inside the API container
+api-shell:
+	$(COMPOSE) exec api /bin/sh
+
+.PHONY: up down api-logs api-shell
+
+
 setup:
 	$(PYTHON) -m venv $(VENV)
 	$(VENV)/bin/pip install --upgrade pip
@@ -110,4 +129,4 @@ init-db:
 	python -c "from serving.config import load_settings; from serving.database import init_db; init_db(load_settings().database_path)"
 
 export-feedback:
-	python -m serving.export_feedback $(if $(OUTPUT),--output "$(OUTPUT)",)
+	$(COMPOSE) exec -T api python -m serving.export_feedback $(if $(OUTPUT),--output "$(OUTPUT)",)

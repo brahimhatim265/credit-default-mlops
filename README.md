@@ -53,3 +53,60 @@ Le jeu de test n'est lu que par la gate, une seule fois par candidat (et, pour d
 - Les versions 1 et 2 du registre, enregistrées avant l'étape 6, n'ont pas le fichier de référence ; les versions 1 à 3 n'ont pas `model_card.md` (le dossier d'un modèle enregistré ne se modifie pas : il faut un nouveau candidat).
 - L'audit d'équité est léger : deux variables de groupe, un seul jeu de test, pas d'analyse croisée ; ses limites sont écrites dans `reports/fairness_report.md`.
 
+
+## Déploiement Docker de l'API (Hamza)
+
+### Prérequis
+
+- WSL2 / Ubuntu
+- Docker Desktop avec intégration WSL2
+- Docker Compose
+- Fichier `.env` local configuré
+
+### Démarrage
+
+```bash
+make mlflow-up
+make up
+```
+
+### Vérification
+
+```bash
+docker compose -f docker/docker-compose.yml ps
+curl http://localhost:8000/health
+```
+
+Documentation Swagger :
+
+http://localhost:8000/docs
+
+### Logs
+
+```bash
+make api-logs
+```
+
+### Arrêt
+
+```bash
+make down
+```
+
+### Export des feedbacks
+
+```bash
+make export-feedback
+```
+
+L'export est exécuté depuis le conteneur API.
+Le fichier CSV est écrit dans `data/feedback/`.
+
+### Configuration
+
+- `MODEL_ALIAS` : alias MLflow chargé.
+- `LOG_PREDICTIONS` : active ou désactive la journalisation.
+- `ADMIN_TOKEN` : jeton de rechargement administrateur.
+- `MLFLOW_TRACKING_URI` : URI MLflow, automatiquement
+  configurée à `http://mlflow:5000` dans Docker.
+- `DATABASE_PATH` : chemin SQLite dans le conteneur.

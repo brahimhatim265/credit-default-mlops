@@ -1,0 +1,106 @@
+name: credit-default-mlops
+services:
+  api:
+    restart: unless-stopped
+    command:
+      - uvicorn
+      - serving.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --workers
+      - "1"
+    environment:
+      ADMIN_TOKEN: -9PIARo5vDpOBhKganwcytYcWno8DdGYEKkAfsqmByY
+      DATABASE_PATH: /app/data/serving/serving.db
+      HOST_GID: "1000"
+      HOST_UID: "1000"
+      LOG_PREDICTIONS: "true"
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MODEL_ALIAS: production
+      THRESHOLDS_PATH: /app/configs/thresholds.yaml
+    image: credit-default-api:local
+    networks:
+      default: null
+    user: 1000:1000
+    volumes:
+      - type: bind
+        source: /mnt/c/Users/Electro_Laaroussi/Desktop/Projet/credit-default-mlops/data/serving
+        target: /app/data/serving
+        bind: {}
+      - type: bind
+        source: /mnt/c/Users/Electro_Laaroussi/Desktop/Projet/credit-default-mlops/data/feedback
+        target: /app/data/feedback
+        bind: {}
+    build:
+      context: /mnt/c/Users/Electro_Laaroussi/Desktop/Projet/credit-default-mlops
+      dockerfile: docker/api/Dockerfile
+    depends_on:
+      mlflow:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:8000/health',
+          timeout=3)
+      timeout: 5s
+      interval: 15s
+      retries: 5
+      start_period: 40s
+    ports:
+      - mode: ingress
+        target: 8000
+        published: "8000"
+        protocol: tcp
+  mlflow:
+    command:
+      - mlflow
+      - server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --backend-store-uri
+      - sqlite:////mlflow-data/mlflow.db
+      - --artifacts-destination
+      - /mlflow-data/artifacts
+      - --serve-artifacts
+      - --allowed-hosts
+      - mlflow:5000,localhost:*,127.0.0.1:*
+    image: credit-default-mlflow:3.18.0
+    networks:
+      default: null
+    volumes:
+      - type: volume
+        source: mlflow-data
+        target: /mlflow-data
+        volume: {}
+    build:
+      context: /mnt/c/Users/Electro_Laaroussi/Desktop/Projet/credit-default-mlops/docker/mlflow
+      dockerfile: Dockerfile
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:5000/health',
+          timeout=3)
+      timeout: 5s
+      interval: 10s
+      retries: 10
+      start_period: 20s
+    ports:
+      - mode: ingress
+        target: 5000
+        published: "5000"
+        protocol: tcp
+networks:
+  default:
+    name: credit-default-mlops_default
+volumes:
+  mlflow-data:
+    name: credit-default-mlops_mlflow-data
