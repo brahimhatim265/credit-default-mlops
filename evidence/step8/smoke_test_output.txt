@@ -1,0 +1,6 @@
+[OK] /health : staging, version 4
+[OK] Prédiction 1 : score=0.152246, decision=accept
+[OK] Prédiction 2 : score=0.090481, decision=accept
+[OK] Prédiction 3 : score=0.383864, decision=review
+[OK] Entrée invalide rejetée : HTTP 422
+SMOKE TEST: PASSED (version 4)

@@ -1,0 +1,26 @@
+Integration check of http://localhost:8000 (expected alias: production)
+=======================================================================
+[OK  ] GET /health: alias production, version 1 = registry
+[OK  ] POST /predict: http status: 28 responses conform
+[OK  ] POST /predict: contract fields: 28 responses conform
+[OK  ] POST /predict: probability: 28 responses conform
+[OK  ] POST /predict: request_id: 28 responses conform
+[OK  ] POST /predict: thresholds: 28 responses conform
+[OK  ] POST /predict: decision: 28 responses conform
+[OK  ] POST /predict: model name: 28 responses conform
+[OK  ] POST /predict: model version: 28 responses conform
+[OK  ] POST /predict: request_id unique: 28 distinct of 28
+[OK  ] POST /predict: EDUCATION 0/5/6 = 4: score 0.461864 for all four
+[OK  ] same score as the local model: max |API - local| = 0.000000 <= 1e-06 on 28 rows
+[OK  ] 422 rejection: SEX field: HTTP 422, validation_error, details name SEX
+[OK  ] 422 rejection: MARRIAGE field: HTTP 422, validation_error, details name MARRIAGE
+[OK  ] 422 rejection: AGE=17: HTTP 422, validation_error, details name AGE
+[OK  ] 422 rejection: missing PAY_AMT6: HTTP 422, validation_error, details name PAY_AMT6
+
+RESULT: PASSED (16 checks, 0 failed, 0 warnings)
+
+Raw /health: {"status": "ok", "model_loaded": true, "model_alias": "production", "model_name": "credit_default_model", "model_version": "1"}
+Raw /predict (contract example): {"request_id": "f908ab54-637f-4984-b116-be7e1c71729c", "default_probability": 0.27907273730493415, "decision": "review", "model_name": "credit_default_model", "model_version": "1", "thresholds": {"accept_below": 0.18, "reject_from": 0.4}}
+Lines sent to /predict: 28 (+ 4 rejected requests)
+Max |API - local| probability difference: 0.000000
+These calls wrote 28 lines in `predictions` of the instance (if LOG_PREDICTIONS=true).
