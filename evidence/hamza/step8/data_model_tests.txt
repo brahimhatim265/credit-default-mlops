@@ -1,0 +1,74 @@
+pytest tests/data
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /mnt/c/Users/Electro_Laaroussi/Desktop/Projet/credit-default-mlops
+configfile: pytest.ini
+plugins: anyio-4.16.0, hydra-core-1.3.8, platformdirs-4.14.9, typeguard-4.6.1
+collected 43 items
+
+tests/data/test_prepare.py ........                                      [ 18%]
+tests/data/test_preprocessing.py ...                                     [ 25%]
+tests/data/test_schema.py ................                               [ 62%]
+tests/data/test_smoke.py .                                               [ 65%]
+tests/data/test_split.py ...........ssss                                 [100%]
+
+=============================== warnings summary ===============================
+tests/data/test_prepare.py::test_prepared_file_columns_and_dtypes
+tests/data/test_prepare.py::test_prepared_file_keeps_raw_education
+  /mnt/c/Users/Electro_Laaroussi/Desktop/Projet/credit-default-mlops/pipelines/prepare.py:106: Pandas4Warning: The xlrd engine is deprecated and will be removed in a future version. Use the calamine engine instead, by setting engine='calamine'.
+    table = pd.read_excel(path, header=None, dtype=object, engine="xlrd")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/data/test_split.py:160: DVC outputs absent (train.csv, test.csv, feedback_retrain.csv, feedback_monitor.csv): run 'make pipeline' first
+SKIPPED [1] tests/data/test_split.py:166: DVC outputs absent (train.csv, test.csv, feedback_retrain.csv, feedback_monitor.csv): run 'make pipeline' first
+SKIPPED [1] tests/data/test_split.py:173: DVC outputs absent (train.csv, test.csv, feedback_retrain.csv, feedback_monitor.csv): run 'make pipeline' first
+SKIPPED [1] tests/data/test_split.py:178: DVC outputs absent (train.csv, test.csv, feedback_retrain.csv, feedback_monitor.csv): run 'make pipeline' first
+================== 39 passed, 4 skipped, 2 warnings in 37.37s ==================
+pytest tests/model
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /mnt/c/Users/Electro_Laaroussi/Desktop/Projet/credit-default-mlops
+configfile: pytest.ini
+plugins: anyio-4.16.0, hydra-core-1.3.8, platformdirs-4.14.9, typeguard-4.6.1
+collected 358 items
+
+tests/model/test_compare_models.py .................                     [  4%]
+tests/model/test_dummy_model.py ................                         [  9%]
+tests/model/test_fairness_audit.py ..................................... [ 19%]
+..                                                                       [ 20%]
+tests/model/test_fairness_real_outputs.py ...                            [ 20%]
+tests/model/test_features.py ...................                         [ 26%]
+tests/model/test_gate.py ............................................... [ 39%]
+.................................................                        [ 53%]
+tests/model/test_interface.py ....                                       [ 54%]
+tests/model/test_model_card.py .......................                   [ 60%]
+tests/model/test_model_card_integration.py ss                            [ 61%]
+tests/model/test_pipeline_definition.py ............                     [ 64%]
+tests/model/test_promote.py .......................                      [ 70%]
+tests/model/test_reference.py ..................                         [ 75%]
+tests/model/test_registry.py sssssss                                     [ 77%]
+tests/model/test_sensitive_columns_and_test_access.py ......             [ 79%]
+tests/model/test_smoke.py .                                              [ 79%]
+tests/model/test_thresholds.py ............................s             [ 87%]
+tests/model/test_train.py ....................................           [ 98%]
+tests/model/test_train_integration.py sssssss                            [100%]
+
+=========================== short test summary info ============================
+SKIPPED [2] tests/model/test_model_card_integration.py:68: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_registry.py:62: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_registry.py:68: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_registry.py:73: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_registry.py:85: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_registry.py:92: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_registry.py:128: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_registry.py:137: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_thresholds.py:190: data/processed/train.csv missing (run 'make pipeline')
+SKIPPED [1] tests/model/test_train_integration.py:77: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_train_integration.py:97: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_train_integration.py:102: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_train_integration.py:122: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_train_integration.py:141: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_train_integration.py:145: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+SKIPPED [1] tests/model/test_train_integration.py:150: MLflow server not reachable at http://localhost:5000 (run 'make mlflow-up')
+================= 341 passed, 17 skipped in 309.74s (0:05:09) ==================

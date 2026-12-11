@@ -1,0 +1,140 @@
+name: CI - Credit Default MLOps
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.11"
+
+jobs:
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v6
+
+      - name: Configurer Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Installer les dépendances
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Vérifier la qualité du code
+        run: make lint
+
+  data-model-tests:
+    name: Data and Model Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v6
+
+      - name: Configurer Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Installer les dépendances
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Vérifier les fixtures
+        run: |
+          test -f tests/fixtures/sample_credit.csv
+          test -f tests/fixtures/dummy_model.joblib
+
+      - name: Exécuter les tests de données
+        run: make test-data
+
+      - name: Exécuter les tests du modèle
+        run: make test-model
+
+  api-tests:
+    name: API Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      ADMIN_TOKEN: ci-test-token
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v6
+
+      - name: Configurer Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Installer les dépendances
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Vérifier le modèle factice
+        run: test -f tests/fixtures/dummy_model.joblib
+
+      - name: Exécuter les tests de l'API
+        run: make test-api
+
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      ADMIN_TOKEN: ci-test-token
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v6
+
+      - name: Vérifier Docker et Docker Compose
+        run: |
+          docker --version
+          docker compose version
+
+      - name: Préparer la configuration de test
+        run: |
+          printf 'ADMIN_TOKEN=ci-test-token\n' > .env
+
+      - name: Valider la configuration Docker Compose
+        run: |
+          docker compose -f docker/docker-compose.yml config --quiet
+
+      - name: Construire l'image de l'API
+        run: |
+          docker compose -f docker/docker-compose.yml build api
+
+      - name: Vérifier l'image construite
+        run: |
+          docker image inspect credit-default-api:local \
+            --format '{{.Id}}'
