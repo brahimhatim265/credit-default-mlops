@@ -194,6 +194,37 @@ Mode WAL activé ; volume Docker partagé entre l'API et le pipeline.
 | v8 | **Étape 7 :** audit d'équité léger (#49, #52, #53), model card générée et obligatoire pour `promote.py` (#50), sorties explicites en cas de rejet (#51) ; étapes DVC `audit` et `model_card` |
 | v9 | **Étape 8 :** intégration du vrai modèle dans le service : outils de vérification en lecture seule (#58), appels de vérification écrits dans `predictions` (#56), contrat du modèle v1.3 et tag `contract_version` inchangé (#55), pas de test de rollback avant une seconde release (#57), intégration réussie de la version 4 (#54), écart des planchers de la gate à décider (#59). À relire par B |
 
+### Mise en œuvre de la décision #37 — Hamza
+
+**Date :** 2026-12-09
+
+**Statut :** Implémenté — validation sur GitHub Actions.
+
+Le workflow `.github/workflows/ci.yml` définit quatre jobs
+indépendants :
+
+1. Lint avec Ruff.
+2. Tests des données et du modèle.
+3. Tests API.
+4. Validation Docker Compose et construction de l'image API.
+
+Les jobs Python utilisent la version 3.11 ainsi que les
+dépendances verrouillées dans requirements.txt.
+
+La CI utilise des fixtures versionnées et ne dépend pas
+d'un registre MLflow actif.
+
+Le workflow est déclenché à chaque Pull Request vers main,
+à chaque push sur main et manuellement.
+
+Un scénario d'échec contrôlé permet de démontrer la détection
+automatique d'une violation des règles Ruff.
+
+La mise en production reste manuelle et contrôlée par
+les scripts de promotion et de release.
+
+Les preuves d'exécution sont conservées dans
+evidence/hamza/step8/.
 
 ### Mise en œuvre de la décision #40 — Hamza
 
