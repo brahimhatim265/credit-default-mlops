@@ -210,3 +210,85 @@ rollback doivent être exécutées séquentiellement.
 
 Il n'existe pas de transaction distribuée entre MLflow et l'API.
 Le rollback opérationnel autonome sera implémenté ultérieurement.
+
+## Intégration continue (CI)
+
+Le projet utilise GitHub Actions pour automatiser les
+vérifications de qualité, conformément à la décision #37.
+
+Le workflow est défini dans `.github/workflows/ci.yml`.
+
+### Déclenchement
+
+La CI est exécutée automatiquement :
+
+- À chaque push sur main.
+- À chaque Pull Request vers main.
+- Lors d'un déclenchement manuel.
+
+### Contrôles automatisés
+
+| Job | Objectif |
+|---|---|
+| Lint | Vérification du code avec Ruff |
+| Data and Model Tests | Validation des données et du modèle |
+| API Tests | Tests du service de prédiction et du cycle de vie |
+| Docker Build | Validation Compose et construction de l'image API |
+
+### Exécution locale
+
+Les mêmes contrôles peuvent être exécutés localement :
+
+```bash
+make lint
+make test-data
+make test-model
+make test-api
+```
+
+Ou avec une seule commande :
+
+```bash
+make test
+```
+
+Validation Docker Compose :
+
+```bash
+docker compose -f docker/docker-compose.yml config --quiet
+```
+
+Construction de l'image :
+
+```bash
+docker compose -f docker/docker-compose.yml build api
+```
+
+### Reproductibilité
+
+- Python 3.11.
+- Dépendances verrouillées dans requirements.txt.
+- Utilisation des fixtures de test versionnées.
+- Aucun serveur MLflow externe nécessaire en CI.
+- Jeton d'administration factice pour les tests.
+- Cache des dépendances pip.
+
+### Limites
+
+La CI ne déclenche pas l'entraînement complet du modèle.
+
+Elle ne publie pas l'image Docker et ne déploie pas
+automatiquement le modèle en production.
+
+La mise en production reste contrôlée par les scripts
+promote.py et release.py.
+
+Les preuves d'exécution sont disponibles dans
+evidence/hamza/step8/.
+
+### Politique de fusion
+
+La branche main est protégée.
+
+Les quatre jobs de la CI doivent réussir et une revue
+de code est obligatoire avant toute fusion.

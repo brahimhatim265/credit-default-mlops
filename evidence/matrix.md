@@ -153,3 +153,23 @@ validé lors de l'intégration avec Brahim.
 
 Les tests automatisés utilisent un registre simulé et des
 appels HTTP simulés.
+
+### Étape 8 — Intégration continue (Hamza)
+
+| Exigence | Implémentation | Preuve |
+|---|---|---|
+| CI automatisée | .github/workflows/ci.yml | evidence/hamza/step8/ci_success.png |
+| Qualité du code | make lint | evidence/hamza/step8/lint.txt |
+| Tests de données et du modèle | make test-data test-model | evidence/hamza/step8/data_model_tests.txt |
+| Tests API | make test-api | evidence/hamza/step8/api_tests.txt |
+| Packaging reproductible | docker compose build api | evidence/hamza/step8/docker_build.txt |
+| Validation Compose | docker compose config --quiet | evidence/hamza/step8/compose_validation.txt |
+| Détection d'un échec contrôlé | Job Lint | evidence/hamza/step8/ci_failure.png |
+| Correction et nouvelle validation | GitHub Actions | evidence/hamza/step8/ci_runs.md |
+| Protection de la branche main | GitHub Branch Protection | evidence/hamza/step8/branch_protection.png |
+| Traçabilité des exécutions | GitHub Actions | evidence/hamza/step8/ci_runs.md |
+
+**Limites :**
+
+La CI ne lance pas l'entraînement complet du modèle et
+n'effectue aucun déploiement automatique en production.

@@ -187,6 +187,37 @@ Mode WAL activé ; volume Docker partagé entre l'API et le pipeline.
 | v7 | **Étape 6 :** modèle final HistGradientBoosting choisi par une règle écrite avant les résultats (#5, `reports/model_comparison.md`) ; `positive_definition` stricte (#45) ; gate DVC `--report-only` (#46) ; verdict réutilisé par `promote.py` (#47) ; format du fichier de référence de la dérive (#48) ; limite connue de l'étape 4 levée (section 7). À relire par B |
 | v8 | **Étape 7 :** audit d'équité léger (#49, #52, #53), model card générée et obligatoire pour `promote.py` (#50), sorties explicites en cas de rejet (#51) ; étapes DVC `audit` et `model_card` |
 
+### Mise en œuvre de la décision #37 — Hamza
+
+**Date :** 2026-12-09
+
+**Statut :** Implémenté — validation sur GitHub Actions.
+
+Le workflow `.github/workflows/ci.yml` définit quatre jobs
+indépendants :
+
+1. Lint avec Ruff.
+2. Tests des données et du modèle.
+3. Tests API.
+4. Validation Docker Compose et construction de l'image API.
+
+Les jobs Python utilisent la version 3.11 ainsi que les
+dépendances verrouillées dans requirements.txt.
+
+La CI utilise des fixtures versionnées et ne dépend pas
+d'un registre MLflow actif.
+
+Le workflow est déclenché à chaque Pull Request vers main,
+à chaque push sur main et manuellement.
+
+Un scénario d'échec contrôlé permet de démontrer la détection
+automatique d'une violation des règles Ruff.
+
+La mise en production reste manuelle et contrôlée par
+les scripts de promotion et de release.
+
+Les preuves d'exécution sont conservées dans
+evidence/hamza/step8/.
 
 ### Mise en œuvre de la décision #40 — Hamza
 
