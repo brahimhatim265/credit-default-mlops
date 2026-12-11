@@ -1,0 +1,28 @@
+Model contract check: models:/credit_default_model@production = version 4
+=========================================================================
+[OK  ] registry: alias 'production' -> version 4, tracking http://localhost:5000
+[OK  ] runtime environment of this script: matches requirements.txt
+[OK  ] signature: 21 columns in canonical order (double/long), output float64 (-1, 2)
+[OK  ] pipeline: single Pipeline: steps = ['clean_education', 'preprocess', 'model']
+[OK  ] pipeline: no lambda:
+[OK  ] pipeline: cleaning step: common.preprocessing.clean_education
+[OK  ] pipeline: no class_weight:
+[OK  ] prediction: contract example: shape (1, 2), default_probability = 0.152246
+[OK  ] prediction: EDUCATION 0/5/6 = 4: score 0.067957 for all four
+[OK  ] artifact: model_card.md: 10878 bytes
+[OK  ] artifact: reference_distribution.json: 21 features, proportions sum to 1, n_rows = 21000
+[OK  ] environment: scikit-learn: 1.9.1 (= requirements.txt)
+[OK  ] environment: pandas: 3.1.2 (= requirements.txt)
+[OK  ] environment: numpy: 2.4.6 (= requirements.txt)
+[OK  ] environment: mlflow: 3.18.0 (= requirements.txt)
+[OK  ] environment: skops: 0.16.0 (= requirements.txt)
+[OK  ] environment: python: 3.11.18 (repo: 3.11)
+[OK  ] tag gate_status: passed
+[OK  ] tag contract_version: 1.2
+[OK  ] tag test_set_sha256: 6809328fd3ad4ef94f7caaa531b92cebf07d99cfc750af1a602f6666ac8213ce
+[OK  ] params accept_below / reject_from: 0.180000 / 0.400000 = configs/thresholds.yaml
+[OK  ] fresh process (only common/ importable): loaded and predicted in a clean process, p_default = 0.152246
+[OK  ] sql: no SEX / MARRIAGE:
+[OK  ] sql: predictions table: 26 columns = request_id, timestamp, 21 features, default_probability, decision, model_version; types as contract section 6
+
+RESULT: PASSED (24 checks, 0 failed, 0 warnings)

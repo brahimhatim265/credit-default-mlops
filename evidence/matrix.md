@@ -153,3 +153,22 @@ validé lors de l'intégration avec Brahim.
 
 Les tests automatisés utilisent un registre simulé et des
 appels HTTP simulés.
+
+## Étape 8 : intégration du vrai modèle dans le service
+
+Statut : intégration réalisée le 2026-12-09 (version 1 → version 4) ; sorties réelles dans `evidence/step8/`. Toutes les preuves et captures sont archivées.
+
+| Exigence | Fichier | Commande | Résultat attendu | Capture |
+|---|---|---|---|---|
+| Outils d'intégration testés sans MLflow, sans API, sans `data/processed/` (#58) | `evidence/step8/make_test_output.txt`, `tests/model/test_integration_tools.py` | `make lint test-data test-model` | verts ; 25 tests des outils réussis | `evidence/step8/` (voir colonne Fichier) |
+| Registre avant la release (#18, #40) | `evidence/step8/show_registry_before.txt` | `python -m scripts.show_registry` | `production` sur le factice (`dummy=true`), `staging` sur le candidat, `gate_status=passed` | `evidence/step8/registre-mlflow.png` |
+| Conformité du modèle au contrat (#41) | `evidence/step8/check_model_contract.txt` | `python -m scripts.check_model_contract --alias staging --sql serving/init_db.sql` | `RESULT: PASSED` ; environnement enregistré = `requirements.txt` | `evidence/step8/check_model_contract.txt` |
+| `/health` avant la release (#24) | `evidence/step8/health_before.json`, `evidence/step8/verify_before.txt` | `curl -s http://localhost:8000/health` ; `python -m scripts.verify_integration` | `model_version` = version du factice | `evidence/step8/health-avant-apres.png` |
+| Test de fumée de B sur `staging` (#24, #40) | `evidence/step8/smoke_test_output.txt` | `python -m scripts.smoke_test --url http://localhost:8001 --alias staging` | `SMOKE TEST: PASSED` | `evidence/step8/` (voir colonne Fichier) |
+| Release et journal (#40) | `evidence/step8/release_output.txt`, `evidence/step8/release_log.md` | `python -m scripts.release …` | `RELEASE: SUCCESS`, ligne `SUCCESS` dans le journal | `evidence/step8/` (voir colonne Fichier) |
+| Registre après la release : alias `production`, tag `previous_production_version` (#19, #40) | `evidence/step8/show_registry_after.txt` | `python -m scripts.show_registry` | `production` sur la version promue, tag = version du factice, autres versions inchangées | `evidence/step8/registre-mlflow.png` |
+| `/health` après la release (#19, #20) | `evidence/step8/health_after.json` | `curl -s http://localhost:8000/health` | `model_version` = version promue, `model_loaded = true` | `evidence/step8/health-avant-apres.png` |
+| `/predict` : mêmes scores que le modèle local, décisions conformes aux seuils, 422 conformes (#18, #41) | `evidence/step8/verify_after.txt`, `evidence/step8/verify_after.json` | `python -m scripts.verify_integration --expect-alias production` | `RESULT: PASSED` ; écart maximal ≤ 1e-6 | `evidence/step8/predict-docs.png` |
+| Ligne de `predictions` avec 21 features et `model_version` (#42) | `evidence/step8/predictions_row.txt` (fourni par B) | commande de B (à compléter par B) | 21 features + `model_version` de la version promue | `evidence/step8/predictions-row.png` |
+| Contrat du modèle v1.3 et décisions #54 à #58 | `docs/contract_model.md`, `decisions/decisions.md` | lecture, PR relue par B | écarts documentés (section 13) | — |
+
