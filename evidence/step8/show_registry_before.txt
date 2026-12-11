@@ -1,0 +1,8 @@
+Registry of credit_default_model at http://localhost:5000 (2026-12-08 21:15:36 UTC)
+
+version  aliases     run_id                            gate_status  dummy  previous_production_version  git_commit  contract_version  created (UTC)
+-------  ----------  --------------------------------  -----------  -----  ---------------------------  ----------  ----------------  -------------------
+1        production  fa6ad2fba287452f9b5b0c7df90dee3c  -            true   -                            86c17f3     1.2               2026-12-03 12:45:42
+2        -           46b1fdd032b94c58b9644770dc2f6f0d  passed       -      -                            def048f     1.2               2026-12-05 15:20:27
+3        -           f11d7a2e3cae4144b89d342b642dc668  passed       -      -                            5aba70a     1.2               2026-12-06 11:16:21
+4        staging     104543d692f64f38958c4a7f009de37a  passed       -      -                            b974bb8     1.2               2026-12-06 21:54:14

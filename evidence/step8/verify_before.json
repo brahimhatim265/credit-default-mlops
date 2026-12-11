@@ -1,0 +1,108 @@
+{
+  "base_url": "http://localhost:8000",
+  "expect_alias": "production",
+  "exit_code": 0,
+  "results": [
+    {
+      "name": "GET /health",
+      "status": "OK",
+      "detail": "alias production, version 1 = registry"
+    },
+    {
+      "name": "POST /predict: http status",
+      "status": "OK",
+      "detail": "28 responses conform"
+    },
+    {
+      "name": "POST /predict: contract fields",
+      "status": "OK",
+      "detail": "28 responses conform"
+    },
+    {
+      "name": "POST /predict: probability",
+      "status": "OK",
+      "detail": "28 responses conform"
+    },
+    {
+      "name": "POST /predict: request_id",
+      "status": "OK",
+      "detail": "28 responses conform"
+    },
+    {
+      "name": "POST /predict: thresholds",
+      "status": "OK",
+      "detail": "28 responses conform"
+    },
+    {
+      "name": "POST /predict: decision",
+      "status": "OK",
+      "detail": "28 responses conform"
+    },
+    {
+      "name": "POST /predict: model name",
+      "status": "OK",
+      "detail": "28 responses conform"
+    },
+    {
+      "name": "POST /predict: model version",
+      "status": "OK",
+      "detail": "28 responses conform"
+    },
+    {
+      "name": "POST /predict: request_id unique",
+      "status": "OK",
+      "detail": "28 distinct of 28"
+    },
+    {
+      "name": "POST /predict: EDUCATION 0/5/6 = 4",
+      "status": "OK",
+      "detail": "score 0.461864 for all four"
+    },
+    {
+      "name": "same score as the local model",
+      "status": "OK",
+      "detail": "max |API - local| = 0.000000 <= 1e-06 on 28 rows"
+    },
+    {
+      "name": "422 rejection: SEX field",
+      "status": "OK",
+      "detail": "HTTP 422, validation_error, details name SEX"
+    },
+    {
+      "name": "422 rejection: MARRIAGE field",
+      "status": "OK",
+      "detail": "HTTP 422, validation_error, details name MARRIAGE"
+    },
+    {
+      "name": "422 rejection: AGE=17",
+      "status": "OK",
+      "detail": "HTTP 422, validation_error, details name AGE"
+    },
+    {
+      "name": "422 rejection: missing PAY_AMT6",
+      "status": "OK",
+      "detail": "HTTP 422, validation_error, details name PAY_AMT6"
+    }
+  ],
+  "n_predict_requests": 28,
+  "rows_written_to_predictions": 28,
+  "health": {
+    "status": "ok",
+    "model_loaded": true,
+    "model_alias": "production",
+    "model_name": "credit_default_model",
+    "model_version": "1"
+  },
+  "predict_example": {
+    "request_id": "f908ab54-637f-4984-b116-be7e1c71729c",
+    "default_probability": 0.27907273730493415,
+    "decision": "review",
+    "model_name": "credit_default_model",
+    "model_version": "1",
+    "thresholds": {
+      "accept_below": 0.18,
+      "reject_from": 0.4
+    }
+  },
+  "max_abs_diff": 1.1102230246251565e-16
+}

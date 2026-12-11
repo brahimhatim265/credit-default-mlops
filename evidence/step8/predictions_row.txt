@@ -1,0 +1,39 @@
+Base SQLite : /app/data/serving/serving.db
+
+=== 1. Dernière prédiction ===
+
+{
+    "request_id": "45b7ee15-ae67-4b73-ba97-e2ee4cdc1d5a",
+    "timestamp": "2026-12-09T00:29:13.167183Z",
+    "LIMIT_BAL": 50000.0,
+    "AGE": 100,
+    "EDUCATION": 2,
+    "PAY_1": 8,
+    "PAY_2": 8,
+    "PAY_3": 8,
+    "PAY_4": 8,
+    "PAY_5": 8,
+    "PAY_6": 8,
+    "BILL_AMT1": 12000.0,
+    "BILL_AMT2": 11500.0,
+    "BILL_AMT3": 11000.0,
+    "BILL_AMT4": 10500.0,
+    "BILL_AMT5": 10000.0,
+    "BILL_AMT6": 9500.0,
+    "PAY_AMT1": 1500.0,
+    "PAY_AMT2": 1500.0,
+    "PAY_AMT3": 1400.0,
+    "PAY_AMT4": 1400.0,
+    "PAY_AMT5": 1300.0,
+    "PAY_AMT6": 1200.0,
+    "default_probability": 0.6008727987776639,
+    "decision": "reject",
+    "model_version": "4"
+}
+
+=== 2. Nombre de prédictions par version ===
+
+Version 1 : 28 prédictions
+Version 4 : 28 prédictions
+
+Total : 56 prédictions
