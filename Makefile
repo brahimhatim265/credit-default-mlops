@@ -128,5 +128,13 @@ demo-fail-gate:
 init-db:
 	python -c "from serving.config import load_settings; from serving.database import init_db; init_db(load_settings().database_path)"
 
+FEEDBACK_CONTAINER ?= api-feedback-simulation
+FEEDBACK_OUTPUT ?= data/feedback/feedback_export.csv
+
 export-feedback:
 	$(COMPOSE) exec -T api python -m serving.export_feedback $(if $(OUTPUT),--output "$(OUTPUT)",)
+
+	@mkdir -p "$(dir $(FEEDBACK_OUTPUT))"
+	docker exec "$(FEEDBACK_CONTAINER)" python -m scripts.export_feedback > "$(FEEDBACK_OUTPUT).tmp"
+	mv "$(FEEDBACK_OUTPUT).tmp" "$(FEEDBACK_OUTPUT)"
+	@echo "Export disponible : $(FEEDBACK_OUTPUT)"

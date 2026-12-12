@@ -1,0 +1,11 @@
+Scénario : stable
+Seed : 42
+Fraction inversée : 0.0
+Labels inversés : 0/20
+Lot : feedback_monitor
+Version du modèle : 1
+Nombre de lignes : 20
+Journal : data/feedback/scenarios/stable/20261211T221957Z_69d910d3/replay_log_feedback_monitor.csv
+Progression : 20/20
+REPLAY: PASSED — 20 lignes
+SIMULATION: PASSED

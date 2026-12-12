@@ -1,0 +1,5 @@
+Observations stables : 20
+Observations dégradées : 20
+Observations comparées : 20
+Labels inversés : 8
+SCENARIO COMPARISON: PASSED

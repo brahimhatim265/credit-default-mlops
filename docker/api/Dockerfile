@@ -19,6 +19,8 @@ COPY common/ ./common/
 # Copy the API
 COPY serving/ ./serving/
 
+COPY scripts/ ./scripts/
+
 # Copy the model decision thresholds
 COPY configs/thresholds.yaml ./configs/thresholds.yaml
 
