@@ -265,3 +265,31 @@ Cette validation sera effectuée lors de l'intégration avec Brahim.
 
 Les opérations de promotion et de mise en production sont
 exécutées séquentiellement.
+
+### Rejeu du feedback et isolation des simulations — Hamza
+
+**Références :** décisions #23, #25, #42 et #43.
+
+Le rejeu des lots historiques est réalisé par
+scripts/replay_feedback.py via les routes /predict et /feedback.
+
+Chaque rejeu dispose d'un journal distinct permettant de
+relier l'ID source au request_id produit par l'API.
+
+Les lots feedback_train et feedback_monitor restent séparés.
+
+Les simulations utilisent une instance temporaire du service,
+connectée au registre MLflow, avec une base SQLite distincte
+pour chaque exécution.
+
+Cette isolation évite la suppression de l'historique de
+production et le mélange des différents scénarios.
+
+L'export des feedbacks est réalisé en lecture seule depuis
+le conteneur API grâce à scripts/export_feedback.py et à
+la commande make export-feedback.
+
+Le concept drift est simulé par inversion reproductible
+d'une fraction configurable des labels du lot de monitoring.
+
+Les labels simulés ne sont pas utilisés pour le réentraînement.

@@ -1,0 +1,7 @@
+docker compose -f docker/docker-compose.yml exec -T api python -m serving.export_feedback 
+Feedbacks exportés : 2
+Fichier : /app/data/feedback/feedback_20261211.csv
+docker exec "api-feedback-simulation" python -m scripts.export_feedback > "data/feedback/synthetic_stable_export.csv.tmp"
+EXPORT: PASSED — 20 lignes
+mv "data/feedback/synthetic_stable_export.csv.tmp" "data/feedback/synthetic_stable_export.csv"
+Export disponible : data/feedback/synthetic_stable_export.csv

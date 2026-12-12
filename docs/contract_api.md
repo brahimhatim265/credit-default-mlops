@@ -61,7 +61,7 @@ Sert à la supervision et au test de fumée de la promotion (décision #24). `mo
   "model_loaded": true,
   "model_alias": "production",
   "model_name": "credit_default_model",
-  "model_version": "3"
+  "model_version": "4"
 }
 ```
 
@@ -96,8 +96,11 @@ Sert à la supervision et au test de fumée de la promotion (décision #24). `mo
   "default_probability": 0.37,
   "decision": "review",
   "model_name": "credit_default_model",
-  "model_version": "3",
-  "thresholds": { "accept_below": 0.30, "reject_from": 0.60 }
+  "model_version": "4",
+  "thresholds": {
+    "accept_below": 0.18,
+    "reject_from": 0.40
+  }
 }
 ```
 

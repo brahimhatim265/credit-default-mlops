@@ -292,3 +292,102 @@ La branche main est protégée.
 
 Les quatre jobs de la CI doivent réussir et une revue
 de code est obligatoire avant toute fusion.
+
+## Rejeu du feedback et simulation de dérive
+
+Le projet permet de simuler la réception de labels réels
+à partir de lots historiques disjoints.
+
+- feedback_train : données destinées au réentraînement.
+- feedback_monitor : données destinées au monitoring.
+
+### Instance de simulation isolée
+
+Chaque scénario utilise une base SQLite distincte afin
+de préserver la traçabilité des prédictions de production.
+
+```bash
+RUN_ID=$(python -c 'import uuid; print(uuid.uuid4().hex[:12])')
+
+docker compose -f docker/docker-compose.yml run \
+    -d --rm --no-deps \
+    --name api-feedback-simulation \
+    -p 8002:8000 \
+    -e MODEL_ALIAS=production \
+    -e LOG_PREDICTIONS=true \
+    -e DATABASE_PATH="/app/data/serving/simulation-${RUN_ID}.db" \
+    api
+```
+
+### Rejeu du feedback
+
+```bash
+python -m scripts.replay_feedback \
+    --input chemin/vers/feedback_train.csv \
+    --batch feedback_train \
+    --url http://localhost:8002
+```
+
+Les observations sont envoyées successivement aux routes
+/predict et /feedback.
+
+Un journal distinct est créé pour chaque rejeu avec les
+colonnes batch, ID, request_id et timestamp.
+
+### Export en lecture seule
+
+```bash
+make export-feedback \
+    FEEDBACK_OUTPUT=data/feedback/feedback_train_export.csv
+```
+
+L'export est exécuté depuis le conteneur API, en lecture
+seule, conformément à la décision #42 relative au WAL.
+
+Le fichier CSV contient les 21 features, le label réel,
+la version du modèle, le request_id et le timestamp.
+
+L'ID source est récupérable via le journal de rejeu.
+
+### Simulation stable
+
+```bash
+python -m scripts.simulate_drift \
+    --scenario stable \
+    --input chemin/vers/feedback_monitor.csv \
+    --seed 42
+```
+
+### Simulation de concept drift
+
+```bash
+python -m scripts.simulate_drift \
+    --scenario concept \
+    --input chemin/vers/feedback_monitor.csv \
+    --fraction 0.40 \
+    --seed 42
+```
+
+La simulation inverse une fraction configurable des labels
+sans modifier les features.
+
+Les données dégradées sont réservées au monitoring et
+ne doivent pas être intégrées au lot de réentraînement.
+
+Avant chaque nouveau scénario, exporter les résultats,
+archiver le journal de rejeu, arrêter le conteneur temporaire
+et créer une nouvelle instance avec une base distincte.
+
+```bash
+docker stop api-feedback-simulation
+```
+
+### Limites
+
+Les feedbacks historiques et les dérives sont simulés.
+
+Le scénario de concept drift ne représente pas une
+dérive réellement observée dans un environnement bancaire.
+
+La détection automatique de dérive et le déclenchement
+des alertes seront implémentés dans les étapes de monitoring.

@@ -193,3 +193,19 @@ Statut : intégration réalisée le 2026-12-09 (version 1 → version 4) ; sorti
 | Ligne de `predictions` avec 21 features et `model_version` (#42) | `evidence/step8/predictions_row.txt` (fourni par B) | commande de B (à compléter par B) | 21 features + `model_version` de la version promue | `evidence/step8/predictions-row.png` |
 | Contrat du modèle v1.3 et décisions #54 à #58 | `docs/contract_model.md`, `decisions/decisions.md` | lecture, PR relue par B | écarts documentés (section 13) | — |
 
+### Étape 9 — Rejeu, export et simulation (Hamza)
+
+| Exigence | Implémentation | Preuve |
+|---|---|---|
+| Rejeu des observations | scripts/replay_feedback.py | evidence/hamza/step9/stable_replay.txt |
+| Journal distinct par rejeu | replay_log_<lot>.csv | Journal généré par le script |
+| Validation des données | tests/api/test_feedback_replay.py | evidence/hamza/step9/feedback_tests.txt |
+| Reproductibilité | Seed configurable | evidence/hamza/step9/feedback_tests.txt |
+| Export SQLite en lecture seule | scripts/export_feedback.py | evidence/hamza/step9/stable_export.txt |
+| Respect du WAL | make export-feedback | evidence/hamza/step9/stable_export.txt |
+| Scénario stable | scripts/simulate_drift.py | evidence/hamza/step9/stable_replay.txt |
+| Scénario dégradé | scripts/simulate_drift.py | evidence/hamza/step9/concept_replay.txt |
+| Inversion effective des labels | Comparaison des exports | evidence/hamza/step9/scenario_comparison.txt |
+| Export du scénario dégradé | make export-feedback | evidence/hamza/step9/concept_export.txt |
+| Absence de régression | make test-api | evidence/hamza/step9/api_tests.txt |
+| Qualité du code | make lint | evidence/hamza/step9/lint.txt |

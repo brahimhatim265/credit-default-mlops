@@ -1,0 +1,11 @@
+Scénario : concept
+Seed : 42
+Fraction inversée : 0.4
+Labels inversés : 8/20
+Lot : feedback_monitor
+Version du modèle : 1
+Nombre de lignes : 20
+Journal : data/feedback/scenarios/concept/20261211T222221Z_08cf2ee1/replay_log_feedback_monitor.csv
+Progression : 20/20
+REPLAY: PASSED — 20 lignes
+SIMULATION: PASSED
