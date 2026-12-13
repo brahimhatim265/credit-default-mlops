@@ -293,3 +293,37 @@ Le concept drift est simulé par inversion reproductible
 d'une fraction configurable des labels du lot de monitoring.
 
 Les labels simulés ne sont pas utilisés pour le réentraînement.
+
+### Mise en œuvre du rollback — Hamza
+
+**Références :** décisions #20 et #40.
+
+Le rollback est implémenté dans scripts/rollback.py.
+
+La version cible est déterminée dynamiquement à partir
+du tag previous_production_version de la version en production.
+
+Le mécanisme vérifie la cohérence entre l'API et le registre
+avant de modifier l'alias production.
+
+Le rechargement du modèle est effectué via /admin/reload.
+
+En cas d'échec, une opération de compensation tente de
+rétablir la version initialement en service.
+
+Le paramètre expected-current permet de refuser les
+demandes de rollback concernant une version obsolète.
+
+Le mode dry-run permet de vérifier la version cible sans
+modifier le registre.
+
+Les opérations sont enregistrées dans reports/release_log.md.
+
+Le rollback ne modifie ni l'alias staging, ni les modèles
+enregistrés, ni l'historique des prédictions.
+
+Le déclenchement est manuel à ce stade. L'automatisation
+sera intégrée ultérieurement avec Alertmanager.
+
+La procédure d'exploitation est documentée dans
+docs/runbook.md.

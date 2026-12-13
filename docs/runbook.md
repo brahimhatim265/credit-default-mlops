@@ -1,0 +1,87 @@
+# Runbook d'exploitation — Credit Default MLOps
+
+## 1. Retour arrière du modèle
+
+### Objectif
+
+Restaurer la version précédente du modèle en cas de
+dégradation confirmée des performances ou d'incident
+lié à une nouvelle mise en production.
+
+### Conditions de déclenchement
+
+- Dégradation confirmée des performances du nouveau modèle.
+- Incident de prédiction attribuable à la version déployée.
+- Régression fonctionnelle après une mise en production.
+- Décision manuelle documentée de l'opérateur.
+
+Une dérive des données seule ne justifie pas automatiquement
+un rollback. Elle peut nécessiter une analyse ou un
+réentraînement du modèle.
+
+### Préconditions
+
+- Serveur MLflow disponible.
+- API de production accessible.
+- Alias production existant.
+- Tag previous_production_version renseigné.
+- Version précédente disponible dans le registre.
+- ADMIN_TOKEN configuré.
+- Aucun autre déploiement ni rejeu en cours.
+
+### Vérification préalable
+
+```bash
+python -m scripts.rollback \
+    --expected-current 4 \
+    --reason "Vérification préalable" \
+    --dry-run
+```
+
+La version 4 est un exemple et doit être remplacée par
+la version actuellement concernée par l'incident.
+
+### Exécution
+
+```bash
+python -m scripts.rollback \
+    --expected-current 4 \
+    --reason "Dégradation confirmée des performances"
+```
+
+### Vérifications après rollback
+
+- Endpoint /health disponible.
+- Version servie égale à la version restaurée.
+- Alias production cohérent avec le service.
+- Prédictions fonctionnelles.
+- Alias staging inchangé.
+- Historique SQLite conservé.
+- Opération enregistrée dans reports/release_log.md.
+
+### En cas d'échec
+
+Si le rechargement échoue, le script tente de rétablir
+la version initialement en production.
+
+Si cette récupération échoue également, l'opération
+est journalisée avec ROLLBACK_RECOVERY_FAILED.
+
+Une intervention manuelle est alors nécessaire :
+
+1. Suspendre les nouvelles opérations de déploiement.
+2. Vérifier les alias dans MLflow.
+3. Vérifier la version réellement chargée via /health.
+4. Examiner les logs du service.
+5. Rétablir une version validée et cohérente avec le registre.
+
+### Limites
+
+Le rollback est déclenché manuellement à ce stade.
+
+Les seuils de performance, le volume minimal de feedbacks
+et l'automatisation du déclenchement seront définis lors
+de l'intégration du monitoring et d'Alertmanager.
+
+La restauration du modèle factice est réservée à la
+démonstration académique de la réversibilité.
