@@ -209,3 +209,23 @@ Statut : intégration réalisée le 2026-12-09 (version 1 → version 4) ; sorti
 | Export du scénario dégradé | make export-feedback | evidence/hamza/step9/concept_export.txt |
 | Absence de régression | make test-api | evidence/hamza/step9/api_tests.txt |
 | Qualité du code | make lint | evidence/hamza/step9/lint.txt |
+
+### Étape 10 — Rollback manuel (Hamza)
+
+| Exigence | Implémentation | Preuve |
+|---|---|---|
+| Mécanisme de rollback | scripts/rollback.py | evidence/hamza/step10/rollback_tests.txt |
+| Refus sans version précédente | scripts/rollback.py | evidence/hamza/step10/rollback_refused.txt |
+| Refus sans impact sur la production | GET /health | evidence/hamza/step10/health_after_refusal.json |
+| Récupération après échec | tests/api/test_rollback.py | evidence/hamza/step10/rollback_tests.txt |
+| Protection contre les demandes obsolètes | expected-current | evidence/hamza/step10/rollback_tests.txt |
+| Simulation sans modification | dry-run | evidence/hamza/step10/rollback_tests.txt |
+| Traçabilité | reports/release_log.md | Journal des opérations |
+| Procédure d'exploitation | docs/runbook.md | Section Retour arrière |
+| Absence de régression | make test-api | evidence/hamza/step10/api_tests.txt |
+| Qualité du code | make lint | evidence/hamza/step10/lint.txt |
+| Rollback opérationnel | scripts/rollback.py | evidence/hamza/step10/rollback_success.txt |
+| Version restaurée | GET /health | evidence/hamza/step10/health_after_real_rollback.json |
+| Cohérence du registre | MLflow | evidence/hamza/step10/registry_after_rollback.txt |
+| Prédictions après rollback | scripts/smoke_test.py | evidence/hamza/step10/smoke_after_rollback.txt |
+| Redéploiement contrôlé | scripts/release.py | evidence/hamza/step10/redeployment.txt |

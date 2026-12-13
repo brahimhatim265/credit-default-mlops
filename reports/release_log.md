@@ -4,3 +4,4 @@
 |---|---|---|---|---|
 | 2026-12-08T02:01:26.890469+00:00 | REFUSED | - | - | INVALID_PARAMETER_VALUE: Registered model alias staging not found. |
 | 2026-12-09T00:25:56.021132+00:00 | SUCCESS | 1 | 4 | Quality gate et smoke test validés, API rechargée |
+| 2026-12-13T19:26:38.515786+00:00 | ROLLBACK_REFUSED | - | - | Test contrôlé : absence de version précédente : Aucune version précédente disponible (tag previous_production_version absent) |
