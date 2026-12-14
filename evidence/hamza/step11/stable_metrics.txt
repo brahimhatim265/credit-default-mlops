@@ -1,0 +1,110 @@
+# HELP api_requests_total Nombre de requêtes HTTP
+# TYPE api_requests_total counter
+api_requests_total{route="/health",status="200"} 28.0
+api_requests_total{route="/predict",status="200"} 20.0
+api_requests_total{route="/feedback",status="201"} 20.0
+# HELP api_requests_created Nombre de requêtes HTTP
+# TYPE api_requests_created gauge
+api_requests_created{route="/health",status="200"} 1.7972552891306314e+09
+api_requests_created{route="/predict",status="200"} 1.797255308348789e+09
+api_requests_created{route="/feedback",status="201"} 1.7972553083899057e+09
+# HELP api_request_latency_seconds Durée des requêtes HTTP en secondes
+# TYPE api_request_latency_seconds histogram
+api_request_latency_seconds_bucket{le="0.005",route="/health"} 26.0
+api_request_latency_seconds_bucket{le="0.01",route="/health"} 27.0
+api_request_latency_seconds_bucket{le="0.025",route="/health"} 28.0
+api_request_latency_seconds_bucket{le="0.05",route="/health"} 28.0
+api_request_latency_seconds_bucket{le="0.1",route="/health"} 28.0
+api_request_latency_seconds_bucket{le="0.2",route="/health"} 28.0
+api_request_latency_seconds_bucket{le="0.5",route="/health"} 28.0
+api_request_latency_seconds_bucket{le="1.0",route="/health"} 28.0
+api_request_latency_seconds_bucket{le="2.5",route="/health"} 28.0
+api_request_latency_seconds_bucket{le="5.0",route="/health"} 28.0
+api_request_latency_seconds_bucket{le="10.0",route="/health"} 28.0
+api_request_latency_seconds_bucket{le="+Inf",route="/health"} 28.0
+api_request_latency_seconds_count{route="/health"} 28.0
+api_request_latency_seconds_sum{route="/health"} 0.06763411799988717
+api_request_latency_seconds_bucket{le="0.005",route="/predict"} 0.0
+api_request_latency_seconds_bucket{le="0.01",route="/predict"} 0.0
+api_request_latency_seconds_bucket{le="0.025",route="/predict"} 0.0
+api_request_latency_seconds_bucket{le="0.05",route="/predict"} 14.0
+api_request_latency_seconds_bucket{le="0.1",route="/predict"} 20.0
+api_request_latency_seconds_bucket{le="0.2",route="/predict"} 20.0
+api_request_latency_seconds_bucket{le="0.5",route="/predict"} 20.0
+api_request_latency_seconds_bucket{le="1.0",route="/predict"} 20.0
+api_request_latency_seconds_bucket{le="2.5",route="/predict"} 20.0
+api_request_latency_seconds_bucket{le="5.0",route="/predict"} 20.0
+api_request_latency_seconds_bucket{le="10.0",route="/predict"} 20.0
+api_request_latency_seconds_bucket{le="+Inf",route="/predict"} 20.0
+api_request_latency_seconds_count{route="/predict"} 20.0
+api_request_latency_seconds_sum{route="/predict"} 0.9513038329999972
+api_request_latency_seconds_bucket{le="0.005",route="/feedback"} 0.0
+api_request_latency_seconds_bucket{le="0.01",route="/feedback"} 0.0
+api_request_latency_seconds_bucket{le="0.025",route="/feedback"} 0.0
+api_request_latency_seconds_bucket{le="0.05",route="/feedback"} 19.0
+api_request_latency_seconds_bucket{le="0.1",route="/feedback"} 20.0
+api_request_latency_seconds_bucket{le="0.2",route="/feedback"} 20.0
+api_request_latency_seconds_bucket{le="0.5",route="/feedback"} 20.0
+api_request_latency_seconds_bucket{le="1.0",route="/feedback"} 20.0
+api_request_latency_seconds_bucket{le="2.5",route="/feedback"} 20.0
+api_request_latency_seconds_bucket{le="5.0",route="/feedback"} 20.0
+api_request_latency_seconds_bucket{le="10.0",route="/feedback"} 20.0
+api_request_latency_seconds_bucket{le="+Inf",route="/feedback"} 20.0
+api_request_latency_seconds_count{route="/feedback"} 20.0
+api_request_latency_seconds_sum{route="/feedback"} 0.8319506400000023
+# HELP api_request_latency_seconds_created Durée des requêtes HTTP en secondes
+# TYPE api_request_latency_seconds_created gauge
+api_request_latency_seconds_created{route="/health"} 1.7972552891306655e+09
+api_request_latency_seconds_created{route="/predict"} 1.7972553083488054e+09
+api_request_latency_seconds_created{route="/feedback"} 1.7972553083899262e+09
+# HELP api_errors_total Nombre d'erreurs HTTP
+# TYPE api_errors_total counter
+# HELP model_score Distribution des probabilités de défaut
+# TYPE model_score histogram
+model_score_bucket{le="0.0",model_version="1"} 0.0
+model_score_bucket{le="0.1",model_version="1"} 0.0
+model_score_bucket{le="0.18",model_version="1"} 0.0
+model_score_bucket{le="0.2",model_version="1"} 0.0
+model_score_bucket{le="0.3",model_version="1"} 20.0
+model_score_bucket{le="0.4",model_version="1"} 20.0
+model_score_bucket{le="0.5",model_version="1"} 20.0
+model_score_bucket{le="0.6",model_version="1"} 20.0
+model_score_bucket{le="0.7",model_version="1"} 20.0
+model_score_bucket{le="0.8",model_version="1"} 20.0
+model_score_bucket{le="0.9",model_version="1"} 20.0
+model_score_bucket{le="1.0",model_version="1"} 20.0
+model_score_bucket{le="+Inf",model_version="1"} 20.0
+model_score_count{model_version="1"} 20.0
+model_score_sum{model_version="1"} 5.3941164321494215
+# HELP model_score_created Distribution des probabilités de défaut
+# TYPE model_score_created gauge
+model_score_created{model_version="1"} 1.7972553083481636e+09
+# HELP model_decisions_total Décisions du modèle
+# TYPE model_decisions_total counter
+model_decisions_total{decision="review",model_version="1"} 20.0
+# HELP model_decisions_created Décisions du modèle
+# TYPE model_decisions_created gauge
+model_decisions_created{decision="review",model_version="1"} 1.797255308348239e+09
+# HELP feedback_received_total Feedbacks enregistrés avec succès
+# TYPE feedback_received_total counter
+feedback_received_total{label="0"} 10.0
+feedback_received_total{label="1"} 10.0
+# HELP feedback_received_created Feedbacks enregistrés avec succès
+# TYPE feedback_received_created gauge
+feedback_received_created{label="0"} 1.7972552825834084e+09
+feedback_received_created{label="1"} 1.7972552825834203e+09
+# HELP model_info Version actuellement chargée
+# TYPE model_info gauge
+model_info{model_version="1"} 1.0
+# HELP model_feedback_count Nombre de feedbacks de monitoring par version
+# TYPE model_feedback_count gauge
+model_feedback_count{model_version="1"} 20.0
+# HELP model_recall_feedback Rappel calculé sur le feedback de monitoring
+# TYPE model_recall_feedback gauge
+model_recall_feedback{model_version="1"} 1.0
+# HELP model_brier_feedback Score de Brier sur le feedback de monitoring
+# TYPE model_brier_feedback gauge
+model_brier_feedback{model_version="1"} 0.3033751278808964
+# HELP model_feedback_metrics_available Disponibilité des métriques de feedback
+# TYPE model_feedback_metrics_available gauge
+model_feedback_metrics_available 1.0

@@ -2,13 +2,15 @@
 
 import hmac
 import logging
+import os
 from contextlib import asynccontextmanager
 from threading import Lock
 from uuid import uuid4
 
-from fastapi import FastAPI, Header, Request
+from fastapi import FastAPI, Header, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from serving.config import load_settings, load_thresholds
 from serving.database import (
@@ -19,10 +21,12 @@ from serving.database import (
     insert_prediction,
 )
 from serving.decision import make_decision
+from serving.metrics import ServiceMetrics, metrics_middleware
 from serving.model_loader import (
     load_registered_model,
     predict_probability,
 )
+from serving.model_metrics import refresh_feedback_metrics
 from serving.schemas import (
     ErrorResponse,
     FeedbackRequest,
@@ -39,15 +43,28 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Initialise la configuration, la base et le modèle ML."""
+    """Initialise la configuration, la base, le modèle et les métriques."""
 
     settings = load_settings()
 
     app.state.settings = settings
 
     app.state.reload_lock = Lock()
+    app.state.metrics_lock = Lock()
+
+    # Registre Prometheus propre à chaque instance de l'application.
+    app.state.metrics = ServiceMetrics()
 
     app.state.thresholds = load_thresholds(settings.thresholds_path)
+
+    # Le calcul des performances est réservé au monitoring isolé.
+    app.state.monitoring_feedback_enabled = (
+        os.getenv(
+            "MONITORING_FEEDBACK_ENABLED",
+            "false",
+        ).lower()
+        == "true"
+    ) and settings.log_predictions
 
     if settings.log_predictions:
         init_db(settings.database_path)
@@ -62,6 +79,9 @@ async def lifespan(app: FastAPI):
     try:
         app.state.loaded_model = load_registered_model(settings)
 
+        # Expose la version réellement chargée.
+        app.state.metrics.set_model_version(str(app.state.loaded_model.version))
+
         logger.info(
             "Modèle chargé : %s, version %s, alias %s",
             app.state.loaded_model.name,
@@ -70,6 +90,8 @@ async def lifespan(app: FastAPI):
         )
 
     except Exception:
+        app.state.metrics.set_model_version(None)
+
         logger.exception("Impossible de charger le modèle MLflow")
 
     yield
@@ -82,14 +104,22 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Instrumentation automatique des requêtes HTTP.
+app.middleware("http")(metrics_middleware)
+
 
 def error_response(
     status_code: int,
     code: str,
     message: str,
     details: list[dict] | None = None,
+    request: Request | None = None,
 ) -> JSONResponse:
     """Construit une réponse d'erreur conforme au contrat."""
+
+    # Transmet le type d'erreur au middleware Prometheus.
+    if request is not None:
+        request.state.error_type = code
 
     response = ErrorResponse(
         error={
@@ -128,6 +158,7 @@ async def validation_exception_handler(
         code="validation_error",
         message="Invalid input",
         details=details,
+        request=request,
     )
 
 
@@ -144,6 +175,8 @@ def health(request: Request):
     loaded_model = request.app.state.loaded_model
 
     if loaded_model is None:
+        request.state.error_type = "model_unavailable"
+
         response = UnavailableHealthResponse()
 
         return JSONResponse(
@@ -180,6 +213,7 @@ def predict(
             status_code=503,
             code="model_unavailable",
             message="No model loaded",
+            request=request,
         )
 
     settings = request.app.state.settings
@@ -213,6 +247,13 @@ def predict(
                 prediction,
             )
 
+        # Instrumentation après traitement réussi.
+        request.app.state.metrics.observe_prediction(
+            probability=prediction.default_probability,
+            decision=prediction.decision,
+            version=str(prediction.model_version),
+        )
+
         return prediction
 
     except Exception:
@@ -222,6 +263,7 @@ def predict(
             status_code=500,
             code="internal_error",
             message="Prediction failed",
+            request=request,
         )
 
 
@@ -251,12 +293,18 @@ def feedback(
             status_code=404,
             code="request_id_not_found",
             message="Prediction not found",
+            request=request,
         )
 
     try:
         insert_feedback(
             settings.database_path,
             payload,
+        )
+
+        # Comptabilise uniquement les feedbacks enregistrés.
+        request.app.state.metrics.observe_feedback(
+            label=payload.true_label,
         )
 
         return FeedbackResponse()
@@ -266,6 +314,7 @@ def feedback(
             status_code=404,
             code="request_id_not_found",
             message="Prediction not found",
+            request=request,
         )
 
     except DuplicateFeedbackError:
@@ -273,6 +322,7 @@ def feedback(
             status_code=409,
             code="feedback_already_received",
             message="Feedback already received",
+            request=request,
         )
 
     except Exception:
@@ -282,6 +332,7 @@ def feedback(
             status_code=500,
             code="internal_error",
             message="Feedback persistence failed",
+            request=request,
         )
 
 
@@ -315,6 +366,7 @@ def reload_model(
             status_code=401,
             code="unauthorized",
             message="Unauthorized",
+            request=request,
         )
 
     with request.app.state.reload_lock:
@@ -339,10 +391,16 @@ def reload_model(
                 status_code=500,
                 code="reload_failed",
                 message="Model reload failed",
+                request=request,
             )
 
         # Remplacement uniquement après validation complète.
-        request.app.state.loaded_model = candidate
+        # Le verrou de métriques empêche un scrape de lire
+        # la version pendant la mise à jour de model_info.
+        with request.app.state.metrics_lock:
+            request.app.state.loaded_model = candidate
+
+            request.app.state.metrics.set_model_version(str(candidate.version))
 
         logger.info(
             "Modèle rechargé : %s -> %s",
@@ -351,3 +409,26 @@ def reload_model(
         )
 
         return response
+
+
+@app.get("/metrics", include_in_schema=False)
+def prometheus_metrics(request: Request):
+    """Expose les métriques opérationnelles et métier."""
+
+    state = request.app.state
+
+    with state.metrics_lock:
+        refresh_feedback_metrics(
+            metrics=state.metrics,
+            database_path=state.settings.database_path,
+            enabled=state.monitoring_feedback_enabled,
+        )
+
+        content = generate_latest(state.metrics.registry)
+
+    return Response(
+        content=content,
+        headers={
+            "Content-Type": CONTENT_TYPE_LATEST,
+        },
+    )

@@ -1,0 +1,58 @@
+{
+    "status": "success",
+    "data": {
+        "activeTargets": [
+            {
+                "discoveredLabels": {
+                    "__address__": "api:8000",
+                    "__metrics_path__": "/metrics",
+                    "__scheme__": "http",
+                    "__scrape_interval__": "15s",
+                    "__scrape_timeout__": "10s",
+                    "job": "credit-default-api"
+                },
+                "labels": {
+                    "instance": "api:8000",
+                    "job": "credit-default-api"
+                },
+                "scrapePool": "credit-default-api",
+                "scrapeUrl": "http://api:8000/metrics",
+                "globalUrl": "http://api:8000/metrics",
+                "lastError": "",
+                "lastScrape": "2026-12-14T20:32:45.141616331Z",
+                "lastScrapeDuration": 0.005708088,
+                "health": "up",
+                "scrapeInterval": "15s",
+                "scrapeTimeout": "10s"
+            },
+            {
+                "discoveredLabels": {
+                    "__address__": "api-feedback-simulation:8000",
+                    "__metrics_path__": "/metrics",
+                    "__scheme__": "http",
+                    "__scrape_interval__": "15s",
+                    "__scrape_timeout__": "10s",
+                    "job": "credit-default-simulation"
+                },
+                "labels": {
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "scrapePool": "credit-default-simulation",
+                "scrapeUrl": "http://api-feedback-simulation:8000/metrics",
+                "globalUrl": "http://api-feedback-simulation:8000/metrics",
+                "lastError": "",
+                "lastScrape": "2026-12-14T20:32:43.346093488Z",
+                "lastScrapeDuration": 0.080210105,
+                "health": "up",
+                "scrapeInterval": "15s",
+                "scrapeTimeout": "10s"
+            }
+        ],
+        "droppedTargets": [],
+        "droppedTargetCounts": {
+            "credit-default-api": 0,
+            "credit-default-simulation": 0
+        }
+    }
+}

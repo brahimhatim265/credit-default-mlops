@@ -85,3 +85,27 @@ de l'intégration du monitoring et d'Alertmanager.
 
 La restauration du modèle factice est réservée à la
 démonstration académique de la réversibilité.
+
+## 2. Surveillance du service
+
+### Indicateurs
+
+| Indicateur | Seuil proposé | Décision |
+|---|---|---|
+| Disponibilité | up = 0 | Vérifier les conteneurs et les logs |
+| Latence p95 | Supérieure à 200 ms | Examiner les performances |
+| Erreurs serveur | Taux supérieur à 5 % | Diagnostiquer les erreurs |
+| Recall sur feedback | À calibrer | Examiner une baisse de performance |
+| Brier sur feedback | À calibrer | Examiner la qualité des probabilités |
+| Nombre de feedbacks | Minimum à fixer | Attendre un volume suffisant |
+| Métriques indisponibles | availability = 0 | Vérifier la disponibilité et la provenance des labels |
+
+Les seuils de latence et d'erreurs sont des propositions
+initiales à confirmer lors des scénarios de charge.
+
+Une dégradation des performances ne déclenche pas encore
+de rollback automatique.
+
+Le diagnostic doit être effectué sur la version concernée
+et sur des données de monitoring distinctes des données
+ayant servi au réentraînement.
