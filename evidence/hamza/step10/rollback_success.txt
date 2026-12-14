@@ -1,0 +1,4 @@
+Production actuelle : v4
+Version à restaurer : v1
+Motif : Dégradation simulée des performances du modèle
+ROLLBACK: SUCCESS — v4 -> v1
