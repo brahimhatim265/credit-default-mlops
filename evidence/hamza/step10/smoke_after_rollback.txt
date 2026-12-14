@@ -1,0 +1,6 @@
+[OK] /health : production, version 1
+[OK] Prédiction 1 : score=0.279073, decision=review
+[OK] Prédiction 2 : score=0.252670, decision=review
+[OK] Prédiction 3 : score=0.592549, decision=reject
+[OK] Entrée invalide rejetée : HTTP 422
+SMOKE TEST: PASSED (version 1)
