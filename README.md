@@ -479,3 +479,68 @@ de l'intégration du monitoring et d'Alertmanager.
 
 La restauration du modèle factice est réservée à la
 démonstration académique de la réversibilité.
+
+## Observabilité — Prometheus
+
+Le service FastAPI expose des métriques opérationnelles
+et métier via la route `/metrics`.
+
+### Démarrage
+
+```bash
+docker compose -f docker/docker-compose.yml up -d \
+    mlflow api prometheus
+```
+
+Interfaces disponibles :
+
+- API : http://localhost:8000
+- Métriques : http://localhost:8000/metrics
+- Prometheus : http://localhost:9090
+- MLflow : http://localhost:5000
+
+### Métriques opérationnelles
+
+- api_requests_total : volume des requêtes.
+- api_request_latency_seconds : latence des requêtes.
+- api_errors_total : nombre d'erreurs par type.
+
+### Métriques du modèle
+
+- model_score : distribution des probabilités de défaut.
+- model_decisions_total : décisions par version.
+- model_info : version actuellement chargée.
+- feedback_received_total : feedbacks enregistrés.
+- model_feedback_count : observations labellisées.
+- model_recall_feedback : rappel sur le lot de monitoring.
+- model_brier_feedback : score de Brier.
+- model_feedback_metrics_available : disponibilité des
+  métriques de performance.
+
+Les performances sont calculées par version du modèle
+à partir de la jointure SQLite entre predictions et feedback.
+
+La lecture est effectuée dans le conteneur en lecture seule.
+
+### Isolation du monitoring
+
+La variable MONITORING_FEEDBACK_ENABLED permet d'activer
+le calcul des performances sur une instance dédiée au
+lot feedback_monitor.
+
+Elle est désactivée par défaut pour éviter de mélanger
+les observations de réentraînement et de monitoring.
+
+### Limites
+
+Les compteurs HTTP sont conservés en mémoire et sont
+réinitialisés lors du redémarrage de l'API.
+
+Les métriques de performance sont recalculées depuis SQLite.
+
+Le service utilise un seul worker Uvicorn.
+
+Le calcul du PSI, les tableaux de bord Grafana et les
+alertes automatiques seront ajoutés ultérieurement.
+
+Les preuves sont disponibles dans evidence/hamza/step11/.

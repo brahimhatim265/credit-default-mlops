@@ -327,3 +327,32 @@ sera intégrée ultérieurement avec Alertmanager.
 
 La procédure d'exploitation est documentée dans
 docs/runbook.md.
+
+### Mise en œuvre de la décision #27 — Hamza
+
+
+L'instrumentation du service repose sur prometheus-client.
+
+Les requêtes HTTP, les latences et les erreurs sont
+mesurées par un middleware FastAPI.
+
+Les prédictions et les feedbacks sont comptabilisés
+après leur traitement réussi.
+
+La version actuellement chargée est exposée par model_info.
+
+Le rappel et le score de Brier sont calculés à partir
+des prédictions jointes à leurs labels réels dans SQLite.
+
+Les performances sont regroupées par version du modèle.
+
+Le calcul est activé uniquement sur une instance contenant
+un lot de monitoring isolé, conformément à la décision #43.
+
+Prometheus collecte les métriques toutes les 15 secondes.
+
+Les données internes de prédiction ne sont pas exposées
+individuellement dans les labels Prometheus.
+
+Le calcul PSI et les alertes seront intégrés dans
+les étapes suivantes.

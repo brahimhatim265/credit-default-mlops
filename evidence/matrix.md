@@ -229,3 +229,19 @@ Statut : intégration réalisée le 2026-12-09 (version 1 → version 4) ; sorti
 | Cohérence du registre | MLflow | evidence/hamza/step10/registry_after_rollback.txt |
 | Prédictions après rollback | scripts/smoke_test.py | evidence/hamza/step10/smoke_after_rollback.txt |
 | Redéploiement contrôlé | scripts/release.py | evidence/hamza/step10/redeployment.txt |
+
+### Étape 11 — Instrumentation Prometheus (Hamza)
+
+| Exigence | Implémentation | Preuve |
+|---|---|---|
+| Instrumentation HTTP | serving/metrics.py | evidence/hamza/step11/api_metrics.txt |
+| Exposition des métriques | GET /metrics | evidence/hamza/step11/api_metrics.txt |
+| Collecte Prometheus | monitoring/prometheus/prometheus.yml | evidence/hamza/step11/prometheus_targets.json |
+| Disponibilité du service | PromQL up | evidence/hamza/step11/prometheus_up.json |
+| Version du modèle | model_info | evidence/hamza/step11/model_version.png |
+| Métriques de performance | serving/model_metrics.py | evidence/hamza/step11/metrics_tests.txt |
+| Scénario stable | simulate_drift.py | evidence/hamza/step11/stable_metrics.txt |
+| Scénario concept drift | simulate_drift.py | evidence/hamza/step11/concept_metrics.txt |
+| Tests automatisés | tests/api/test_metrics.py | evidence/hamza/step11/metrics_tests.txt |
+| Absence de régression | make test-api | evidence/hamza/step11/api_tests.txt |
+| Qualité du code | make lint | evidence/hamza/step11/lint.txt |
