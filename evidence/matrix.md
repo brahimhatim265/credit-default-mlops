@@ -251,3 +251,21 @@ a été réalisée par Brahim sur son environnement local.
 | Tests automatisés | tests/api/test_metrics.py | evidence/hamza/step11/metrics_tests.txt |
 | Absence de régression | make test-api | evidence/hamza/step11/api_tests.txt |
 | Qualité du code | make lint | evidence/hamza/step11/lint.txt |
+
+### Étape 12 — Détection de dérive avec PSI (Hamza)
+
+| Exigence | Implémentation | Preuve |
+|---|---|---|
+| Calcul du PSI | serving/drift.py | evidence/hamza/step12/drift_tests.txt |
+| Gestion des proportions nulles | Epsilon et renormalisation | evidence/hamza/step12/drift_tests.txt |
+| Respect des bornes de référence | np.searchsorted, side=left | evidence/hamza/step12/drift_tests.txt |
+| Compatibilité référence | reference_distribution_sample.json | evidence/hamza/step12/drift_tests.txt |
+| Fenêtre glissante par version | read_recent_predictions | evidence/hamza/step12/drift_tests.txt |
+| Gestion des données insuffisantes | refresh_drift_metrics | evidence/hamza/step12/drift_tests.txt |
+| Scénario nominal | simulate_drift.py | evidence/hamza/step12/stable_metrics.txt |
+| Scénario dégradé | simulate_drift.py | evidence/hamza/step12/data_drift_metrics.txt |
+| Comparaison des distributions | PSI par feature | evidence/hamza/step12/psi_comparison.txt |
+| Collecte Prometheus | model_feature_drift | evidence/hamza/step12/prometheus_psi.json |
+| Décisions opérationnelles | docs/runbook.md | Section Détection de dérive |
+| Absence de régression | make test-api | evidence/hamza/step12/api_tests.txt |
+| Qualité du code | make lint | evidence/hamza/step12/lint.txt |

@@ -9,6 +9,7 @@ from pathlib import Path
 import requests
 
 from scripts.replay_feedback import load_batch, replay
+from serving.schemas import PredictionRequest
 
 
 def invert_labels(
@@ -43,6 +44,79 @@ def invert_labels(
     return modified, count
 
 
+def apply_data_drift(
+    records: list[tuple[int, dict, int]],
+) -> list[tuple[int, dict, int]]:
+    """Simule un changement de distribution des features."""
+    modified = []
+
+    for source_id, original_payload, label in records:
+        payload = original_payload.copy()
+
+        payload["LIMIT_BAL"] = float(payload["LIMIT_BAL"]) * 10
+
+        payload["AGE"] = 70
+        payload["PAY_1"] = 8
+
+        validated = PredictionRequest.model_validate(payload)
+
+        modified.append(
+            (
+                source_id,
+                validated.model_dump(mode="json"),
+                label,
+            )
+        )
+
+    return modified
+
+
+def replay_predictions(
+    records: list[tuple[int, dict, int]],
+    base_url: str,
+) -> int:
+    """Rejoue les features sans soumettre de faux feedback."""
+    base_url = base_url.rstrip("/")
+
+    with requests.Session() as session:
+        health = session.get(
+            f"{base_url}/health",
+            timeout=30,
+        )
+
+        health.raise_for_status()
+
+        model_version = health.json()["model_version"]
+
+        print(f"Version du modèle : {model_version}")
+        print(f"Nombre de prédictions : {len(records)}")
+
+        for index, (_, payload, _) in enumerate(
+            records,
+            start=1,
+        ):
+            response = session.post(
+                f"{base_url}/predict",
+                json=payload,
+                timeout=30,
+            )
+
+            response.raise_for_status()
+
+            if response.status_code != 200:
+                raise RuntimeError("Statut de prédiction inattendu")
+
+            if response.json()["model_version"] != model_version:
+                raise RuntimeError("Version modifiée pendant la simulation")
+
+            if index % 50 == 0 or index == len(records):
+                print(f"Progression : {index}/{len(records)}")
+
+    print(f"PREDICTION REPLAY: PASSED — {len(records)} lignes")
+
+    return len(records)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Simulation stable ou concept drift",
@@ -50,7 +124,12 @@ def main() -> int:
 
     parser.add_argument(
         "--scenario",
-        choices=["stable", "concept"],
+        choices=[
+            "stable",
+            "concept",
+            "data-stable",
+            "data",
+        ],
         required=True,
     )
     parser.add_argument(
@@ -99,6 +178,21 @@ def main() -> int:
                 raise ValueError("La limite doit être positive")
 
             records = records[: args.limit]
+
+        if args.scenario in ("data-stable", "data"):
+            print(f"Scénario : {args.scenario}")
+
+            if args.scenario == "data":
+                records = apply_data_drift(records)
+
+            replay_predictions(
+                records,
+                args.url,
+            )
+
+            print("SIMULATION: PASSED")
+
+            return 0
 
         fraction = args.fraction if args.scenario == "concept" else 0.0
 

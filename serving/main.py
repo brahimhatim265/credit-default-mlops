@@ -4,6 +4,7 @@ import hmac
 import logging
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 from threading import Lock
 from uuid import uuid4
 
@@ -21,6 +22,10 @@ from serving.database import (
     insert_prediction,
 )
 from serving.decision import make_decision
+from serving.drift import (
+    load_model_reference,
+    refresh_drift_metrics,
+)
 from serving.metrics import ServiceMetrics, metrics_middleware
 from serving.model_loader import (
     load_registered_model,
@@ -66,6 +71,16 @@ async def lifespan(app: FastAPI):
         == "true"
     ) and settings.log_predictions
 
+    fixture_path = os.getenv("DRIFT_REFERENCE_PATH")
+
+    app.state.drift_fixture_path = (
+        Path(fixture_path) if fixture_path and app.state.monitoring_feedback_enabled else None
+    )
+
+    app.state.drift_reference = None
+
+    app.state.metrics.drift_reference_fixture.set(int(app.state.drift_fixture_path is not None))
+
     if settings.log_predictions:
         init_db(settings.database_path)
 
@@ -81,6 +96,13 @@ async def lifespan(app: FastAPI):
 
         # Expose la version réellement chargée.
         app.state.metrics.set_model_version(str(app.state.loaded_model.version))
+
+        if settings.log_predictions:
+            app.state.drift_reference = load_model_reference(
+                model_name=app.state.loaded_model.name,
+                version=str(app.state.loaded_model.version),
+                fixture_path=app.state.drift_fixture_path,
+            )
 
         logger.info(
             "Modèle chargé : %s, version %s, alias %s",
@@ -394,13 +416,25 @@ def reload_model(
                 request=request,
             )
 
-        # Remplacement uniquement après validation complète.
-        # Le verrou de métriques empêche un scrape de lire
-        # la version pendant la mise à jour de model_info.
+        candidate_reference = None
+
+        if settings.log_predictions:
+            candidate_reference = load_model_reference(
+                model_name=candidate.name,
+                version=str(candidate.version),
+                fixture_path=request.app.state.drift_fixture_path,
+            )
+
         with request.app.state.metrics_lock:
             request.app.state.loaded_model = candidate
 
+            request.app.state.drift_reference = candidate_reference
+
             request.app.state.metrics.set_model_version(str(candidate.version))
+
+            request.app.state.metrics.feature_drift.clear()
+
+            request.app.state.metrics.drift_metrics_available.set(0)
 
         logger.info(
             "Modèle rechargé : %s -> %s",
@@ -422,6 +456,16 @@ def prometheus_metrics(request: Request):
             metrics=state.metrics,
             database_path=state.settings.database_path,
             enabled=state.monitoring_feedback_enabled,
+        )
+
+        model_version = str(state.loaded_model.version) if state.loaded_model is not None else None
+
+        refresh_drift_metrics(
+            metrics=state.metrics,
+            database_path=state.settings.database_path,
+            model_version=model_version,
+            reference=state.drift_reference,
+            enabled=state.settings.log_predictions,
         )
 
         content = generate_latest(state.metrics.registry)
