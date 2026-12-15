@@ -228,9 +228,7 @@ evidence/hamza/step8/.
 
 ### Mise en œuvre de la décision #40 — Hamza
 
-**Date :** 2026-12-08
-
-**Statut :** Implémenté — validation d'intégration nominale en attente.
+**Statut :** Implémenté et validé en intégration.
 
 L'implémentation de la mise en production contrôlée repose sur :
 
@@ -254,17 +252,20 @@ alias production et vérifie la version effectivement servie.
 - Tests automatisés des scénarios de mise en production,
   de refus et de récupération.
 
-**Validation restante :**
+**Validation opérationnelle :**
 
-- Test de fumée avec le modèle réel.
-- Mise en production du candidat validé.
-- Vérification du tag previous_production_version.
-- Vérification de la version réellement servie après déploiement.
+L'intégration du modèle réel a été réalisée par Brahim
+sur son environnement local.
 
-Cette validation sera effectuée lors de l'intégration avec Brahim.
+- Smoke test staging : PASSED (version 4).
+- Release : SUCCESS (version 1 vers version 4).
+- Alias production et staging : version 4.
+- Tag previous_production_version : version 1.
+- Cohérence entre le registre et le service de prédiction.
+- Vérification des probabilités sur 28 observations.
 
-Les opérations de promotion et de mise en production sont
-exécutées séquentiellement.
+Les preuves d'intégration sont conservées dans
+evidence/step8/.
 
 ### Rejeu du feedback et isolation des simulations — Hamza
 
@@ -327,6 +328,30 @@ sera intégrée ultérieurement avec Alertmanager.
 
 La procédure d'exploitation est documentée dans
 docs/runbook.md.
+
+**Statut :** Implémenté et validé en intégration.
+
+**Résultats opérationnels :**
+
+La validation réelle du mécanisme de rollback a été
+effectuée par Brahim.
+
+- Dry-run : version 4 vers version 1.
+- Rollback : SUCCESS.
+- Version servie après rollback : version 1.
+- Alias staging conservé sur la version 4.
+- Smoke test après rollback : PASSED.
+- Redéploiement : SUCCESS, version 1 vers version 4.
+- Version finale en production : version 4.
+
+Le scénario démontre la réversibilité du service et
+la cohérence entre les alias MLflow et le modèle
+effectivement chargé.
+
+Le rollback a été déclenché manuellement.
+Son automatisation reste prévue avec Alertmanager.
+
+Preuves : evidence/hamza/step10/.
 
 ### Mise en œuvre de la décision #27 — Hamza
 
