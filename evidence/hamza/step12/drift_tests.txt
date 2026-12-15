@@ -1,0 +1,38 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /mnt/c/Users/Electro_Laaroussi/Desktop/Projet/credit-default-mlops/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /mnt/c/Users/Electro_Laaroussi/Desktop/Projet/credit-default-mlops
+configfile: pytest.ini
+plugins: anyio-4.16.0, hydra-core-1.3.8, platformdirs-4.14.9, typeguard-4.6.1
+collecting ... collected 22 items
+
+tests/api/test_drift.py::test_identical_distributions PASSED             [  4%]
+tests/api/test_drift.py::test_moderate_change PASSED                     [  9%]
+tests/api/test_drift.py::test_significant_drift PASSED                   [ 13%]
+tests/api/test_drift.py::test_zero_proportions PASSED                    [ 18%]
+tests/api/test_drift.py::test_reference_not_modified PASSED              [ 22%]
+tests/api/test_drift.py::test_invalid_distributions PASSED               [ 27%]
+tests/api/test_drift.py::test_invalid_proportions PASSED                 [ 31%]
+tests/api/test_drift.py::test_binning_boundaries PASSED                  [ 36%]
+tests/api/test_drift.py::test_binning_outside_reference_range PASSED     [ 40%]
+tests/api/test_drift.py::test_duplicate_edges_rejected PASSED            [ 45%]
+tests/api/test_drift.py::test_categorical_empty_classes PASSED           [ 50%]
+tests/api/test_drift.py::test_unknown_category PASSED                    [ 54%]
+tests/api/test_drift.py::test_reference_fixture PASSED                   [ 59%]
+tests/api/test_drift.py::test_invalid_reference PASSED                   [ 63%]
+tests/api/test_drift.py::test_all_features_psi PASSED                    [ 68%]
+tests/api/test_drift.py::test_data_drift_transformation PASSED           [ 72%]
+tests/api/test_drift.py::test_window_size PASSED                         [ 77%]
+tests/api/test_drift.py::test_version_isolation PASSED                   [ 81%]
+tests/api/test_drift.py::test_insufficient_samples PASSED                [ 86%]
+tests/api/test_drift.py::test_missing_reference PASSED                   [ 90%]
+tests/api/test_drift.py::test_publish_psi PASSED                         [ 95%]
+tests/api/test_drift.py::test_clear_stale_drift_metrics PASSED           [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.11/site-packages/fastapi/testclient.py:1
+  /mnt/c/Users/Electro_Laaroussi/Desktop/Projet/credit-default-mlops/.venv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 22 passed, 1 warning in 1.34s =========================

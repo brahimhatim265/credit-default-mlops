@@ -1,0 +1,260 @@
+{
+    "status": "success",
+    "data": {
+        "resultType": "vector",
+        "result": [
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "LIMIT_BAL",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "8.907204953767287"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "AGE",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "12.89370448286411"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "EDUCATION",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "0"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "PAY_1",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "18.645258405912223"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "PAY_2",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "0"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "PAY_3",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "0"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "PAY_4",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "0"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "PAY_5",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "0"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "PAY_6",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "0"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "BILL_AMT1",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "0"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "BILL_AMT2",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "0"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "BILL_AMT3",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "0"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "BILL_AMT4",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "0"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "BILL_AMT5",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "0"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "BILL_AMT6",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "0"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "PAY_AMT1",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "0"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "PAY_AMT2",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "0"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "PAY_AMT3",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "0"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "PAY_AMT4",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "0"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "PAY_AMT5",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "0"
+                ]
+            },
+            {
+                "metric": {
+                    "__name__": "model_feature_drift",
+                    "feature": "PAY_AMT6",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation"
+                },
+                "value": [
+                    1797349009.254,
+                    "0"
+                ]
+            }
+        ]
+    }
+}

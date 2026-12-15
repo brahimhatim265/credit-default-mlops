@@ -109,3 +109,71 @@ de rollback automatique.
 Le diagnostic doit être effectué sur la version concernée
 et sur des données de monitoring distinctes des données
 ayant servi au réentraînement.
+
+## 3. Détection de dérive des données par PSI
+
+### Objectif
+
+Détecter les changements de distribution des features
+reçues par l'API par rapport aux données de référence.
+
+### Configuration
+
+- Fenêtre glissante : 500 dernières prédictions.
+- Nombre minimal d'observations : 100.
+- Epsilon : 1e-6.
+- Fréquence de collecte : 15 secondes.
+- Calcul séparé pour la version actuellement servie.
+
+La distribution de référence est associée à une version
+précise du modèle dans MLflow.
+
+Les proportions brutes ne sont jamais modifiées.
+
+### Seuils de surveillance
+
+| PSI | Niveau | Action |
+|---|---|---|
+| < 0,10 | Stable | Poursuivre la surveillance |
+| 0,10 à < 0,25 | Modéré | Analyser la feature concernée |
+| >= 0,25 | Significatif | Examiner la dérive et envisager un réentraînement |
+
+Ces seuils constituent des heuristiques de surveillance
+à confirmer selon le contexte métier et le volume de données.
+
+### Conduite à tenir
+
+En cas de dérive significative :
+
+1. Identifier les features concernées.
+2. Vérifier le nombre d'observations disponibles.
+3. Vérifier la disponibilité de la référence.
+4. Vérifier que les données concernent le modèle actif.
+5. Examiner les changements de distribution.
+6. Contrôler la qualité des données entrantes.
+7. Examiner les performances sur les feedbacks disponibles.
+8. Documenter la décision de suivi ou de réentraînement.
+
+Une dérive des données seule ne déclenche pas de rollback
+automatique.
+
+### Données insuffisantes
+
+Si la fenêtre contient moins de 100 prédictions, le PSI
+n'est pas publié.
+
+Si la référence est indisponible, aucune valeur de PSI
+artificielle n'est produite.
+
+Les métriques de disponibilité permettent de distinguer
+ces situations d'une absence réelle de dérive.
+
+### Simulations
+
+Les scénarios data-stable et data comparent des données
+d'entrée originales et volontairement modifiées.
+
+Aucun faux feedback n'est injecté pendant ces scénarios.
+
+Les références de test sont identifiées par la métrique
+model_drift_reference_fixture.

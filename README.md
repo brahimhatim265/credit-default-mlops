@@ -571,3 +571,63 @@ Le calcul du PSI, les tableaux de bord Grafana et les
 alertes automatiques seront ajoutés ultérieurement.
 
 Les preuves sont disponibles dans evidence/hamza/step11/.
+
+## Détection de dérive des données (PSI)
+
+Le service calcule le Population Stability Index pour
+chacune des 21 features du modèle.
+
+La référence est chargée depuis l'artefact
+reference_distribution.json de la version active dans MLflow.
+
+### Métriques exposées
+
+- model_feature_drift : PSI par feature.
+- model_drift_sample_count : taille de la fenêtre.
+- model_drift_reference_available : disponibilité de la référence.
+- model_drift_metrics_available : disponibilité du calcul.
+- model_drift_reference_fixture : utilisation d'une référence de test.
+
+Le calcul utilise les 500 dernières prédictions avec
+un minimum de 100 observations.
+
+### Scénario nominal
+
+```bash
+python -m scripts.simulate_drift \
+    --scenario data-stable \
+    --input tests/fixtures/sample_credit.csv \
+    --url http://localhost:8002
+```
+
+### Scénario de dérive des données
+
+```bash
+python -m scripts.simulate_drift \
+    --scenario data \
+    --input tests/fixtures/sample_credit.csv \
+    --url http://localhost:8002
+```
+
+Les scénarios sont exécutés sur des bases SQLite isolées.
+
+La simulation modifie volontairement LIMIT_BAL, AGE et PAY_1.
+
+Le PSI est ensuite mesuré via Prometheus.
+
+Le scénario data-stable ne modifie aucune feature.
+
+Les labels historiques ne sont pas renvoyés à l'API dans
+ces deux scénarios.
+
+### Limites
+
+Les valeurs de PSI obtenues avec la fixture constituent
+une validation technique et non une mesure réelle de
+dérive d'une population bancaire.
+
+La référence de test est réservée à l'instance de simulation.
+
+Une dérive des données seule ne déclenche pas de rollback.
+
+Les preuves sont conservées dans evidence/hamza/step12/.

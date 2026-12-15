@@ -381,3 +381,42 @@ individuellement dans les labels Prometheus.
 
 Le calcul PSI et les alertes seront intégrés dans
 les étapes suivantes.
+
+### Mise en œuvre du monitoring de dérive — Hamza
+
+**Références :** décisions #26 et #27, contrat du modèle
+et format de reference_distribution.json.
+
+Le PSI est calculé par feature à partir des valeurs
+brutes journalisées dans SQLite.
+
+La fenêtre glissante contient au maximum les 500 dernières
+prédictions de la version surveillée.
+
+Un minimum de 100 observations est nécessaire.
+
+Les variables numériques utilisent les bornes de référence
+avec np.searchsorted et side="left".
+
+Les variables catégorielles utilisent les catégories
+légales du contrat API.
+
+Un epsilon de 1e-6 est appliqué au moment du calcul,
+avec renormalisation des distributions.
+
+Le service charge la référence associée à la version
+effective du modèle, y compris après un rechargement
+ou un rollback.
+
+Les références absentes sont signalées sans arrêter
+le service de prédiction.
+
+Les seuils 0,10 et 0,25 sont retenus comme heuristiques
+initiales de surveillance.
+
+Une dérive significative déclenche une investigation
+et éventuellement une décision de réentraînement,
+mais pas un rollback automatique.
+
+La validation technique utilise des scénarios isolés
+et reproductibles.

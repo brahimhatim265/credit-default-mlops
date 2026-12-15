@@ -132,6 +132,37 @@ class ServiceMetrics:
         self.feedback.labels(label="0")
         self.feedback.labels(label="1")
 
+        self.feature_drift = Gauge(
+            "model_feature_drift",
+            "Population Stability Index par feature",
+            ["feature"],
+            registry=self.registry,
+        )
+
+        self.drift_sample_count = Gauge(
+            "model_drift_sample_count",
+            "Nombre de prédictions dans la fenêtre PSI",
+            registry=self.registry,
+        )
+
+        self.drift_reference_available = Gauge(
+            "model_drift_reference_available",
+            "Disponibilité de la référence PSI",
+            registry=self.registry,
+        )
+
+        self.drift_metrics_available = Gauge(
+            "model_drift_metrics_available",
+            "Disponibilité des valeurs PSI",
+            registry=self.registry,
+        )
+
+        self.drift_reference_fixture = Gauge(
+            "model_drift_reference_fixture",
+            "Utilisation d'une référence de test",
+            registry=self.registry,
+        )
+
     def observe_prediction(
         self,
         probability: float,
