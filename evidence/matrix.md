@@ -134,7 +134,7 @@
 
 | Exigence | Implémentation | Preuve |
 |---|---|---|
-| Tests de fumée | scripts/smoke_test.py | Validation réelle en attente d'intégration |
+| Smoke test réel du candidat | scripts/smoke_test.py | evidence/step8/ |
 | Mise en production contrôlée | scripts/release.py | evidence/hamza/step7/release_tests.txt |
 | Refus d'un candidat non validé | tests/api/test_release.py | evidence/hamza/step7/release_tests.txt |
 | Refus en l'absence d'un candidat staging | scripts/release.py | evidence/hamza/step7/release_missing_staging.txt |
@@ -144,15 +144,11 @@
 | Traçabilité des opérations | reports/release_log.md | Journal des mises en production |
 | Absence de régression API | tests/api/ | evidence/hamza/step7/api_tests.txt |
 | Qualité du code | Ruff | evidence/hamza/step7/lint.txt |
-
-**Limite actuelle :**
-
-Le registre MLflow local contient uniquement le modèle factice
-en production. Le scénario nominal avec le modèle réel sera
-validé lors de l'intégration avec Brahim.
-
-Les tests automatisés utilisent un registre simulé et des
-appels HTTP simulés.
+| Mise en production du modèle réel (v1 vers v4) | scripts/release.py | evidence/step8/ |
+| Vérification du modèle avant et après release | GET /health | evidence/step8/ |
+| Traçabilité de la version précédente | Registre MLflow | evidence/step8/ |
+| Cohérence des probabilités sur 28 observations | API et modèle local | evidence/step8/ |
+| Confirmation indépendante de la mise en production | scripts/release.py | evidence/hamza/step10/redeployment.txt |
 
 ### Étape 8 — Intégration continue (Hamza)
 
@@ -224,11 +220,21 @@ Statut : intégration réalisée le 2026-12-09 (version 1 → version 4) ; sorti
 | Procédure d'exploitation | docs/runbook.md | Section Retour arrière |
 | Absence de régression | make test-api | evidence/hamza/step10/api_tests.txt |
 | Qualité du code | make lint | evidence/hamza/step10/lint.txt |
-| Rollback opérationnel | scripts/rollback.py | evidence/hamza/step10/rollback_success.txt |
-| Version restaurée | GET /health | evidence/hamza/step10/health_after_real_rollback.json |
-| Cohérence du registre | MLflow | evidence/hamza/step10/registry_after_rollback.txt |
-| Prédictions après rollback | scripts/smoke_test.py | evidence/hamza/step10/smoke_after_rollback.txt |
-| Redéploiement contrôlé | scripts/release.py | evidence/hamza/step10/redeployment.txt |
+| État initial de la production | GET /health | evidence/hamza/step10/health_before_real_rollback.json |
+| Rollback opérationnel (v4 vers v1) | scripts/rollback.py | evidence/hamza/step10/rollback_success.txt |
+| Vérification de la version restaurée | GET /health | evidence/hamza/step10/health_after_real_rollback.json |
+| Cohérence du registre après rollback | MLflow | evidence/hamza/step10/registry_after_rollback.txt |
+| Conservation de l'alias staging | MLflow | evidence/hamza/step10/registry_after_rollback.txt |
+| Fonctionnement des prédictions après rollback | scripts/smoke_test.py | evidence/hamza/step10/smoke_after_rollback.txt |
+| Redéploiement contrôlé (v1 vers v4) | scripts/release.py | evidence/hamza/step10/redeployment.txt |
+
+**Statut :** Étape validée.
+
+Les tests automatisés et le scénario de refus ont été
+réalisés par Hamza.
+
+La validation opérationnelle du rollback et du redéploiement
+a été réalisée par Brahim sur son environnement local.
 
 ### Étape 11 — Instrumentation Prometheus (Hamza)
 

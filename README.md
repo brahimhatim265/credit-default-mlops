@@ -190,26 +190,28 @@ pytest tests/api/test_release.py -v
 
 ### État de validation
 
-L'implémentation de la mise en production contrôlée est terminée.
+L'implémentation et la validation opérationnelle de la mise
+en production contrôlée sont terminées.
 
-Les scénarios nominaux et dégradés sont couverts par des tests
-automatisés avec simulation du registre MLflow et des appels HTTP.
+L'intégration du modèle réel a été réalisée sur
+l'environnement local de Brahim.
 
-Le refus de mise en production en l'absence d'un alias staging
-a été testé sur l'infrastructure locale. La version de production
-est restée inchangée.
+Les résultats obtenus sont les suivants :
 
-La validation nominale avec le modèle réel reste à effectuer
-lors de l'intégration avec Brahim, qui dispose d'un candidat
-validé dans son registre MLflow.
+- Tests de fumée du candidat staging : PASSED.
+- Mise en production : SUCCESS, version 1 vers version 4.
+- Vérification de /health avant et après le déploiement.
+- Cohérence entre l'alias production et le modèle servi.
+- Conservation de previous_production_version = 1.
+- Vérification de la cohérence des probabilités entre
+  l'API et le modèle local sur 28 observations, avec un
+  écart maximal affiché de 0,000000.
 
-### Limites
+Le scénario de refus en l'absence d'un candidat staging
+a également été validé sur l'environnement de Hamza.
 
-Les opérations de promotion, de mise en production et de
-rollback doivent être exécutées séquentiellement.
-
-Il n'existe pas de transaction distribuée entre MLflow et l'API.
-Le rollback opérationnel autonome sera implémenté ultérieurement.
+Les preuves sont disponibles dans evidence/hamza/step7/
+et evidence/step8/.
 
 ## Intégration continue (CI)
 
@@ -452,6 +454,31 @@ python -m scripts.rollback \
 - Alias staging inchangé.
 - Historique SQLite conservé.
 - Opération enregistrée dans reports/release_log.md.
+
+### Validation opérationnelle du rollback
+
+Le mécanisme de rollback a été validé sur l'environnement
+local de Brahim contenant le modèle réel.
+
+Le scénario exécuté comprend :
+
+1. Vérification préalable en mode dry-run.
+2. Confirmation de la version 4 en production.
+3. Retour arrière de la version 4 vers la version 1.
+4. Vérification de la cohérence entre MLflow et l'API.
+5. Exécution réussie des tests de fumée sur la version 1.
+6. Redéploiement contrôlé de la version 4.
+7. Vérification finale de la disponibilité du service.
+
+L'alias staging est resté sur la version 4 pendant le
+rollback.
+
+Les preuves sont disponibles dans evidence/hamza/step10/.
+
+Le déclenchement du rollback est manuel. Le retour vers
+le modèle factice constitue une démonstration académique
+de la réversibilité et non une stratégie de secours
+adaptée à un véritable environnement bancaire.
 
 ### En cas d'échec
 
