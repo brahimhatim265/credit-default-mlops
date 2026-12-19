@@ -3,7 +3,7 @@ VENV := .venv
 COMPOSE := docker compose -f docker/docker-compose.yml
 MLFLOW_TRACKING_URI ?= http://localhost:5000
 
-.PHONY: setup mlflow-up mlflow-down lint pipeline pipeline-force compare-models split sample dummy-model train thresholds thresholds-write test-data test-model test-api test gate audit model-card promote demo-nominal demo-fail-data demo-fail-gate init-db export-feedback
+.PHONY: setup mlflow-up mlflow-down lint pipeline pipeline-force compare-models split sample dummy-model train thresholds thresholds-write test-data test-model test-api test gate audit model-card promote demo-nominal demo-fail-data demo-fail-gate init-db export-feedback monitoring-up monitoring-logs
 
 # Start MLflow and the API
 up:
@@ -138,3 +138,9 @@ export-feedback:
 	docker exec "$(FEEDBACK_CONTAINER)" python -m scripts.export_feedback > "$(FEEDBACK_OUTPUT).tmp"
 	mv "$(FEEDBACK_OUTPUT).tmp" "$(FEEDBACK_OUTPUT)"
 	@echo "Export disponible : $(FEEDBACK_OUTPUT)"
+
+monitoring-up:
+	$(COMPOSE) up -d mlflow api prometheus grafana
+
+monitoring-logs:
+	$(COMPOSE) logs -f prometheus grafana

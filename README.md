@@ -567,8 +567,11 @@ Les métriques de performance sont recalculées depuis SQLite.
 
 Le service utilise un seul worker Uvicorn.
 
-Le calcul du PSI, les tableaux de bord Grafana et les
-alertes automatiques seront ajoutés ultérieurement.
+Le calcul du PSI et les tableaux de bord Grafana sont
+désormais intégrés.
+
+Les alertes automatiques et le webhook de décision
+seront intégrés dans l'étape suivante.
 
 Les preuves sont disponibles dans evidence/hamza/step11/.
 
@@ -631,3 +634,70 @@ La référence de test est réservée à l'instance de simulation.
 Une dérive des données seule ne déclenche pas de rollback.
 
 Les preuves sont conservées dans evidence/hamza/step12/.
+
+## Tableaux de bord Grafana
+
+Grafana permet de centraliser la surveillance du service
+de prédiction, du modèle et de la dérive des données.
+
+### Démarrage
+
+```bash
+make monitoring-up
+```
+
+Interfaces disponibles :
+
+| Service | URL |
+|---|---|
+| API | http://localhost:8000/docs |
+| MLflow | http://localhost:5000 |
+| Prometheus | http://localhost:9090 |
+| Grafana | http://localhost:3000 |
+
+### Provisioning automatique
+
+La source de données Prometheus et le tableau de bord
+Grafana sont provisionnés automatiquement au démarrage.
+
+Les fichiers de configuration sont versionnés dans
+monitoring/grafana/.
+
+Le tableau de bord est accessible dans le dossier
+Credit Default MLOps.
+
+### Indicateurs surveillés
+
+- Disponibilité du service et version active du modèle.
+- Débit HTTP, latence p95 et erreurs serveur.
+- Distribution des probabilités de défaut.
+- Répartition des décisions métier.
+- Nombre de feedbacks disponibles.
+- Rappel et score de Brier calculés sur les feedbacks.
+- PSI par feature et taille de la fenêtre glissante.
+- Disponibilité et provenance de la référence PSI.
+
+### Séparation des environnements
+
+Le sélecteur Environnement permet de distinguer :
+
+- credit-default-api : instance de production.
+- credit-default-simulation : instance de simulation.
+
+Les scénarios de monitoring utilisent des bases SQLite
+distinctes de la base de production.
+
+### Limites
+
+L'absence de feedback ou de référence est représentée
+comme une métrique indisponible, et non comme une
+performance parfaite ou une absence de dérive.
+
+La référence issue des fixtures est réservée aux
+démonstrations techniques.
+
+Les seuils affichés dans Grafana constituent des
+indicateurs de diagnostic. Ils ne déclenchent pas encore
+d'action automatique.
+
+Les preuves sont disponibles dans evidence/hamza/step13/.

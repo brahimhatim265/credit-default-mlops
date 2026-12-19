@@ -420,3 +420,42 @@ mais pas un rollback automatique.
 
 La validation technique utilise des scénarios isolés
 et reproductibles.
+
+### Mise en œuvre du tableau de bord Grafana — Hamza
+
+Références : décisions #26 et #27.
+
+Grafana est intégré à Docker Compose avec une version
+d'image fixée.
+
+La source de données Prometheus et le tableau de bord
+sont provisionnés automatiquement depuis des fichiers
+versionnés dans Git.
+
+Le tableau de bord centralise trois catégories
+d'indicateurs :
+
+- Santé et performances techniques du service.
+- Comportement et performances du modèle.
+- Dérive des distributions des features.
+
+Un sélecteur permet de distinguer l'instance de
+production de l'instance de simulation.
+
+Les métriques de dérive sont accompagnées d'indicateurs
+de disponibilité, de volume et de provenance.
+
+Les seuils PSI de 0,10 et 0,25 permettent de distinguer
+une situation stable, une dérive modérée et une dérive
+significative.
+
+L'absence de données ne doit pas être interprétée comme
+une absence de dérive.
+
+La visualisation ne déclenche aucune modification
+automatique du registre de modèles.
+
+L'intégration d'Alertmanager et du webhook de décision
+est prévue dans l'étape suivante.
+
+Preuves : evidence/hamza/step13/.

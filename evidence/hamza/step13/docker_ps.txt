@@ -1,0 +1,5 @@
+NAME                                IMAGE                          COMMAND                  SERVICE      CREATED       STATUS                    PORTS
+credit-default-mlops-api-1          credit-default-api:local       "uvicorn serving.mai…"   api          4 days ago    Up 31 minutes (healthy)   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+credit-default-mlops-grafana-1      grafana/grafana:12.1.1         "/run.sh"                grafana      2 days ago    Up 31 minutes             127.0.0.1:3000->3000/tcp
+credit-default-mlops-mlflow-1       credit-default-mlflow:3.18.0   "mlflow server --hos…"   mlflow       11 days ago   Up 30 minutes (healthy)   0.0.0.0:5000->5000/tcp, [::]:5000->5000/tcp
+credit-default-mlops-prometheus-1   prom/prometheus:v3.5.0         "/bin/prometheus --c…"   prometheus   4 days ago    Up 31 minutes             127.0.0.1:9090->9090/tcp

@@ -177,3 +177,64 @@ Aucun faux feedback n'est injecté pendant ces scénarios.
 
 Les références de test sont identifiées par la métrique
 model_drift_reference_fixture.
+
+## 4. Tableau de bord Grafana
+
+### Objectif
+
+Centraliser les indicateurs nécessaires au diagnostic
+du service et à la prise de décision opérationnelle.
+
+### Accès
+
+Démarrer l'environnement avec make monitoring-up.
+
+Accéder à Grafana sur http://localhost:3000.
+
+Ouvrir le tableau de bord :
+
+Credit Default MLOps — Monitoring.
+
+### Sélection de l'environnement
+
+Vérifier systématiquement le sélecteur Environnement
+avant d'interpréter une métrique.
+
+Une alerte issue d'un scénario de simulation ne constitue
+pas un incident réel de production.
+
+### Interprétation des indicateurs
+
+| Indicateur | Condition | Décision |
+|---|---|---|
+| Disponibilité | up = 0 | Vérifier le conteneur et ses logs |
+| Latence p95 | > 200 ms | Examiner les performances |
+| Erreurs serveur | > 5 % | Diagnostiquer les erreurs |
+| PSI | < 0,10 | Poursuivre la surveillance |
+| PSI | Entre 0,10 et 0,25 exclu | Examiner la feature concernée |
+| PSI | >= 0,25 | Investiguer un changement de distribution |
+| Référence PSI | Indisponible | Vérifier l'artefact MLflow |
+| Fenêtre PSI | < 100 observations | Attendre davantage de données |
+| Performances | Indisponibles | Vérifier les feedbacks et leur provenance |
+
+### Procédure de diagnostic
+
+1. Vérifier la disponibilité du service.
+2. Identifier la version active.
+3. Examiner la latence et les erreurs.
+4. Vérifier le volume des prédictions et des feedbacks.
+5. Examiner les features présentant un PSI élevé.
+6. Vérifier la provenance de la référence.
+7. Examiner le rappel et le score de Brier.
+8. Documenter la décision opérationnelle.
+
+Une dérive des données seule ne justifie pas un rollback.
+
+Le seuil de déclenchement d'une alerte de performance
+et le volume minimal de feedbacks seront définis avant
+l'intégration d'Alertmanager.
+
+### Reproductibilité
+
+Les tableaux de bord et la source de données sont
+provisionnés à partir des fichiers versionnés dans Git.
