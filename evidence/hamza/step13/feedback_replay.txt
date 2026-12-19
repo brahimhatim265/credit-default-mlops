@@ -1,0 +1,20 @@
+Scénario : stable
+Seed : 42
+Fraction inversée : 0.0
+Labels inversés : 0/500
+Lot : feedback_monitor
+Version du modèle : 1
+Nombre de lignes : 500
+Journal : data/feedback/scenarios/step13/stable/20261219T155238Z_db3cd06b/replay_log_feedback_monitor.csv
+Progression : 50/500
+Progression : 100/500
+Progression : 150/500
+Progression : 200/500
+Progression : 250/500
+Progression : 300/500
+Progression : 350/500
+Progression : 400/500
+Progression : 450/500
+Progression : 500/500
+REPLAY: PASSED — 500 lignes
+SIMULATION: PASSED

@@ -269,3 +269,23 @@ a été réalisée par Brahim sur son environnement local.
 | Décisions opérationnelles | docs/runbook.md | Section Détection de dérive |
 | Absence de régression | make test-api | evidence/hamza/step12/api_tests.txt |
 | Qualité du code | make lint | evidence/hamza/step12/lint.txt |
+
+### Étape 13 — Tableaux de bord Grafana (Hamza)
+
+| Exigence | Implémentation | Preuve |
+|---|---|---|
+| Intégration de Grafana | docker/docker-compose.yml | evidence/hamza/step13/docker_ps.txt |
+| Disponibilité Grafana | API /api/health | evidence/hamza/step13/grafana_health.json |
+| Provisioning automatique | monitoring/grafana/provisioning/ | evidence/hamza/step13/grafana_service.png |
+| Dashboard versionné | monitoring/grafana/dashboards/credit-default.json | evidence/hamza/step13/dashboard_validation.txt |
+| Surveillance du service | Dashboard Grafana | evidence/hamza/step13/grafana_service.png |
+| Scénario nominal PSI | Dashboard Grafana | evidence/hamza/step13/grafana_stable_psi.png |
+| Scénario de dérive | Dashboard Grafana | evidence/hamza/step13/grafana_degraded_psi.png |
+| Identification des features dégradées | PSI par feature | evidence/hamza/step13/grafana_top_features.png |
+| Évolution temporelle de la dérive | Prometheus et Grafana | evidence/hamza/step13/grafana_psi_evolution.png |
+| Performance sur feedback | Recall et Brier | evidence/hamza/step13/grafana_model_performance.png |
+| Séparation production/simulation | Variable Grafana job | monitoring/grafana/dashboards/credit-default.json |
+| Décisions opérationnelles | docs/runbook.md | Section Tableau de bord Grafana |
+| Validation Docker Compose | docker compose config | evidence/hamza/step13/compose_validation.txt |
+| Absence de régression | make test-api | evidence/hamza/step13/api_tests.txt |
+| Qualité du code | make lint | evidence/hamza/step13/lint.txt |
