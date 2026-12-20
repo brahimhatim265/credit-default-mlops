@@ -1,0 +1,4 @@
+[OK] credit-default-simulation: ROLLBACK_REFUSED_SIMULATION
+[OK] credit-default-api: ROLLBACK_DISABLED
+[OK] Production maintenue en version 2
+ROLLBACK WEBHOOK PROTECTION: PASSED

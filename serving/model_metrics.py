@@ -58,6 +58,7 @@ def calculate_feedback_metrics(
 
         results[str(version)] = {
             "count": float(count),
+            "positives": float(positives),
             "recall": recall,
             "brier": float(brier),
         }
@@ -72,8 +73,10 @@ def refresh_feedback_metrics(
 ) -> None:
     """Actualise les gauges sans publier de données obsolètes."""
     metrics.feedback_count.clear()
+    metrics.feedback_positive_count.clear()
     metrics.recall.clear()
     metrics.brier.clear()
+
     metrics.performance_available.set(0)
 
     if not enabled:
@@ -90,6 +93,10 @@ def refresh_feedback_metrics(
         metrics.feedback_count.labels(
             model_version=version,
         ).set(values["count"])
+
+        metrics.feedback_positive_count.labels(
+            model_version=version,
+        ).set(values["positives"])
 
         metrics.recall.labels(
             model_version=version,

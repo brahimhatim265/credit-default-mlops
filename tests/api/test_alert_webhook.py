@@ -163,12 +163,21 @@ def test_simulation_cannot_trigger_rollback(client):
         == "ROLLBACK_REFUSED_SIMULATION"
     )
 
+def test_production_rollback_disabled(
+    client,
+    monkeypatch,
+):
+    monkeypatch.setenv(
+        "AUTO_ROLLBACK_ENABLED",
+        "false",
+    )
 
-def test_production_performance_requires_evaluation(client):
     payload = make_notification(
         alert_name="ModelPerformanceDegraded",
         job="credit-default-api",
     )
+
+    payload["alerts"][0]["labels"]["instance"] = "api:8000"
 
     response = client.post(
         "/alerts",
@@ -180,9 +189,8 @@ def test_production_performance_requires_evaluation(client):
 
     assert (
         response.json()["results"][0]["decision"]
-        == "EVALUATE_ROLLBACK"
+        == "ROLLBACK_DISABLED"
     )
-
 
 def test_invalid_model_version(client):
     payload = make_notification(

@@ -12,8 +12,16 @@ services:
       DECISION_DATABASE_PATH: /app/monitoring/data/decisions.db
       WEBHOOK_TOKEN_FILE: /run/secrets/webhook-token
 
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      PRODUCTION_API_URL: http://api:8000
+      PROMETHEUS_URL: http://prometheus:9090
+
+      AUTO_ROLLBACK_ENABLED: "false"
+      TRUSTED_PRODUCTION_FEEDBACK: "false"
+
     volumes:
       - ../monitoring/data/webhook:/app/monitoring/data
+      - ../monitoring/data/webhook:/app/reports
       - ../monitoring/data/webhook-token.txt:/run/secrets/webhook-token:ro
 
     ports:
@@ -39,6 +47,10 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+    env_file:
+      - ../.env
+
   alertmanager:
     image: prom/alertmanager:v0.28.1
     restart: unless-stopped

@@ -490,3 +490,38 @@ L'exécution automatique du rollback sera intégrée
 après validation des mécanismes de protection.
 
 Preuves : evidence/hamza/step14/.
+
+### Sécurisation du rollback automatique — Hamza
+
+Référence : décision #26.
+
+Le webhook réutilise le mécanisme de rollback
+existant sans modifier les conditions de promotion.
+
+Les alertes ne suffisent pas à autoriser une action.
+
+Le contrôleur vérifie indépendamment les métriques
+Prometheus, la version active, le volume de feedback
+et la cible du registre MLflow.
+
+Le seuil minimal de feedback est fixé initialement
+à 200 observations, avec au moins 30 observations
+dans chaque classe.
+
+Le rollback automatique exige simultanément un
+rappel inférieur à 0,56 et un Brier supérieur à 0,20.
+
+Les modèles factices et non validés sont exclus
+des cibles de restauration automatique.
+
+Une réservation persistante protège contre
+l'exécution répétée d'un rollback.
+
+Une tentative interrompue ou échouée nécessite
+une intervention manuelle.
+
+Le rollback automatique demeure désactivé par
+défaut et les simulations ne modifient jamais
+l'alias de production.
+
+Preuves : evidence/hamza/step14/.

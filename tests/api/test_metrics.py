@@ -97,6 +97,55 @@ def test_feedback_counter(metrics):
         == 1
     )
 
+def test_positive_feedback_count(
+    metrics,
+    monitoring_database,
+):
+    refresh_feedback_metrics(
+        metrics,
+        monitoring_database,
+        enabled=True,
+    )
+
+    assert (
+        metrics.registry.get_sample_value(
+            "model_feedback_positive_count",
+            {"model_version": "4"},
+        )
+        == 2
+    )
+
+    assert (
+        metrics.registry.get_sample_value(
+            "model_feedback_positive_count",
+            {"model_version": "1"},
+        )
+        == 0
+    )
+
+def test_positive_feedback_count_disabled(
+    metrics,
+    monitoring_database,
+):
+    refresh_feedback_metrics(
+        metrics,
+        monitoring_database,
+        enabled=True,
+    )
+
+    refresh_feedback_metrics(
+        metrics,
+        monitoring_database,
+        enabled=False,
+    )
+
+    assert (
+        metrics.registry.get_sample_value(
+            "model_feedback_positive_count",
+            {"model_version": "4"},
+        )
+        is None
+    )
 
 def test_model_version_update(metrics):
     metrics.set_model_version("1")

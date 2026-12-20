@@ -305,3 +305,11 @@ a été réalisée par Brahim sur son environnement local.
 | Protection de la production | Séparation des environnements | evidence/hamza/step14/production_after_drift.json |
 | Tests de non-régression | make test-api | evidence/hamza/step14/webhook_api_tests.txt |
 | Qualité du code | Ruff | evidence/hamza/step14/webhook_lint.txt |
+| Contrôleur de rollback automatique | monitoring/webhook/rollback_controller.py | evidence/hamza/step14/automatic_rollback_tests.txt |
+| Vérification indépendante des métriques | API Prometheus | evidence/hamza/step14/automatic_rollback_tests.txt |
+| Volume minimal et représentation des classes | model_feedback_positive_count | evidence/hamza/step14/automatic_rollback_tests.txt |
+| Refus d'une cible factice réelle | MLflow Model Registry | evidence/hamza/step14/rollback_dummy_refusal.txt |
+| Refus des alertes simulées | Webhook de décision | evidence/hamza/step14/rollback_webhook_protection.txt |
+| Protection contre les tentatives répétées | rollback_attempts | evidence/hamza/step14/automatic_rollback_tests.txt |
+| Journalisation des résultats | SQLite | evidence/hamza/step14/rollback_decisions.json |
+| Non-régression du rollback manuel | scripts/rollback.py | evidence/hamza/step14/rollback_regression_tests.txt |

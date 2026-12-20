@@ -1,0 +1,21 @@
+{
+  "decisions": [
+    {
+      "received_at": "2026-12-20T00:51:46.410945+00:00",
+      "alert_name": "ModelPerformanceDegraded",
+      "job": "credit-default-simulation",
+      "model_version": "2",
+      "decision": "ROLLBACK_REFUSED_SIMULATION",
+      "reason": "Une simulation ne peut pas modifier la production"
+    },
+    {
+      "received_at": "2026-12-20T00:51:46.432031+00:00",
+      "alert_name": "ModelPerformanceDegraded",
+      "job": "credit-default-api",
+      "model_version": "2",
+      "decision": "ROLLBACK_DISABLED",
+      "reason": "Rollback automatique désactivé"
+    }
+  ],
+  "rollback_attempts": []
+}

@@ -298,3 +298,90 @@ activé.
 
 Le transport HTTP et la gestion locale des secrets
 sont réservés à l'environnement académique.
+
+## 6. Rollback automatique contrôlé
+
+### Objectif
+
+Automatiser le retour arrière d'un modèle lorsque
+la dégradation de ses performances est confirmée
+et qu'une version précédente validée est disponible.
+
+### Conditions de déclenchement
+
+Le rollback automatique nécessite :
+
+- L'activation explicite de AUTO_ROLLBACK_ENABLED.
+- La confirmation de la provenance du feedback avec
+  TRUSTED_PRODUCTION_FEEDBACK.
+- Une alerte ModelPerformanceDegraded de production.
+- Une alerte active et récente.
+- La confirmation indépendante des métriques Prometheus.
+- Au minimum 200 observations labellisées.
+- Au minimum 30 labels positifs et 30 labels négatifs.
+- Un rappel inférieur à 0,56.
+- Un score de Brier supérieur à 0,20.
+- Une version cohérente avec la production actuelle.
+- Une cible précédente disponible, validée et non factice.
+
+Les seuils complémentaires constituent des choix
+expérimentaux de surveillance, non des seuils
+statistiquement validés pour une production bancaire.
+
+### Politique de décision
+
+Les alertes de performance utilisent une condition OU
+entre le rappel et le Brier.
+
+L'autorisation d'un rollback automatique utilise une
+condition ET, plus restrictive.
+
+Une dérive des données seule ne peut pas déclencher
+un rollback.
+
+Les alertes issues des simulations sont refusées.
+
+### Protection contre les répétitions
+
+Une table SQLite rollback_attempts conserve chaque
+tentative automatique autorisée.
+
+Une seule tentative est autorisée par version.
+
+Les tentatives STARTED ou FAILED non réconciliées
+bloquent les nouvelles opérations automatiques.
+
+### Procédure en cas d'échec
+
+1. Maintenir ou désactiver le rollback automatique.
+2. Vérifier la version réellement servie via GET /health.
+3. Vérifier les alias dans MLflow.
+4. Examiner le journal des décisions.
+5. Examiner le journal de release du webhook.
+6. Rétablir manuellement une situation cohérente.
+7. Documenter la résolution avant toute réactivation.
+
+Il ne faut pas supprimer le journal des tentatives
+pour contourner une protection.
+
+### Limites
+
+Le rollback automatique est désactivé par défaut.
+
+Les feedbacks simulés ne sont pas considérés comme
+des feedbacks de production authentiques.
+
+Le modèle factice ne constitue pas une cible
+acceptable pour un rollback automatique.
+
+Le chemin d'exécution automatique est testé avec
+des services simulés dans les tests unitaires.
+
+La réversibilité réelle du modèle a déjà été
+démontrée à l'étape 10.
+
+Les déploiements manuels et automatiques ne doivent
+pas être exécutés simultanément.
+
+Les opérations nécessitent une coordination de
+l'opérateur en l'absence de verrou distribué partagé.

@@ -17,6 +17,12 @@ from monitoring.webhook.decision_engine import (
     AlertNotification,
     decide,
 )
+from monitoring.webhook.rollback_controller import (
+    automatic_rollback_enabled,
+    init_attempts,
+    run_automatic_rollback,
+    trusted_feedback_enabled,
+)
 
 LOGGER = logging.getLogger(__name__)
 
@@ -119,6 +125,37 @@ def record_decision(
 
         return cursor.rowcount == 1
 
+def update_decision(
+    database_path: Path,
+    alert: Alert,
+    decision: str,
+    reason: str,
+) -> None:
+    """Met à jour la décision après contrôle du rollback."""
+
+    with (
+        closing(
+            sqlite3.connect(database_path, timeout=10)
+        ) as connection,
+        connection,
+    ):
+        connection.execute(
+            """
+            UPDATE decisions
+            SET decision = ?,
+                reason = ?
+            WHERE fingerprint = ?
+              AND starts_at = ?
+              AND alert_status = ?
+            """,
+            (
+                decision,
+                reason,
+                alert.fingerprint,
+                alert.starts_at.astimezone(UTC).isoformat(),
+                alert.status,
+            ),
+        )
 
 def create_app(
     database_path: Path | None = None,
@@ -156,6 +193,8 @@ def create_app(
 
         init_journal(path)
 
+        init_attempts(path)
+
         application.state.webhook_token = expected_token
 
         LOGGER.info(
@@ -192,7 +231,8 @@ def create_app(
 
         return {
             "status": "ok",
-            "automatic_rollback": False,
+            "automatic_rollback": automatic_rollback_enabled(),
+            "trusted_production_feedback": trusted_feedback_enabled(),
         }
 
     @application.post("/alerts")
@@ -236,6 +276,19 @@ def create_app(
 
                 if not inserted:
                     decision = "DUPLICATE_IGNORED"
+
+                elif decision == "EVALUATE_ROLLBACK":
+                    decision, reason = run_automatic_rollback(
+                        path,
+                        alert,
+                    )
+
+                    update_decision(
+                        path,
+                        alert,
+                        decision,
+                        reason,
+                    )
 
                 results.append({
                     "fingerprint": alert.fingerprint,
