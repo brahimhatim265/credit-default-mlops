@@ -238,3 +238,63 @@ l'intégration d'Alertmanager.
 
 Les tableaux de bord et la source de données sont
 provisionnés à partir des fichiers versionnés dans Git.
+
+## 5. Webhook de décision
+
+### Objectif
+
+Transformer les notifications Alertmanager en décisions
+opérationnelles explicites, persistantes et traçables.
+
+### Réception des notifications
+
+Le webhook est un service FastAPI indépendant du
+service de prédiction.
+
+Il reçoit les notifications Alertmanager sur la route
+POST /alerts avec authentification Bearer.
+
+Le token est stocké localement et n'est jamais
+versionné dans Git.
+
+### Décisions opérationnelles
+
+| Alerte ou condition | Décision |
+|---|---|
+| HighDataDrift | INVESTIGATE_DRIFT |
+| ServiceUnavailable | INVESTIGATE_SERVICE |
+| ModelPerformanceDegraded (production) | EVALUATE_ROLLBACK |
+| ModelPerformanceDegraded (simulation) | ROLLBACK_REFUSED_SIMULATION |
+| Alerte résolue | ALERT_RESOLVED |
+| Notification répétée | DUPLICATE_IGNORED |
+| Alerte inconnue | IGNORED |
+
+### Journalisation
+
+Les décisions sont enregistrées dans une base
+SQLite distincte de la base de prédiction.
+
+Chaque événement est identifié par son fingerprint,
+sa date de démarrage et son statut.
+
+Une contrainte d'unicité empêche l'exécution répétée
+de la décision lors des renvois de notifications.
+
+Le journal persiste après redémarrage du conteneur.
+
+### Sécurité et limites
+
+Les alertes provenant de l'environnement de simulation
+ne peuvent pas modifier l'alias production.
+
+Les décisions ne reposent pas directement sur le label
+action fourni par une notification.
+
+La dérive des données entraîne une investigation ou
+une recommandation de réentraînement.
+
+À ce stade, le rollback automatique n'est pas encore
+activé.
+
+Le transport HTTP et la gestion locale des secrets
+sont réservés à l'environnement académique.

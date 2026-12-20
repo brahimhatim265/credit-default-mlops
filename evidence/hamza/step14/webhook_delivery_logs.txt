@@ -1,0 +1,40 @@
+decision-webhook-1  | INFO:     Started server process [1]
+decision-webhook-1  | INFO:     Waiting for application startup.
+decision-webhook-1  | INFO:     Application startup complete.
+decision-webhook-1  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+decision-webhook-1  | INFO:     127.0.0.1:56274 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:48554 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     172.18.0.1:60542 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:50976 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:56000 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     172.18.0.1:60690 - "GET /docs?utm_source=chatgpt.com HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     172.18.0.1:60690 - "GET /openapi.json HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:50908 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:48276 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:37338 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:41708 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:54862 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:54616 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:52900 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     172.18.0.1:53048 - "POST /alerts HTTP/1.1" 401 Unauthorized
+decision-webhook-1  | INFO:     172.18.0.1:53064 - "POST /alerts HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     172.18.0.1:53066 - "POST /alerts HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     172.18.0.1:53080 - "POST /alerts HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:48648 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:49232 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:41862 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:45970 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:50340 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:43306 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:39854 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:40284 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:54300 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:50048 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:45834 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:48162 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     172.18.0.2:38018 - "POST /alerts HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:51050 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:48422 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:44798 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:58026 - "GET /health HTTP/1.1" 200 OK
+decision-webhook-1  | INFO:     127.0.0.1:44524 - "GET /health HTTP/1.1" 200 OK

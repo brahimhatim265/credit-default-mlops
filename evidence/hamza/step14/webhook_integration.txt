@@ -1,0 +1,5 @@
+[OK] Notification non authentifiée refusée
+[OK] Première notification : INVESTIGATE_DRIFT
+[OK] Notification répétée : DUPLICATE_IGNORED
+[OK] Résolution : ALERT_RESOLVED
+WEBHOOK INTEGRATION: PASSED

@@ -1,0 +1,76 @@
+groups:
+  - name: credit-default-alerts
+    interval: 15s
+
+    rules:
+      - alert: ServiceUnavailable
+
+        expr: up{job="credit-default-api"} == 0
+
+        for: 30s
+
+        labels:
+          severity: critical
+          action: investigate_service
+
+        annotations:
+          summary: "Service de production indisponible"
+          description: "La collecte Prometheus de l'API de production échoue."
+
+      - alert: HighDataDrift
+
+        expr: |
+          (
+            model_feature_drift{
+              job=~"credit-default-api|credit-default-simulation"
+            } >= 0.25
+          )
+          and on(job, instance)
+          (model_drift_metrics_available == 1)
+          and on(job, instance)
+          (model_drift_reference_available == 1)
+          and on(job, instance)
+          (model_drift_sample_count >= 100)
+          and on(job, instance)
+          (up == 1)
+
+        for: 1m
+
+        labels:
+          severity: warning
+          action: investigate_drift
+
+        annotations:
+          summary: "Dérive significative détectée"
+          description: "La feature {{ $labels.feature }} présente un PSI significatif."
+
+      - alert: ModelPerformanceDegraded
+
+        expr: |
+          (
+            (model_recall_feedback < 0.56)
+            or
+            (model_brier_feedback > 0.20)
+          )
+          and on(job, instance, model_version)
+          (model_feedback_count >= 200)
+          and on(job, instance, model_version)
+          (model_info == 1)
+          and on(job, instance)
+          (model_feedback_metrics_available == 1)
+          and on(job, instance)
+          (
+            up{
+              job=~"credit-default-api|credit-default-simulation"
+            } == 1
+          )
+
+        for: 1m
+
+        labels:
+          severity: critical
+          action: evaluate_rollback
+
+        annotations:
+          summary: "Dégradation des performances du modèle"
+          description: "Les performances de la version {{ $labels.model_version }} sont dégradées."

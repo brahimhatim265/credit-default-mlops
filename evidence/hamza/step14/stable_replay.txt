@@ -1,0 +1,15 @@
+Scénario : data-stable
+Version du modèle : 2
+Nombre de prédictions : 500
+Progression : 50/500
+Progression : 100/500
+Progression : 150/500
+Progression : 200/500
+Progression : 250/500
+Progression : 300/500
+Progression : 350/500
+Progression : 400/500
+Progression : 450/500
+Progression : 500/500
+PREDICTION REPLAY: PASSED — 500 lignes
+SIMULATION: PASSED

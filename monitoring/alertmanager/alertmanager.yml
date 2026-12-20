@@ -1,0 +1,26 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: decision-webhook
+
+  group_by:
+    - alertname
+    - job
+
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 5m
+
+receivers:
+  - name: decision-webhook
+
+    webhook_configs:
+      - url: http://decision-webhook:8000/alerts
+
+        send_resolved: true
+
+        http_config:
+          authorization:
+            type: Bearer
+            credentials_file: /run/secrets/webhook-token

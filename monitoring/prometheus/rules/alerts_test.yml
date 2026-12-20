@@ -1,0 +1,176 @@
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  - name: stable-scenario
+    interval: 15s
+
+    input_series:
+      - series: 'up{job="credit-default-simulation",instance="simulation:8000"}'
+        values: '1+0x12'
+
+      - series: 'model_feature_drift{job="credit-default-simulation",instance="simulation:8000",feature="AGE"}'
+        values: '0.05+0x12'
+
+      - series: 'model_drift_metrics_available{job="credit-default-simulation",instance="simulation:8000"}'
+        values: '1+0x12'
+
+      - series: 'model_drift_reference_available{job="credit-default-simulation",instance="simulation:8000"}'
+        values: '1+0x12'
+
+      - series: 'model_drift_sample_count{job="credit-default-simulation",instance="simulation:8000"}'
+        values: '500+0x12'
+
+      - series: 'model_feedback_metrics_available{job="credit-default-simulation",instance="simulation:8000"}'
+        values: '1+0x12'
+
+      - series: 'model_info{job="credit-default-simulation",instance="simulation:8000",model_version="2"}'
+        values: '1+0x12'
+
+      - series: 'model_feedback_count{job="credit-default-simulation",instance="simulation:8000",model_version="2"}'
+        values: '500+0x12'
+
+      - series: 'model_recall_feedback{job="credit-default-simulation",instance="simulation:8000",model_version="2"}'
+        values: '0.70+0x12'
+
+      - series: 'model_brier_feedback{job="credit-default-simulation",instance="simulation:8000",model_version="2"}'
+        values: '0.14+0x12'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: HighDataDrift
+        exp_alerts: []
+
+      - eval_time: 2m
+        alertname: ModelPerformanceDegraded
+        exp_alerts: []
+
+  - name: significant-data-drift
+    interval: 15s
+
+    input_series:
+      - series: 'up{job="credit-default-simulation",instance="simulation:8000"}'
+        values: '1+0x12'
+
+      - series: 'model_feature_drift{job="credit-default-simulation",instance="simulation:8000",feature="AGE"}'
+        values: '0.75+0x12'
+
+      - series: 'model_drift_metrics_available{job="credit-default-simulation",instance="simulation:8000"}'
+        values: '1+0x12'
+
+      - series: 'model_drift_reference_available{job="credit-default-simulation",instance="simulation:8000"}'
+        values: '1+0x12'
+
+      - series: 'model_drift_sample_count{job="credit-default-simulation",instance="simulation:8000"}'
+        values: '500+0x12'
+
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: HighDataDrift
+        exp_alerts: []
+
+      - eval_time: 2m
+        alertname: HighDataDrift
+
+        exp_alerts:
+          - exp_labels:
+              job: credit-default-simulation
+              instance: simulation:8000
+              feature: AGE
+              severity: warning
+              action: investigate_drift
+
+            exp_annotations:
+              summary: "Dérive significative détectée"
+              description: "La feature AGE présente un PSI significatif."
+
+  - name: degraded-model-performance
+    interval: 15s
+
+    input_series:
+      - series: 'up{job="credit-default-simulation",instance="simulation:8000"}'
+        values: '1+0x12'
+
+      - series: 'model_info{job="credit-default-simulation",instance="simulation:8000",model_version="2"}'
+        values: '1+0x12'
+
+      - series: 'model_feedback_count{job="credit-default-simulation",instance="simulation:8000",model_version="2"}'
+        values: '500+0x12'
+
+      - series: 'model_feedback_metrics_available{job="credit-default-simulation",instance="simulation:8000"}'
+        values: '1+0x12'
+
+      - series: 'model_recall_feedback{job="credit-default-simulation",instance="simulation:8000",model_version="2"}'
+        values: '0.35+0x12'
+
+      - series: 'model_brier_feedback{job="credit-default-simulation",instance="simulation:8000",model_version="2"}'
+        values: '0.35+0x12'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ModelPerformanceDegraded
+
+        exp_alerts:
+          - exp_labels:
+              job: credit-default-simulation
+              instance: simulation:8000
+              model_version: "2"
+              severity: critical
+              action: evaluate_rollback
+
+            exp_annotations:
+              summary: "Dégradation des performances du modèle"
+              description: "Les performances de la version 2 sont dégradées."
+
+  - name: insufficient-feedback
+    interval: 15s
+
+    input_series:
+      - series: 'up{job="credit-default-simulation",instance="simulation:8000"}'
+        values: '1+0x12'
+
+      - series: 'model_info{job="credit-default-simulation",instance="simulation:8000",model_version="2"}'
+        values: '1+0x12'
+
+      - series: 'model_feedback_count{job="credit-default-simulation",instance="simulation:8000",model_version="2"}'
+        values: '50+0x12'
+
+      - series: 'model_feedback_metrics_available{job="credit-default-simulation",instance="simulation:8000"}'
+        values: '1+0x12'
+
+      - series: 'model_recall_feedback{job="credit-default-simulation",instance="simulation:8000",model_version="2"}'
+        values: '0.10+0x12'
+
+      - series: 'model_brier_feedback{job="credit-default-simulation",instance="simulation:8000",model_version="2"}'
+        values: '0.80+0x12'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ModelPerformanceDegraded
+        exp_alerts: []
+
+  - name: obsolete-model-version
+    interval: 15s
+
+    input_series:
+      - series: 'up{job="credit-default-simulation",instance="simulation:8000"}'
+        values: '1+0x12'
+
+      - series: 'model_info{job="credit-default-simulation",instance="simulation:8000",model_version="2"}'
+        values: '1+0x12'
+
+      - series: 'model_feedback_count{job="credit-default-simulation",instance="simulation:8000",model_version="1"}'
+        values: '500+0x12'
+
+      - series: 'model_feedback_metrics_available{job="credit-default-simulation",instance="simulation:8000"}'
+        values: '1+0x12'
+
+      - series: 'model_recall_feedback{job="credit-default-simulation",instance="simulation:8000",model_version="1"}'
+        values: '0.20+0x12'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ModelPerformanceDegraded
+        exp_alerts: []

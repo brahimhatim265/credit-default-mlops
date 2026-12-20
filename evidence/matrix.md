@@ -289,3 +289,19 @@ a été réalisée par Brahim sur son environnement local.
 | Validation Docker Compose | docker compose config | evidence/hamza/step13/compose_validation.txt |
 | Absence de régression | make test-api | evidence/hamza/step13/api_tests.txt |
 | Qualité du code | make lint | evidence/hamza/step13/lint.txt |
+
+### Étape 14 — Webhook de décision (Hamza)
+
+| Exigence | Implémentation | Preuve |
+|---|---|---|
+| Webhook disponible | monitoring/webhook/main.py | evidence/hamza/step14/webhook_health.json |
+| Authentification du webhook | HTTP Bearer | evidence/hamza/step14/webhook_integration.txt |
+| Moteur de décision | monitoring/webhook/decision_engine.py | evidence/hamza/step14/webhook_tests.txt |
+| Réception des alertes | Alertmanager webhook_configs | evidence/hamza/step14/webhook_delivery_logs.txt |
+| Journalisation persistante | SQLite | evidence/hamza/step14/decision_journal.json |
+| Protection contre les doublons | Contrainte UNIQUE | evidence/hamza/step14/webhook_tests.txt |
+| Résolution des incidents | send_resolved | evidence/hamza/step14/decision_journal_after_resolution.json |
+| Persistance après redémarrage | Volume Docker | evidence/hamza/step14/decision_journal_after_restart.json |
+| Protection de la production | Séparation des environnements | evidence/hamza/step14/production_after_drift.json |
+| Tests de non-régression | make test-api | evidence/hamza/step14/webhook_api_tests.txt |
+| Qualité du code | Ruff | evidence/hamza/step14/webhook_lint.txt |

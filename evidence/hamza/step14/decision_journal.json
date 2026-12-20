@@ -1,0 +1,62 @@
+[
+  {
+    "id": 1,
+    "received_at": "2026-12-19T22:33:53.939567+00:00",
+    "alert_name": "HighDataDrift",
+    "alert_status": "firing",
+    "job": "credit-default-simulation",
+    "instance": "manual-test:8000",
+    "model_version": null,
+    "feature": "AGE",
+    "decision": "INVESTIGATE_DRIFT",
+    "reason": "Analyser la dérive et envisager un réentraînement"
+  },
+  {
+    "id": 3,
+    "received_at": "2026-12-19T22:33:54.006667+00:00",
+    "alert_name": "HighDataDrift",
+    "alert_status": "resolved",
+    "job": "credit-default-simulation",
+    "instance": "manual-test:8000",
+    "model_version": null,
+    "feature": "AGE",
+    "decision": "ALERT_RESOLVED",
+    "reason": "La condition d'alerte n'est plus satisfaite"
+  },
+  {
+    "id": 4,
+    "received_at": "2026-12-19T22:36:58.043062+00:00",
+    "alert_name": "HighDataDrift",
+    "alert_status": "firing",
+    "job": "credit-default-simulation",
+    "instance": "api-feedback-simulation:8000",
+    "model_version": null,
+    "feature": "AGE",
+    "decision": "INVESTIGATE_DRIFT",
+    "reason": "Analyser la dérive et envisager un réentraînement"
+  },
+  {
+    "id": 5,
+    "received_at": "2026-12-19T22:36:58.062526+00:00",
+    "alert_name": "HighDataDrift",
+    "alert_status": "firing",
+    "job": "credit-default-simulation",
+    "instance": "api-feedback-simulation:8000",
+    "model_version": null,
+    "feature": "LIMIT_BAL",
+    "decision": "INVESTIGATE_DRIFT",
+    "reason": "Analyser la dérive et envisager un réentraînement"
+  },
+  {
+    "id": 6,
+    "received_at": "2026-12-19T22:36:58.078181+00:00",
+    "alert_name": "HighDataDrift",
+    "alert_status": "firing",
+    "job": "credit-default-simulation",
+    "instance": "api-feedback-simulation:8000",
+    "model_version": null,
+    "feature": "PAY_1",
+    "decision": "INVESTIGATE_DRIFT",
+    "reason": "Analyser la dérive et envisager un réentraînement"
+  }
+]

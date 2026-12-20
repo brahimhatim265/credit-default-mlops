@@ -459,3 +459,34 @@ L'intégration d'Alertmanager et du webhook de décision
 est prévue dans l'étape suivante.
 
 Preuves : evidence/hamza/step13/.
+
+### Mise en œuvre du webhook de décision — Hamza
+
+Référence : décision #26.
+
+Les notifications Alertmanager sont transmises à un
+service FastAPI dédié et authentifié.
+
+Le moteur de décision distingue les alertes relatives
+à la disponibilité, à la dérive des données et à la
+dégradation des performances.
+
+Les décisions sont conservées dans un journal SQLite
+persistant.
+
+L'identification des événements repose sur le
+fingerprint, la date de démarrage et le statut.
+
+Une contrainte d'unicité permet d'ignorer les
+notifications répétées, y compris après redémarrage.
+
+Les alertes simulées ne peuvent pas déclencher une
+modification de la production.
+
+Une dérive des données entraîne une investigation
+et non un rollback.
+
+L'exécution automatique du rollback sera intégrée
+après validation des mécanismes de protection.
+
+Preuves : evidence/hamza/step14/.

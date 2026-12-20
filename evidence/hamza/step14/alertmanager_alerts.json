@@ -1,0 +1,92 @@
+[
+    {
+        "annotations": {
+            "description": "La feature PAY_1 pr\u00e9sente un PSI significatif.",
+            "summary": "D\u00e9rive significative d\u00e9tect\u00e9e"
+        },
+        "endsAt": "2026-12-19T18:47:44.498Z",
+        "fingerprint": "14e3313e7470c472",
+        "receivers": [
+            {
+                "name": "local-inspection"
+            }
+        ],
+        "startsAt": "2026-12-19T18:41:14.498Z",
+        "status": {
+            "inhibitedBy": [],
+            "mutedBy": [],
+            "silencedBy": [],
+            "state": "active"
+        },
+        "updatedAt": "2026-12-19T18:43:59.308Z",
+        "generatorURL": "http://0ae3cfd63273:9090/graph?g0.expr=%28model_feature_drift%7Bjob%3D~%22credit-default-api%7Ccredit-default-simulation%22%7D+%3E%3D+0.25%29+and+on+%28job%2C+instance%29+%28model_drift_metrics_available+%3D%3D+1%29+and+on+%28job%2C+instance%29+%28model_drift_reference_available+%3D%3D+1%29+and+on+%28job%2C+instance%29+%28model_drift_sample_count+%3E%3D+100%29+and+on+%28job%2C+instance%29+%28up+%3D%3D+1%29&g0.tab=1",
+        "labels": {
+            "action": "investigate_drift",
+            "alertname": "HighDataDrift",
+            "feature": "PAY_1",
+            "instance": "api-feedback-simulation:8000",
+            "job": "credit-default-simulation",
+            "severity": "warning"
+        }
+    },
+    {
+        "annotations": {
+            "description": "La feature LIMIT_BAL pr\u00e9sente un PSI significatif.",
+            "summary": "D\u00e9rive significative d\u00e9tect\u00e9e"
+        },
+        "endsAt": "2026-12-19T18:47:44.498Z",
+        "fingerprint": "2e11f8895569bafb",
+        "receivers": [
+            {
+                "name": "local-inspection"
+            }
+        ],
+        "startsAt": "2026-12-19T18:41:14.498Z",
+        "status": {
+            "inhibitedBy": [],
+            "mutedBy": [],
+            "silencedBy": [],
+            "state": "active"
+        },
+        "updatedAt": "2026-12-19T18:43:59.308Z",
+        "generatorURL": "http://0ae3cfd63273:9090/graph?g0.expr=%28model_feature_drift%7Bjob%3D~%22credit-default-api%7Ccredit-default-simulation%22%7D+%3E%3D+0.25%29+and+on+%28job%2C+instance%29+%28model_drift_metrics_available+%3D%3D+1%29+and+on+%28job%2C+instance%29+%28model_drift_reference_available+%3D%3D+1%29+and+on+%28job%2C+instance%29+%28model_drift_sample_count+%3E%3D+100%29+and+on+%28job%2C+instance%29+%28up+%3D%3D+1%29&g0.tab=1",
+        "labels": {
+            "action": "investigate_drift",
+            "alertname": "HighDataDrift",
+            "feature": "LIMIT_BAL",
+            "instance": "api-feedback-simulation:8000",
+            "job": "credit-default-simulation",
+            "severity": "warning"
+        }
+    },
+    {
+        "annotations": {
+            "description": "La feature AGE pr\u00e9sente un PSI significatif.",
+            "summary": "D\u00e9rive significative d\u00e9tect\u00e9e"
+        },
+        "endsAt": "2026-12-19T18:47:44.498Z",
+        "fingerprint": "87c457af7569347b",
+        "receivers": [
+            {
+                "name": "local-inspection"
+            }
+        ],
+        "startsAt": "2026-12-19T18:41:14.498Z",
+        "status": {
+            "inhibitedBy": [],
+            "mutedBy": [],
+            "silencedBy": [],
+            "state": "active"
+        },
+        "updatedAt": "2026-12-19T18:43:59.308Z",
+        "generatorURL": "http://0ae3cfd63273:9090/graph?g0.expr=%28model_feature_drift%7Bjob%3D~%22credit-default-api%7Ccredit-default-simulation%22%7D+%3E%3D+0.25%29+and+on+%28job%2C+instance%29+%28model_drift_metrics_available+%3D%3D+1%29+and+on+%28job%2C+instance%29+%28model_drift_reference_available+%3D%3D+1%29+and+on+%28job%2C+instance%29+%28model_drift_sample_count+%3E%3D+100%29+and+on+%28job%2C+instance%29+%28up+%3D%3D+1%29&g0.tab=1",
+        "labels": {
+            "action": "investigate_drift",
+            "alertname": "HighDataDrift",
+            "feature": "AGE",
+            "instance": "api-feedback-simulation:8000",
+            "job": "credit-default-simulation",
+            "severity": "warning"
+        }
+    }
+]
