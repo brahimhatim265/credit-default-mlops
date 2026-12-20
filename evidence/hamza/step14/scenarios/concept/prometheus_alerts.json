@@ -1,0 +1,24 @@
+{
+    "status": "success",
+    "data": {
+        "alerts": [
+            {
+                "labels": {
+                    "action": "evaluate_rollback",
+                    "alertname": "ModelPerformanceDegraded",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation",
+                    "model_version": "2",
+                    "severity": "critical"
+                },
+                "annotations": {
+                    "description": "Les performances de la version 2 sont d\u00e9grad\u00e9es.",
+                    "summary": "D\u00e9gradation des performances du mod\u00e8le"
+                },
+                "state": "firing",
+                "activeAt": "2026-12-20T01:48:59.498967458Z",
+                "value": "2.864721485411141e-01"
+            }
+        ]
+    }
+}

@@ -525,3 +525,32 @@ défaut et les simulations ne modifient jamais
 l'alias de production.
 
 Preuves : evidence/hamza/step14/.
+
+### Validation des scénarios de monitoring — Hamza
+
+Référence : décisions #25, #26 et #43.
+
+Le modèle entraîné est évalué sur un lot de
+monitoring indépendant par identifiants.
+
+Le scénario nominal et le scénario concept drift
+utilisent le même échantillon et la même graine.
+
+Le scénario de changement de population modifie
+la représentativité des clients en retard de
+paiement sans modifier les données originales.
+
+L'inversion des labels constitue une simulation
+artificielle de concept drift.
+
+Les scénarios permettent de distinguer une dérive
+des distributions d'entrée d'une dégradation
+des performances du modèle.
+
+Les décisions opérationnelles sont journalisées
+sans modification de l'alias de production.
+
+Les résultats et limites expérimentales sont
+consignés dans le rapport de comparaison.
+
+Preuves : evidence/hamza/step14/scenarios/.

@@ -313,3 +313,12 @@ a été réalisée par Brahim sur son environnement local.
 | Protection contre les tentatives répétées | rollback_attempts | evidence/hamza/step14/automatic_rollback_tests.txt |
 | Journalisation des résultats | SQLite | evidence/hamza/step14/rollback_decisions.json |
 | Non-régression du rollback manuel | scripts/rollback.py | evidence/hamza/step14/rollback_regression_tests.txt |
+| Changement de population | scripts/simulate_drift.py | evidence/hamza/step14/scenarios/population_tests.txt |
+| Scénario nominal avec le modèle réel | feedback_monitor.csv | evidence/hamza/step14/scenarios/stable/metrics.txt |
+| Changement de population observé | Scénario population | evidence/hamza/step14/scenarios/population/metrics.txt |
+| Dégradation simulée des performances | Scénario concept | evidence/hamza/step14/scenarios/concept/metrics.txt |
+| Comparaison des scénarios | Recall, Brier et PSI | evidence/hamza/step14/scenarios/comparison.md |
+| Alerte de performance | Prometheus | evidence/hamza/step14/scenarios/concept/prometheus_alerts.json |
+| Notification reçue | Alertmanager | evidence/hamza/step14/scenarios/concept/alertmanager_alerts.json |
+| Décision opérationnelle | Webhook | evidence/hamza/step14/scenarios/performance_decisions.json |
+| Production préservée | API et MLflow | evidence/hamza/step14/scenarios/final_registry.txt |

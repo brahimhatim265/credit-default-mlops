@@ -385,3 +385,69 @@ pas être exécutés simultanément.
 
 Les opérations nécessitent une coordination de
 l'opérateur en l'absence de verrou distribué partagé.
+
+## 7. Scénarios de surveillance et de dérive
+
+Les scénarios sont réalisés sur une instance dédiée
+et une base SQLite distincte de la production.
+
+Le lot feedback_monitor.csv est réservé à
+l'évaluation des performances du modèle en service.
+
+### Scénario 1 : population nominale
+
+Sélection reproductible de 500 observations avec
+les variables et labels historiques inchangés.
+
+Ce scénario constitue la référence de comparaison.
+
+### Scénario 2 : changement de population
+
+Sélection sans remplacement de 500 observations,
+avec surreprésentation des clients présentant
+des retards de paiement importants.
+
+La proportion cible est de 60 %.
+
+Les variables et labels historiques sont conservés.
+
+Les effets attendus concernent la distribution
+des décisions, des scores et le taux de défaut
+observé.
+
+Une modification de la population ne signifie
+pas automatiquement une dégradation du modèle.
+
+### Scénario 3 : concept drift simulé
+
+Rejeu des mêmes observations que dans le scénario
+nominal, avec inversion artificielle des labels.
+
+Une inversion de 100 % est utilisée pour un
+test de résistance volontairement extrême.
+
+Les variables d'entrée et les scores restent
+inchangés.
+
+Le PSI seul ne permet donc pas de détecter cette
+dégradation simulée.
+
+Le rappel et le score de Brier permettent
+d'observer la dégradation des performances.
+
+### Décisions opérationnelles
+
+Une alerte de performance issue de la simulation
+entraîne la décision ROLLBACK_REFUSED_SIMULATION.
+
+Aucune modification de l'alias production n'est
+autorisée à partir de feedbacks simulés.
+
+Les données modifiées sont exclues du pipeline
+de réentraînement.
+
+### Preuves
+
+Les résultats mesurés sont disponibles dans :
+
+evidence/hamza/step14/scenarios/

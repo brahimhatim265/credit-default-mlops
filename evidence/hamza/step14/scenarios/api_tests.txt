@@ -1,0 +1,38 @@
+pytest tests/api
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /mnt/c/Users/Electro_Laaroussi/Desktop/Projet/credit-default-mlops
+configfile: pytest.ini
+plugins: anyio-4.16.0, hydra-core-1.3.8, platformdirs-4.14.9, typeguard-4.6.1
+collected 311 items
+
+tests/api/test_alert_webhook.py ................                         [  5%]
+tests/api/test_automatic_rollback.py .....................               [ 11%]
+tests/api/test_config.py .......                                         [ 14%]
+tests/api/test_database.py ................                              [ 19%]
+tests/api/test_decision.py ...............                               [ 24%]
+tests/api/test_drift.py ......................                           [ 31%]
+tests/api/test_feedback.py ...........                                   [ 34%]
+tests/api/test_feedback_replay.py ..............                         [ 39%]
+tests/api/test_health.py ...                                             [ 40%]
+tests/api/test_metrics.py ...............                                [ 45%]
+tests/api/test_model_loader.py ............                              [ 48%]
+tests/api/test_population_scenario.py ..........                         [ 52%]
+tests/api/test_predict.py ...........................                    [ 60%]
+tests/api/test_release.py .........                                      [ 63%]
+tests/api/test_reload.py .........                                       [ 66%]
+tests/api/test_rollback.py ...............                               [ 71%]
+tests/api/test_schemas.py .............................................. [ 86%]
+...........................................                              [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.11/site-packages/fastapi/testclient.py:1
+  /mnt/c/Users/Electro_Laaroussi/Desktop/Projet/credit-default-mlops/.venv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/api/test_feedback.py::test_feedback_success
+  /mnt/c/Users/Electro_Laaroussi/Desktop/Projet/credit-default-mlops/.venv/lib/python3.11/site-packages/mlflow/store/tracking/sqlalchemy_store.py:356: SADeprecationWarning: The ``noload`` loader strategy is deprecated and will be removed in a future release.  This option produces incorrect results by returning ``None`` for related items. (deprecated since: 2.1)
+    sqlalchemy.orm.configure_mappers()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 311 passed, 2 warnings in 12.99s =======================
