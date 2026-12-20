@@ -451,3 +451,111 @@ de réentraînement.
 Les résultats mesurés sont disponibles dans :
 
 evidence/hamza/step14/scenarios/
+
+### Traitement des alertes et décisions opérationnelles
+
+Les alertes sont évaluées par Prometheus, transmises à
+Alertmanager, puis envoyées au service decision-webhook.
+
+Le webhook authentifie les notifications, identifie leur
+origine, applique les règles de décision et journalise
+les résultats dans une base SQLite.
+
+Le traitement est idempotent : une notification déjà
+traitée ne déclenche pas une nouvelle action.
+
+| Alerte | Condition principale | Action |
+|---|---|---|
+| ServiceUnavailable | Service de production indisponible | Investigation du service |
+| HighDataDrift | PSI supérieur ou égal à 0,25 avec un échantillon suffisant | Investigation des données |
+| ModelPerformanceDegraded | Rappel inférieur à 0,56 ou Brier supérieur à 0,20 | Investigation des performances |
+| Alerte résolue | Retour à un état normal | Journalisation de la résolution |
+
+Une alerte ne constitue pas à elle seule une autorisation
+de rollback.
+
+### Conditions du rollback automatique
+
+Le rollback automatique est soumis à des conditions
+cumulatives plus strictes que les seuils d'alerte :
+
+- activation explicite du rollback automatique ;
+- autorisation explicite du feedback de production ;
+- origine de l'alerte correspondant au service de production ;
+- existence d'une alerte de performance active ;
+- disponibilité de métriques récentes ;
+- au moins 200 feedbacks exploitables ;
+- au moins 30 observations positives et 30 négatives ;
+- rappel inférieur à 0,56 ET score de Brier supérieur à 0,20 ;
+- cohérence entre la version surveillée et la version
+  réellement servie ;
+- existence d'une version précédente validée,
+  disponible et non factice ;
+- absence de tentative de rollback déjà enregistrée
+  pour la version concernée.
+
+Si une condition n'est pas satisfaite, le rollback
+est refusé et le motif est journalisé.
+
+Les alertes provenant des instances de simulation
+ne sont jamais autorisées à modifier la production.
+
+Par défaut, le rollback automatique et l'utilisation
+du feedback de production sont désactivés.
+
+### Résultats des scénarios de surveillance
+
+| Indicateur | Stable | Population | Concept |
+|---|---:|---:|---:|
+| Nombre de feedbacks | 500 | 500 | 500 |
+| Version du modèle | 2 | 2 | 2 |
+| PSI maximal | 0,048819 | 0,201775 | 0,048819 |
+| Rappel | 78,05 % | 87,35 % | 28,65 % |
+| Brier | 0,136381 | 0,162924 | 0,587331 |
+| Taux d'acceptation | 59,20 % | 40,20 % | 59,20 % |
+| Taux de refus | 15,60 % | 31,40 % | 15,60 % |
+
+Le scénario stable respecte les seuils opérationnels.
+
+Le scénario de population présente une dérive modérée
+des variables liées aux retards de paiement, sans
+violation des seuils de performance.
+
+Le scénario de concept drift provoque une dégradation
+importante du rappel et du score de Brier, alors que
+les distributions des variables et des décisions
+restent identiques au scénario stable.
+
+Une alerte ModelPerformanceDegraded provenant de
+l'instance de simulation est reçue par le webhook.
+La décision ROLLBACK_REFUSED_SIMULATION est enregistrée.
+
+Aucune tentative de rollback automatique n'est enregistrée.
+La version 2 reste en production et l'API reste disponible.
+
+### Limites et précautions
+
+- Le concept drift est simulé par inversion intégrale
+  des labels. Il s'agit d'un scénario volontairement
+  extrême destiné à valider le dispositif de surveillance.
+
+- Les scénarios sont exécutés sur des instances isolées
+  et ne constituent pas du feedback réel de production.
+
+- Le chemin nominal du rollback automatique est couvert
+  par des tests avec des dépendances simulées.
+
+- Un rollback manuel réel a été démontré séparément
+  lors de l'étape 10.
+
+- Le rollback automatique réel vers une version
+  antérieure validée et non factice n'a pas été
+  démontré lors de cette expérimentation.
+
+- Un verrou distribué entre les opérations manuelles
+  et automatiques n'est pas implémenté. Leur exécution
+  concurrente doit être évitée.
+
+- Le dispositif constitue une démonstration MLOps
+  académique et non un système bancaire prêt à être
+  utilisé pour des décisions réelles de crédit.

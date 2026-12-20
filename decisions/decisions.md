@@ -554,3 +554,46 @@ Les résultats et limites expérimentales sont
 consignés dans le rapport de comparaison.
 
 Preuves : evidence/hamza/step14/scenarios/.
+
+### Décision — Séparation entre alerte et autorisation de rollback
+
+**Décision :** Une alerte de dégradation déclenche une investigation, mais n'autorise pas automatiquement un changement de version.
+
+**Justification :** Une alerte peut être causée par un échantillon insuffisant, une simulation, une erreur de collecte ou une dégradation temporaire.
+
+**Solution retenue :** Conditions de rollback cumulatives, vérification indépendante des métriques, contrôle de la version cible et journalisation des refus.
+
+**Preuves :**
+- `monitoring/webhook/rollback_controller.py`
+- `evidence/hamza/step14/scenarios/performance_decisions.json`
+- `evidence/hamza/step14/scenarios/final_registry.txt`
+
+**Statut :** Implémentée et testée, avec validation du chemin nominal automatique par simulation.
+
+### Décision — Isolation des scénarios de simulation
+
+**Décision :** Exécuter les scénarios de monitoring sur une instance API et une base de données isolées.
+
+**Justification :** Éviter la contamination du feedback de production et empêcher un scénario artificiel de déclencher une action destructive.
+
+**Résultat :** L'alerte de dégradation simulée est reçue et la décision `ROLLBACK_REFUSED_SIMULATION` est enregistrée. Aucun rollback automatique n'est tenté.
+
+**Preuves :**
+- `evidence/hamza/step14/scenarios/comparison.md`
+- `evidence/hamza/step14/scenarios/performance_decisions.json`
+- `evidence/hamza/step14/scenarios/final_production_health.json`
+
+**Statut :** Validée.
+
+### Décision — Complémentarité du PSI et des métriques de performance
+
+**Décision :** Combiner le monitoring des distributions des données avec le suivi des performances basé sur les feedbacks.
+
+**Justification :** Une dérive de concept peut modifier la relation entre les variables et la cible sans modifier les distributions des variables.
+
+**Résultats :** Entre le scénario stable et le concept drift, le PSI reste identique sur les 21 variables, alors que le rappel passe de 78,05 % à 28,65 % et le score de Brier de 0,136381 à 0,587331.
+
+**Preuve :**
+`evidence/hamza/step14/scenarios/comparison.md`
+
+**Statut :** Validée expérimentalement.

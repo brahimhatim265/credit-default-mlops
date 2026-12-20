@@ -322,3 +322,20 @@ a été réalisée par Brahim sur son environnement local.
 | Notification reçue | Alertmanager | evidence/hamza/step14/scenarios/concept/alertmanager_alerts.json |
 | Décision opérationnelle | Webhook | evidence/hamza/step14/scenarios/performance_decisions.json |
 | Production préservée | API et MLflow | evidence/hamza/step14/scenarios/final_registry.txt |
+
+### Étape 14 — Alertes, décisions et rollback automatique (Hamza)
+
+| Exigence | Implémentation / preuve | Résultat |
+|---|---|---|
+| Alertes automatisées | `monitoring/prometheus/rules/alerts.yml` | Règles d'alerte implémentées |
+| Validation des règles | `monitoring/prometheus/rules/alerts_test.yml` | Tests des scénarios d'alerte |
+| Transmission des alertes | `monitoring/alertmanager/alertmanager.yml` | Notifications transmises au webhook |
+| Moteur de décision | `monitoring/webhook/decision_engine.py` | Décisions explicites et journalisées |
+| Rollback automatique sécurisé | `monitoring/webhook/rollback_controller.py` | Contrôles de sécurité et tests simulés |
+| Scénario stable | `evidence/hamza/step14/scenarios/stable/` | Rappel 78,05 %, Brier 0,136381 |
+| Dérive de population | `evidence/hamza/step14/scenarios/population/` | PSI maximal 0,201775 |
+| Dérive de concept | `evidence/hamza/step14/scenarios/concept/` | Rappel 28,65 %, Brier 0,587331 |
+| Comparaison des scénarios | `evidence/hamza/step14/scenarios/comparison.md` | Comparaison des 21 variables et des performances |
+| Refus du rollback simulé | `evidence/hamza/step14/scenarios/performance_decisions.json` | ROLLBACK_REFUSED_SIMULATION |
+| Protection de la production | `evidence/hamza/step14/scenarios/final_production_health.json` | API disponible, version 2 |
+| Préservation du registre | `evidence/hamza/step14/scenarios/final_registry.txt` | Production v2, staging v2, version précédente v1 |

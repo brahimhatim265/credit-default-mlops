@@ -701,3 +701,54 @@ indicateurs de diagnostic. Ils ne déclenchent pas encore
 d'action automatique.
 
 Les preuves sont disponibles dans evidence/hamza/step13/.
+
+### Alertmanager et moteur de décision
+
+Le dispositif de monitoring repose sur quatre composants :
+
+- **Prometheus** : collecte des métriques et évaluation
+  des règles d'alerte.
+- **Grafana** : visualisation des métriques du service,
+  des dérives et des performances du modèle.
+- **Alertmanager** : regroupement et transmission
+  des notifications.
+- **Decision Webhook** : authentification des alertes,
+  application des règles de décision, journalisation
+  et contrôle du rollback automatique.
+
+#### Accès aux services
+
+| Service | URL |
+|---|---|
+| API | http://localhost:8000/docs |
+| MLflow | http://localhost:5000 |
+| Prometheus | http://localhost:9090 |
+| Grafana | http://localhost:3000 |
+| Alertmanager | http://localhost:9093 |
+| Decision Webhook | http://localhost:8003/health |
+
+#### Démarrage du monitoring
+
+Le démarrage nécessite la configuration locale du
+secret d'authentification du webhook conformément
+aux instructions d'installation.
+
+Le secret ne doit jamais être versionné.
+
+```bash
+make monitoring-up
+```
+
+#### Sécurité du rollback automatique
+
+Le rollback automatique est désactivé par défaut.
+
+Son activation nécessite un feedback de production
+explicitement autorisé, des indicateurs de dégradation
+confirmés et une version précédente validée.
+
+Les notifications provenant de scénarios simulés
+ne peuvent pas modifier la production.
+
+Les preuves de validation sont disponibles dans
+`evidence/hamza/step14/`.

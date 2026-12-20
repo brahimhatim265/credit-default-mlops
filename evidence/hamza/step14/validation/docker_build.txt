@@ -1,0 +1,63 @@
+ Image credit-default-api:local Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.14kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 967B 0.0s done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.11-slim
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 250B 0.0s done
+#4 DONE 0.1s
+
+#5 [ 1/11] FROM docker.io/library/python:3.11-slim
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 39.50kB 0.3s done
+#6 DONE 0.3s
+
+#7 [ 2/11] WORKDIR /app
+#7 CACHED
+
+#8 [ 3/11] COPY requirements.txt .
+#8 CACHED
+
+#9 [ 4/11] RUN python -m pip install --no-cache-dir --upgrade pip     && python -m pip install --no-cache-dir -r requirements.txt
+#9 CACHED
+
+#10 [ 5/11] COPY common/ ./common/
+#10 CACHED
+
+#11 [ 6/11] COPY serving/ ./serving/
+#11 CACHED
+
+#12 [ 7/11] COPY scripts/ ./scripts/
+#12 DONE 0.2s
+
+#13 [ 8/11] COPY monitoring/__init__.py ./monitoring/__init__.py
+#13 DONE 0.2s
+
+#14 [ 9/11] COPY monitoring/webhook/ ./monitoring/webhook/
+#14 DONE 0.1s
+
+#15 [10/11] COPY configs/thresholds.yaml ./configs/thresholds.yaml
+#15 DONE 0.2s
+
+#16 [11/11] RUN mkdir -p /app/data/serving /app/data/feedback
+#16 DONE 0.6s
+
+#17 exporting to image
+#17 exporting layers
+#17 exporting layers 0.5s done
+#17 writing image sha256:0fbe6cf408da13709cc2aeb726abf0e913b3f36735cd89026ae04e3b81f09999 done
+#17 naming to docker.io/library/credit-default-api:local 0.0s done
+#17 DONE 0.6s
+
+#18 resolving provenance for metadata file
+#18 DONE 0.0s
+ Image credit-default-api:local Built 
