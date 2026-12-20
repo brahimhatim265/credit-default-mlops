@@ -2,6 +2,76 @@ name: credit-default-mlops
 
 services:
 
+  decision-webhook:
+    image: credit-default-api:local
+    restart: unless-stopped
+
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+
+    environment:
+      DECISION_DATABASE_PATH: /app/monitoring/data/decisions.db
+      WEBHOOK_TOKEN_FILE: /run/secrets/webhook-token
+
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      PRODUCTION_API_URL: http://api:8000
+      PROMETHEUS_URL: http://prometheus:9090
+
+      AUTO_ROLLBACK_ENABLED: "false"
+      TRUSTED_PRODUCTION_FEEDBACK: "false"
+
+    volumes:
+      - ../monitoring/data/webhook:/app/monitoring/data
+      - ../monitoring/data/webhook:/app/reports
+      - ../monitoring/data/webhook-token.txt:/run/secrets/webhook-token:ro
+
+    ports:
+      - "127.0.0.1:8003:8000"
+
+    command:
+      - uvicorn
+      - monitoring.webhook.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --workers
+      - "1"
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+    env_file:
+      - ../.env
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:9093:9093"
+
+    volumes:
+      - ../monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ../monitoring/data/webhook-token.txt:/run/secrets/webhook-token:ro
+      - alertmanager_data:/alertmanager
+
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+      - "--cluster.listen-address="
+
+    depends_on:
+      decision-webhook:
+        condition: service_healthy
+
   prometheus:
     image: prom/prometheus:v3.5.0
     restart: unless-stopped
@@ -11,6 +81,7 @@ services:
 
     volumes:
       - ../monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../monitoring/prometheus/rules:/etc/prometheus/rules:ro
       - prometheus_data:/prometheus
 
     command:
@@ -20,6 +91,7 @@ services:
 
     depends_on:
       - api
+      - alertmanager
 
   # Existing MLflow service from Brahim
   mlflow:
@@ -124,3 +196,4 @@ volumes:
   mlflow-data:
   prometheus_data:
   grafana_data:
+  alertmanager_data:

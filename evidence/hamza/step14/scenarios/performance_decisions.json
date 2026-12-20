@@ -1,0 +1,38 @@
+{
+  "decisions": [
+    {
+      "received_at": "2026-12-20T00:51:46.410945+00:00",
+      "fingerprint": "2779744d4a884e2db5093afba6028767",
+      "alert_name": "ModelPerformanceDegraded",
+      "alert_status": "firing",
+      "job": "credit-default-simulation",
+      "instance": "api-feedback-simulation:8000",
+      "model_version": "2",
+      "decision": "ROLLBACK_REFUSED_SIMULATION",
+      "reason": "Une simulation ne peut pas modifier la production"
+    },
+    {
+      "received_at": "2026-12-20T00:51:46.432031+00:00",
+      "fingerprint": "c8e6f75fca9a47ffa63f1d385a5017e4",
+      "alert_name": "ModelPerformanceDegraded",
+      "alert_status": "firing",
+      "job": "credit-default-api",
+      "instance": "api:8000",
+      "model_version": "2",
+      "decision": "ROLLBACK_DISABLED",
+      "reason": "Rollback automatique désactivé"
+    },
+    {
+      "received_at": "2026-12-20T01:50:15.532671+00:00",
+      "fingerprint": "d4067ca7fa815d54",
+      "alert_name": "ModelPerformanceDegraded",
+      "alert_status": "firing",
+      "job": "credit-default-simulation",
+      "instance": "api-feedback-simulation:8000",
+      "model_version": "2",
+      "decision": "ROLLBACK_REFUSED_SIMULATION",
+      "reason": "Une simulation ne peut pas modifier la production"
+    }
+  ],
+  "rollback_attempts": []
+}

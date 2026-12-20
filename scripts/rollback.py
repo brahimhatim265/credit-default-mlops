@@ -78,6 +78,7 @@ def rollback_model(
     reason: str,
     expected_current: str | None = None,
     dry_run: bool = False,
+    expected_target: str | None = None,
 ) -> bool:
     """Exécute le rollback et vérifie la version réellement servie."""
     current_version = "-"
@@ -94,6 +95,14 @@ def rollback_model(
             client,
             expected_current,
         )
+
+        if (
+            expected_target is not None
+            and previous_version != expected_target
+        ):
+            raise RuntimeError(
+                "La cible du rollback a changé"
+            )
 
         print(f"Production actuelle : v{current_version}")
         print(f"Version à restaurer : v{previous_version}")

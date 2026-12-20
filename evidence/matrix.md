@@ -289,3 +289,53 @@ a été réalisée par Brahim sur son environnement local.
 | Validation Docker Compose | docker compose config | evidence/hamza/step13/compose_validation.txt |
 | Absence de régression | make test-api | evidence/hamza/step13/api_tests.txt |
 | Qualité du code | make lint | evidence/hamza/step13/lint.txt |
+
+### Étape 14 — Webhook de décision (Hamza)
+
+| Exigence | Implémentation | Preuve |
+|---|---|---|
+| Webhook disponible | monitoring/webhook/main.py | evidence/hamza/step14/webhook_health.json |
+| Authentification du webhook | HTTP Bearer | evidence/hamza/step14/webhook_integration.txt |
+| Moteur de décision | monitoring/webhook/decision_engine.py | evidence/hamza/step14/webhook_tests.txt |
+| Réception des alertes | Alertmanager webhook_configs | evidence/hamza/step14/webhook_delivery_logs.txt |
+| Journalisation persistante | SQLite | evidence/hamza/step14/decision_journal.json |
+| Protection contre les doublons | Contrainte UNIQUE | evidence/hamza/step14/webhook_tests.txt |
+| Résolution des incidents | send_resolved | evidence/hamza/step14/decision_journal_after_resolution.json |
+| Persistance après redémarrage | Volume Docker | evidence/hamza/step14/decision_journal_after_restart.json |
+| Protection de la production | Séparation des environnements | evidence/hamza/step14/production_after_drift.json |
+| Tests de non-régression | make test-api | evidence/hamza/step14/webhook_api_tests.txt |
+| Qualité du code | Ruff | evidence/hamza/step14/webhook_lint.txt |
+| Contrôleur de rollback automatique | monitoring/webhook/rollback_controller.py | evidence/hamza/step14/automatic_rollback_tests.txt |
+| Vérification indépendante des métriques | API Prometheus | evidence/hamza/step14/automatic_rollback_tests.txt |
+| Volume minimal et représentation des classes | model_feedback_positive_count | evidence/hamza/step14/automatic_rollback_tests.txt |
+| Refus d'une cible factice réelle | MLflow Model Registry | evidence/hamza/step14/rollback_dummy_refusal.txt |
+| Refus des alertes simulées | Webhook de décision | evidence/hamza/step14/rollback_webhook_protection.txt |
+| Protection contre les tentatives répétées | rollback_attempts | evidence/hamza/step14/automatic_rollback_tests.txt |
+| Journalisation des résultats | SQLite | evidence/hamza/step14/rollback_decisions.json |
+| Non-régression du rollback manuel | scripts/rollback.py | evidence/hamza/step14/rollback_regression_tests.txt |
+| Changement de population | scripts/simulate_drift.py | evidence/hamza/step14/scenarios/population_tests.txt |
+| Scénario nominal avec le modèle réel | feedback_monitor.csv | evidence/hamza/step14/scenarios/stable/metrics.txt |
+| Changement de population observé | Scénario population | evidence/hamza/step14/scenarios/population/metrics.txt |
+| Dégradation simulée des performances | Scénario concept | evidence/hamza/step14/scenarios/concept/metrics.txt |
+| Comparaison des scénarios | Recall, Brier et PSI | evidence/hamza/step14/scenarios/comparison.md |
+| Alerte de performance | Prometheus | evidence/hamza/step14/scenarios/concept/prometheus_alerts.json |
+| Notification reçue | Alertmanager | evidence/hamza/step14/scenarios/concept/alertmanager_alerts.json |
+| Décision opérationnelle | Webhook | evidence/hamza/step14/scenarios/performance_decisions.json |
+| Production préservée | API et MLflow | evidence/hamza/step14/scenarios/final_registry.txt |
+
+### Étape 14 — Alertes, décisions et rollback automatique (Hamza)
+
+| Exigence | Implémentation / preuve | Résultat |
+|---|---|---|
+| Alertes automatisées | `monitoring/prometheus/rules/alerts.yml` | Règles d'alerte implémentées |
+| Validation des règles | `monitoring/prometheus/rules/alerts_test.yml` | Tests des scénarios d'alerte |
+| Transmission des alertes | `monitoring/alertmanager/alertmanager.yml` | Notifications transmises au webhook |
+| Moteur de décision | `monitoring/webhook/decision_engine.py` | Décisions explicites et journalisées |
+| Rollback automatique sécurisé | `monitoring/webhook/rollback_controller.py` | Contrôles de sécurité et tests simulés |
+| Scénario stable | `evidence/hamza/step14/scenarios/stable/` | Rappel 78,05 %, Brier 0,136381 |
+| Dérive de population | `evidence/hamza/step14/scenarios/population/` | PSI maximal 0,201775 |
+| Dérive de concept | `evidence/hamza/step14/scenarios/concept/` | Rappel 28,65 %, Brier 0,587331 |
+| Comparaison des scénarios | `evidence/hamza/step14/scenarios/comparison.md` | Comparaison des 21 variables et des performances |
+| Refus du rollback simulé | `evidence/hamza/step14/scenarios/performance_decisions.json` | ROLLBACK_REFUSED_SIMULATION |
+| Protection de la production | `evidence/hamza/step14/scenarios/final_production_health.json` | API disponible, version 2 |
+| Préservation du registre | `evidence/hamza/step14/scenarios/final_registry.txt` | Production v2, staging v2, version précédente v1 |

@@ -1,0 +1,129 @@
+{
+    "status": "success",
+    "data": {
+        "groups": [
+            {
+                "name": "credit-default-alerts",
+                "file": "/etc/prometheus/rules/alerts.yml",
+                "rules": [
+                    {
+                        "state": "inactive",
+                        "name": "ServiceUnavailable",
+                        "query": "up{job=\"credit-default-api\"} == 0",
+                        "duration": 30,
+                        "keepFiringFor": 0,
+                        "labels": {
+                            "action": "investigate_service",
+                            "severity": "critical"
+                        },
+                        "annotations": {
+                            "description": "La collecte Prometheus de l'API de production \u00e9choue.",
+                            "summary": "Service de production indisponible"
+                        },
+                        "alerts": [],
+                        "health": "ok",
+                        "evaluationTime": 0.000407844,
+                        "lastEvaluation": "2026-12-19T18:43:14.300549477Z",
+                        "type": "alerting"
+                    },
+                    {
+                        "state": "firing",
+                        "name": "HighDataDrift",
+                        "query": "(model_feature_drift{job=~\"credit-default-api|credit-default-simulation\"} >= 0.25) and on (job, instance) (model_drift_metrics_available == 1) and on (job, instance) (model_drift_reference_available == 1) and on (job, instance) (model_drift_sample_count >= 100) and on (job, instance) (up == 1)",
+                        "duration": 60,
+                        "keepFiringFor": 0,
+                        "labels": {
+                            "action": "investigate_drift",
+                            "severity": "warning"
+                        },
+                        "annotations": {
+                            "description": "La feature {{ $labels.feature }} pr\u00e9sente un PSI significatif.",
+                            "summary": "D\u00e9rive significative d\u00e9tect\u00e9e"
+                        },
+                        "alerts": [
+                            {
+                                "labels": {
+                                    "action": "investigate_drift",
+                                    "alertname": "HighDataDrift",
+                                    "feature": "LIMIT_BAL",
+                                    "instance": "api-feedback-simulation:8000",
+                                    "job": "credit-default-simulation",
+                                    "severity": "warning"
+                                },
+                                "annotations": {
+                                    "description": "La feature LIMIT_BAL pr\u00e9sente un PSI significatif.",
+                                    "summary": "D\u00e9rive significative d\u00e9tect\u00e9e"
+                                },
+                                "state": "firing",
+                                "activeAt": "2026-12-19T18:40:14.498967458Z",
+                                "value": "9.245082008684307e+00"
+                            },
+                            {
+                                "labels": {
+                                    "action": "investigate_drift",
+                                    "alertname": "HighDataDrift",
+                                    "feature": "AGE",
+                                    "instance": "api-feedback-simulation:8000",
+                                    "job": "credit-default-simulation",
+                                    "severity": "warning"
+                                },
+                                "annotations": {
+                                    "description": "La feature AGE pr\u00e9sente un PSI significatif.",
+                                    "summary": "D\u00e9rive significative d\u00e9tect\u00e9e"
+                                },
+                                "state": "firing",
+                                "activeAt": "2026-12-19T18:40:14.498967458Z",
+                                "value": "1.2739535795283288e+01"
+                            },
+                            {
+                                "labels": {
+                                    "action": "investigate_drift",
+                                    "alertname": "HighDataDrift",
+                                    "feature": "PAY_1",
+                                    "instance": "api-feedback-simulation:8000",
+                                    "job": "credit-default-simulation",
+                                    "severity": "warning"
+                                },
+                                "annotations": {
+                                    "description": "La feature PAY_1 pr\u00e9sente un PSI significatif.",
+                                    "summary": "D\u00e9rive significative d\u00e9tect\u00e9e"
+                                },
+                                "state": "firing",
+                                "activeAt": "2026-12-19T18:40:14.498967458Z",
+                                "value": "1.9757038076285333e+01"
+                            }
+                        ],
+                        "health": "ok",
+                        "evaluationTime": 0.001089461,
+                        "lastEvaluation": "2026-12-19T18:43:14.300964929Z",
+                        "type": "alerting"
+                    },
+                    {
+                        "state": "inactive",
+                        "name": "ModelPerformanceDegraded",
+                        "query": "((model_recall_feedback < 0.56) or (model_brier_feedback > 0.2)) and on (job, instance, model_version) (model_feedback_count >= 200) and on (job, instance, model_version) (model_info == 1) and on (job, instance) (model_feedback_metrics_available == 1) and on (job, instance) (up{job=~\"credit-default-api|credit-default-simulation\"} == 1)",
+                        "duration": 60,
+                        "keepFiringFor": 0,
+                        "labels": {
+                            "action": "evaluate_rollback",
+                            "severity": "critical"
+                        },
+                        "annotations": {
+                            "description": "Les performances de la version {{ $labels.model_version }} sont d\u00e9grad\u00e9es.",
+                            "summary": "D\u00e9gradation des performances du mod\u00e8le"
+                        },
+                        "alerts": [],
+                        "health": "ok",
+                        "evaluationTime": 0.000336504,
+                        "lastEvaluation": "2026-12-19T18:43:14.302063934Z",
+                        "type": "alerting"
+                    }
+                ],
+                "interval": 15,
+                "limit": 0,
+                "evaluationTime": 0.001918186,
+                "lastEvaluation": "2026-12-19T18:43:14.300485578Z"
+            }
+        ]
+    }
+}

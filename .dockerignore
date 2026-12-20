@@ -17,6 +17,7 @@ data/processed
 data/audit
 data/serving
 data/feedback
+monitoring/data/
 
 mlruns
 reports

@@ -1,0 +1,58 @@
+{
+    "status": "success",
+    "data": {
+        "alerts": [
+            {
+                "labels": {
+                    "action": "investigate_drift",
+                    "alertname": "HighDataDrift",
+                    "feature": "LIMIT_BAL",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation",
+                    "severity": "warning"
+                },
+                "annotations": {
+                    "description": "La feature LIMIT_BAL pr\u00e9sente un PSI significatif.",
+                    "summary": "D\u00e9rive significative d\u00e9tect\u00e9e"
+                },
+                "state": "firing",
+                "activeAt": "2026-12-19T18:40:14.498967458Z",
+                "value": "9.245082008684307e+00"
+            },
+            {
+                "labels": {
+                    "action": "investigate_drift",
+                    "alertname": "HighDataDrift",
+                    "feature": "AGE",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation",
+                    "severity": "warning"
+                },
+                "annotations": {
+                    "description": "La feature AGE pr\u00e9sente un PSI significatif.",
+                    "summary": "D\u00e9rive significative d\u00e9tect\u00e9e"
+                },
+                "state": "firing",
+                "activeAt": "2026-12-19T18:40:14.498967458Z",
+                "value": "1.2739535795283288e+01"
+            },
+            {
+                "labels": {
+                    "action": "investigate_drift",
+                    "alertname": "HighDataDrift",
+                    "feature": "PAY_1",
+                    "instance": "api-feedback-simulation:8000",
+                    "job": "credit-default-simulation",
+                    "severity": "warning"
+                },
+                "annotations": {
+                    "description": "La feature PAY_1 pr\u00e9sente un PSI significatif.",
+                    "summary": "D\u00e9rive significative d\u00e9tect\u00e9e"
+                },
+                "state": "firing",
+                "activeAt": "2026-12-19T18:40:14.498967458Z",
+                "value": "1.9757038076285333e+01"
+            }
+        ]
+    }
+}

@@ -238,3 +238,324 @@ l'intégration d'Alertmanager.
 
 Les tableaux de bord et la source de données sont
 provisionnés à partir des fichiers versionnés dans Git.
+
+## 5. Webhook de décision
+
+### Objectif
+
+Transformer les notifications Alertmanager en décisions
+opérationnelles explicites, persistantes et traçables.
+
+### Réception des notifications
+
+Le webhook est un service FastAPI indépendant du
+service de prédiction.
+
+Il reçoit les notifications Alertmanager sur la route
+POST /alerts avec authentification Bearer.
+
+Le token est stocké localement et n'est jamais
+versionné dans Git.
+
+### Décisions opérationnelles
+
+| Alerte ou condition | Décision |
+|---|---|
+| HighDataDrift | INVESTIGATE_DRIFT |
+| ServiceUnavailable | INVESTIGATE_SERVICE |
+| ModelPerformanceDegraded (production) | EVALUATE_ROLLBACK |
+| ModelPerformanceDegraded (simulation) | ROLLBACK_REFUSED_SIMULATION |
+| Alerte résolue | ALERT_RESOLVED |
+| Notification répétée | DUPLICATE_IGNORED |
+| Alerte inconnue | IGNORED |
+
+### Journalisation
+
+Les décisions sont enregistrées dans une base
+SQLite distincte de la base de prédiction.
+
+Chaque événement est identifié par son fingerprint,
+sa date de démarrage et son statut.
+
+Une contrainte d'unicité empêche l'exécution répétée
+de la décision lors des renvois de notifications.
+
+Le journal persiste après redémarrage du conteneur.
+
+### Sécurité et limites
+
+Les alertes provenant de l'environnement de simulation
+ne peuvent pas modifier l'alias production.
+
+Les décisions ne reposent pas directement sur le label
+action fourni par une notification.
+
+La dérive des données entraîne une investigation ou
+une recommandation de réentraînement.
+
+À ce stade, le rollback automatique n'est pas encore
+activé.
+
+Le transport HTTP et la gestion locale des secrets
+sont réservés à l'environnement académique.
+
+## 6. Rollback automatique contrôlé
+
+### Objectif
+
+Automatiser le retour arrière d'un modèle lorsque
+la dégradation de ses performances est confirmée
+et qu'une version précédente validée est disponible.
+
+### Conditions de déclenchement
+
+Le rollback automatique nécessite :
+
+- L'activation explicite de AUTO_ROLLBACK_ENABLED.
+- La confirmation de la provenance du feedback avec
+  TRUSTED_PRODUCTION_FEEDBACK.
+- Une alerte ModelPerformanceDegraded de production.
+- Une alerte active et récente.
+- La confirmation indépendante des métriques Prometheus.
+- Au minimum 200 observations labellisées.
+- Au minimum 30 labels positifs et 30 labels négatifs.
+- Un rappel inférieur à 0,56.
+- Un score de Brier supérieur à 0,20.
+- Une version cohérente avec la production actuelle.
+- Une cible précédente disponible, validée et non factice.
+
+Les seuils complémentaires constituent des choix
+expérimentaux de surveillance, non des seuils
+statistiquement validés pour une production bancaire.
+
+### Politique de décision
+
+Les alertes de performance utilisent une condition OU
+entre le rappel et le Brier.
+
+L'autorisation d'un rollback automatique utilise une
+condition ET, plus restrictive.
+
+Une dérive des données seule ne peut pas déclencher
+un rollback.
+
+Les alertes issues des simulations sont refusées.
+
+### Protection contre les répétitions
+
+Une table SQLite rollback_attempts conserve chaque
+tentative automatique autorisée.
+
+Une seule tentative est autorisée par version.
+
+Les tentatives STARTED ou FAILED non réconciliées
+bloquent les nouvelles opérations automatiques.
+
+### Procédure en cas d'échec
+
+1. Maintenir ou désactiver le rollback automatique.
+2. Vérifier la version réellement servie via GET /health.
+3. Vérifier les alias dans MLflow.
+4. Examiner le journal des décisions.
+5. Examiner le journal de release du webhook.
+6. Rétablir manuellement une situation cohérente.
+7. Documenter la résolution avant toute réactivation.
+
+Il ne faut pas supprimer le journal des tentatives
+pour contourner une protection.
+
+### Limites
+
+Le rollback automatique est désactivé par défaut.
+
+Les feedbacks simulés ne sont pas considérés comme
+des feedbacks de production authentiques.
+
+Le modèle factice ne constitue pas une cible
+acceptable pour un rollback automatique.
+
+Le chemin d'exécution automatique est testé avec
+des services simulés dans les tests unitaires.
+
+La réversibilité réelle du modèle a déjà été
+démontrée à l'étape 10.
+
+Les déploiements manuels et automatiques ne doivent
+pas être exécutés simultanément.
+
+Les opérations nécessitent une coordination de
+l'opérateur en l'absence de verrou distribué partagé.
+
+## 7. Scénarios de surveillance et de dérive
+
+Les scénarios sont réalisés sur une instance dédiée
+et une base SQLite distincte de la production.
+
+Le lot feedback_monitor.csv est réservé à
+l'évaluation des performances du modèle en service.
+
+### Scénario 1 : population nominale
+
+Sélection reproductible de 500 observations avec
+les variables et labels historiques inchangés.
+
+Ce scénario constitue la référence de comparaison.
+
+### Scénario 2 : changement de population
+
+Sélection sans remplacement de 500 observations,
+avec surreprésentation des clients présentant
+des retards de paiement importants.
+
+La proportion cible est de 60 %.
+
+Les variables et labels historiques sont conservés.
+
+Les effets attendus concernent la distribution
+des décisions, des scores et le taux de défaut
+observé.
+
+Une modification de la population ne signifie
+pas automatiquement une dégradation du modèle.
+
+### Scénario 3 : concept drift simulé
+
+Rejeu des mêmes observations que dans le scénario
+nominal, avec inversion artificielle des labels.
+
+Une inversion de 100 % est utilisée pour un
+test de résistance volontairement extrême.
+
+Les variables d'entrée et les scores restent
+inchangés.
+
+Le PSI seul ne permet donc pas de détecter cette
+dégradation simulée.
+
+Le rappel et le score de Brier permettent
+d'observer la dégradation des performances.
+
+### Décisions opérationnelles
+
+Une alerte de performance issue de la simulation
+entraîne la décision ROLLBACK_REFUSED_SIMULATION.
+
+Aucune modification de l'alias production n'est
+autorisée à partir de feedbacks simulés.
+
+Les données modifiées sont exclues du pipeline
+de réentraînement.
+
+### Preuves
+
+Les résultats mesurés sont disponibles dans :
+
+evidence/hamza/step14/scenarios/
+
+### Traitement des alertes et décisions opérationnelles
+
+Les alertes sont évaluées par Prometheus, transmises à
+Alertmanager, puis envoyées au service decision-webhook.
+
+Le webhook authentifie les notifications, identifie leur
+origine, applique les règles de décision et journalise
+les résultats dans une base SQLite.
+
+Le traitement est idempotent : une notification déjà
+traitée ne déclenche pas une nouvelle action.
+
+| Alerte | Condition principale | Action |
+|---|---|---|
+| ServiceUnavailable | Service de production indisponible | Investigation du service |
+| HighDataDrift | PSI supérieur ou égal à 0,25 avec un échantillon suffisant | Investigation des données |
+| ModelPerformanceDegraded | Rappel inférieur à 0,56 ou Brier supérieur à 0,20 | Investigation des performances |
+| Alerte résolue | Retour à un état normal | Journalisation de la résolution |
+
+Une alerte ne constitue pas à elle seule une autorisation
+de rollback.
+
+### Conditions du rollback automatique
+
+Le rollback automatique est soumis à des conditions
+cumulatives plus strictes que les seuils d'alerte :
+
+- activation explicite du rollback automatique ;
+- autorisation explicite du feedback de production ;
+- origine de l'alerte correspondant au service de production ;
+- existence d'une alerte de performance active ;
+- disponibilité de métriques récentes ;
+- au moins 200 feedbacks exploitables ;
+- au moins 30 observations positives et 30 négatives ;
+- rappel inférieur à 0,56 ET score de Brier supérieur à 0,20 ;
+- cohérence entre la version surveillée et la version
+  réellement servie ;
+- existence d'une version précédente validée,
+  disponible et non factice ;
+- absence de tentative de rollback déjà enregistrée
+  pour la version concernée.
+
+Si une condition n'est pas satisfaite, le rollback
+est refusé et le motif est journalisé.
+
+Les alertes provenant des instances de simulation
+ne sont jamais autorisées à modifier la production.
+
+Par défaut, le rollback automatique et l'utilisation
+du feedback de production sont désactivés.
+
+### Résultats des scénarios de surveillance
+
+| Indicateur | Stable | Population | Concept |
+|---|---:|---:|---:|
+| Nombre de feedbacks | 500 | 500 | 500 |
+| Version du modèle | 2 | 2 | 2 |
+| PSI maximal | 0,048819 | 0,201775 | 0,048819 |
+| Rappel | 78,05 % | 87,35 % | 28,65 % |
+| Brier | 0,136381 | 0,162924 | 0,587331 |
+| Taux d'acceptation | 59,20 % | 40,20 % | 59,20 % |
+| Taux de refus | 15,60 % | 31,40 % | 15,60 % |
+
+Le scénario stable respecte les seuils opérationnels.
+
+Le scénario de population présente une dérive modérée
+des variables liées aux retards de paiement, sans
+violation des seuils de performance.
+
+Le scénario de concept drift provoque une dégradation
+importante du rappel et du score de Brier, alors que
+les distributions des variables et des décisions
+restent identiques au scénario stable.
+
+Une alerte ModelPerformanceDegraded provenant de
+l'instance de simulation est reçue par le webhook.
+La décision ROLLBACK_REFUSED_SIMULATION est enregistrée.
+
+Aucune tentative de rollback automatique n'est enregistrée.
+La version 2 reste en production et l'API reste disponible.
+
+### Limites et précautions
+
+- Le concept drift est simulé par inversion intégrale
+  des labels. Il s'agit d'un scénario volontairement
+  extrême destiné à valider le dispositif de surveillance.
+
+- Les scénarios sont exécutés sur des instances isolées
+  et ne constituent pas du feedback réel de production.
+
+- Le chemin nominal du rollback automatique est couvert
+  par des tests avec des dépendances simulées.
+
+- Un rollback manuel réel a été démontré séparément
+  lors de l'étape 10.
+
+- Le rollback automatique réel vers une version
+  antérieure validée et non factice n'a pas été
+  démontré lors de cette expérimentation.
+
+- Un verrou distribué entre les opérations manuelles
+  et automatiques n'est pas implémenté. Leur exécution
+  concurrente doit être évitée.
+
+- Le dispositif constitue une démonstration MLOps
+  académique et non un système bancaire prêt à être
+  utilisé pour des décisions réelles de crédit.

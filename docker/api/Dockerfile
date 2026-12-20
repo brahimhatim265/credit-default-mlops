@@ -21,6 +21,10 @@ COPY serving/ ./serving/
 
 COPY scripts/ ./scripts/
 
+# Copy the monitoring decision webhook
+COPY monitoring/__init__.py ./monitoring/__init__.py
+COPY monitoring/webhook/ ./monitoring/webhook/
+
 # Copy the model decision thresholds
 COPY configs/thresholds.yaml ./configs/thresholds.yaml
 

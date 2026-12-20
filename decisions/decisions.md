@@ -459,3 +459,141 @@ L'intégration d'Alertmanager et du webhook de décision
 est prévue dans l'étape suivante.
 
 Preuves : evidence/hamza/step13/.
+
+### Mise en œuvre du webhook de décision — Hamza
+
+Référence : décision #26.
+
+Les notifications Alertmanager sont transmises à un
+service FastAPI dédié et authentifié.
+
+Le moteur de décision distingue les alertes relatives
+à la disponibilité, à la dérive des données et à la
+dégradation des performances.
+
+Les décisions sont conservées dans un journal SQLite
+persistant.
+
+L'identification des événements repose sur le
+fingerprint, la date de démarrage et le statut.
+
+Une contrainte d'unicité permet d'ignorer les
+notifications répétées, y compris après redémarrage.
+
+Les alertes simulées ne peuvent pas déclencher une
+modification de la production.
+
+Une dérive des données entraîne une investigation
+et non un rollback.
+
+L'exécution automatique du rollback sera intégrée
+après validation des mécanismes de protection.
+
+Preuves : evidence/hamza/step14/.
+
+### Sécurisation du rollback automatique — Hamza
+
+Référence : décision #26.
+
+Le webhook réutilise le mécanisme de rollback
+existant sans modifier les conditions de promotion.
+
+Les alertes ne suffisent pas à autoriser une action.
+
+Le contrôleur vérifie indépendamment les métriques
+Prometheus, la version active, le volume de feedback
+et la cible du registre MLflow.
+
+Le seuil minimal de feedback est fixé initialement
+à 200 observations, avec au moins 30 observations
+dans chaque classe.
+
+Le rollback automatique exige simultanément un
+rappel inférieur à 0,56 et un Brier supérieur à 0,20.
+
+Les modèles factices et non validés sont exclus
+des cibles de restauration automatique.
+
+Une réservation persistante protège contre
+l'exécution répétée d'un rollback.
+
+Une tentative interrompue ou échouée nécessite
+une intervention manuelle.
+
+Le rollback automatique demeure désactivé par
+défaut et les simulations ne modifient jamais
+l'alias de production.
+
+Preuves : evidence/hamza/step14/.
+
+### Validation des scénarios de monitoring — Hamza
+
+Référence : décisions #25, #26 et #43.
+
+Le modèle entraîné est évalué sur un lot de
+monitoring indépendant par identifiants.
+
+Le scénario nominal et le scénario concept drift
+utilisent le même échantillon et la même graine.
+
+Le scénario de changement de population modifie
+la représentativité des clients en retard de
+paiement sans modifier les données originales.
+
+L'inversion des labels constitue une simulation
+artificielle de concept drift.
+
+Les scénarios permettent de distinguer une dérive
+des distributions d'entrée d'une dégradation
+des performances du modèle.
+
+Les décisions opérationnelles sont journalisées
+sans modification de l'alias de production.
+
+Les résultats et limites expérimentales sont
+consignés dans le rapport de comparaison.
+
+Preuves : evidence/hamza/step14/scenarios/.
+
+### Décision — Séparation entre alerte et autorisation de rollback
+
+**Décision :** Une alerte de dégradation déclenche une investigation, mais n'autorise pas automatiquement un changement de version.
+
+**Justification :** Une alerte peut être causée par un échantillon insuffisant, une simulation, une erreur de collecte ou une dégradation temporaire.
+
+**Solution retenue :** Conditions de rollback cumulatives, vérification indépendante des métriques, contrôle de la version cible et journalisation des refus.
+
+**Preuves :**
+- `monitoring/webhook/rollback_controller.py`
+- `evidence/hamza/step14/scenarios/performance_decisions.json`
+- `evidence/hamza/step14/scenarios/final_registry.txt`
+
+**Statut :** Implémentée et testée, avec validation du chemin nominal automatique par simulation.
+
+### Décision — Isolation des scénarios de simulation
+
+**Décision :** Exécuter les scénarios de monitoring sur une instance API et une base de données isolées.
+
+**Justification :** Éviter la contamination du feedback de production et empêcher un scénario artificiel de déclencher une action destructive.
+
+**Résultat :** L'alerte de dégradation simulée est reçue et la décision `ROLLBACK_REFUSED_SIMULATION` est enregistrée. Aucun rollback automatique n'est tenté.
+
+**Preuves :**
+- `evidence/hamza/step14/scenarios/comparison.md`
+- `evidence/hamza/step14/scenarios/performance_decisions.json`
+- `evidence/hamza/step14/scenarios/final_production_health.json`
+
+**Statut :** Validée.
+
+### Décision — Complémentarité du PSI et des métriques de performance
+
+**Décision :** Combiner le monitoring des distributions des données avec le suivi des performances basé sur les feedbacks.
+
+**Justification :** Une dérive de concept peut modifier la relation entre les variables et la cible sans modifier les distributions des variables.
+
+**Résultats :** Entre le scénario stable et le concept drift, le PSI reste identique sur les 21 variables, alors que le rappel passe de 78,05 % à 28,65 % et le score de Brier de 0,136381 à 0,587331.
+
+**Preuve :**
+`evidence/hamza/step14/scenarios/comparison.md`
+
+**Statut :** Validée expérimentalement.

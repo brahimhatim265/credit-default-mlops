@@ -140,7 +140,8 @@ export-feedback:
 	@echo "Export disponible : $(FEEDBACK_OUTPUT)"
 
 monitoring-up:
-	$(COMPOSE) up -d mlflow api prometheus grafana
+	$(COMPOSE) build api
+	$(COMPOSE) up -d mlflow api prometheus grafana alertmanager decision-webhook
 
 monitoring-logs:
-	$(COMPOSE) logs -f prometheus grafana
+	$(COMPOSE) logs -f prometheus grafana alertmanager decision-webhook

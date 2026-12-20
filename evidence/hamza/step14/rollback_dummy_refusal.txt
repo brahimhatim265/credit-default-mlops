@@ -1,0 +1,4 @@
+Version de production : 2
+Version précédente : 1
+ROLLBACK: REFUSED — La cible du rollback est un modèle factice
+DUMMY TARGET PROTECTION: PASSED

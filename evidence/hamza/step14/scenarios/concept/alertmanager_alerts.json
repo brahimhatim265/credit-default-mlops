@@ -1,0 +1,32 @@
+[
+    {
+        "annotations": {
+            "description": "Les performances de la version 2 sont d\u00e9grad\u00e9es.",
+            "summary": "D\u00e9gradation des performances du mod\u00e8le"
+        },
+        "endsAt": "2026-12-20T01:55:14.498Z",
+        "fingerprint": "d4067ca7fa815d54",
+        "receivers": [
+            {
+                "name": "decision-webhook"
+            }
+        ],
+        "startsAt": "2026-12-20T01:49:59.498Z",
+        "status": {
+            "inhibitedBy": [],
+            "mutedBy": [],
+            "silencedBy": [],
+            "state": "active"
+        },
+        "updatedAt": "2026-12-20T01:51:20.491Z",
+        "generatorURL": "http://0ae3cfd63273:9090/graph?g0.expr=%28%28model_recall_feedback+%3C+0.56%29+or+%28model_brier_feedback+%3E+0.2%29%29+and+on+%28job%2C+instance%2C+model_version%29+%28model_feedback_count+%3E%3D+200%29+and+on+%28job%2C+instance%2C+model_version%29+%28model_info+%3D%3D+1%29+and+on+%28job%2C+instance%29+%28model_feedback_metrics_available+%3D%3D+1%29+and+on+%28job%2C+instance%29+%28up%7Bjob%3D~%22credit-default-api%7Ccredit-default-simulation%22%7D+%3D%3D+1%29&g0.tab=1",
+        "labels": {
+            "action": "evaluate_rollback",
+            "alertname": "ModelPerformanceDegraded",
+            "instance": "api-feedback-simulation:8000",
+            "job": "credit-default-simulation",
+            "model_version": "2",
+            "severity": "critical"
+        }
+    }
+]

@@ -17,6 +17,7 @@ mlflow.db
 # Sorties DVC générées (dvc.lock reste versionné)
 data/processed/*
 !data/processed/.gitkeep
+monitoring/data/
 
 # Grafana / Prometheus locaux
 monitoring/data/

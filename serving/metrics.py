@@ -107,6 +107,13 @@ class ServiceMetrics:
             registry=self.registry,
         )
 
+        self.feedback_positive_count = Gauge(
+            "model_feedback_positive_count",
+            "Nombre de labels positifs par version du modèle",
+            ["model_version"],
+            registry=self.registry,
+        )
+
         self.recall = Gauge(
             "model_recall_feedback",
             "Rappel calculé sur le feedback de monitoring",
