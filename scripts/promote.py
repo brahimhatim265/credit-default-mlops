@@ -58,6 +58,11 @@ RUN_INFO_PATH = Path("reports/last_train_run.json")
 CARD_PATH = card_module.CARD_PATH
 CARD_HINT = "run 'make audit' and 'make model-card' (or 'make pipeline') to produce a matching card"
 REUSED = " (verdict de la gate réutilisé)"
+# Step 9: tags written on the RUN by pipelines/retrain.py and copied on the registered VERSION.
+SCENARIO_TAGS = (
+    "scenario", "simulated_feedback", "feedback_sha256", "replay_log_sha256",
+    "retrain_set_sha256", "n_feedback_rows", "n_label_differences",
+)
 CONTRACT_VERSION = "1.2"
 LOG_HEADER = (
     "# Journal d'acceptation des candidats (gate qualité)\n\n"
@@ -236,6 +241,7 @@ def promote(
     now: datetime | None = None,
     verdict_fn=None,
     card_path: Path = CARD_PATH,
+    extra_tags: dict | None = None,
 ) -> int:
     """Get the verdict of the gate, then (only if it passed) register + `staging`.
 
@@ -298,6 +304,7 @@ def promote(
         "test_set_sha256": report["test_set_sha256"],
         "run_id": run_id,
         "contract_version": CONTRACT_VERSION,
+        **(extra_tags or {}),  # step 9: scenario tags copied from the run (see SCENARIO_TAGS)
     }
     version = None
     try:
@@ -385,6 +392,7 @@ def main(argv: list[str] | None = None) -> int:
             return None  # never evaluated: promote() calls the gate
         return gate_module.existing_verdict(run, backend.read_report(rid))
 
+    run_tags = backend.get_run(run_id).tags
     return promote(
         run_id,
         gate_fn=lambda rid: gate_module.run_gate(rid, backend=backend),
@@ -394,6 +402,7 @@ def main(argv: list[str] | None = None) -> int:
         decision_ref=args.decision_ref,
         repo_root=Path(__file__).resolve().parents[1],
         card_path=args.model_card,
+        extra_tags={key: run_tags[key] for key in SCENARIO_TAGS if key in run_tags},
     )
 
 
