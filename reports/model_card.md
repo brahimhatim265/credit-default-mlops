@@ -117,8 +117,8 @@ discrimination, et l'audit ne conclut ni à l'équité ni à son contraire. Limi
 
 - **Calibration proche de la limite de la règle** : écart maximal 0.048000 pour une limite de 0.050000, dans la zone
   des seuils (voir section 4).
-- **Marges de la gate** (mesure moins seuil) : `pr_auc_floor` +0.183406 ; `recall_at_threshold` +0.136482 ; `precision_at_threshold` +0.011739. La plus faible :
-  `precision_at_threshold` (+0.011739) ; c'est la condition qui s'écarterait le plus vite de son
+- **Marges de la gate** (mesure moins seuil) : `pr_auc_vs_production` +0.015000 ; `pr_auc_floor` +0.163406 ; `recall_at_threshold` +0.016482 ; `precision_at_threshold` +0.021739. La plus faible :
+  `pr_auc_vs_production` (+0.015000) ; c'est la condition qui s'écarterait le plus vite de son
   seuil avec un autre échantillon de test.
 - **Test à usage unique** : le même jeu de test fixe sert à tous les candidats (une évaluation par
   candidat, plus la lecture descriptive de l'audit) ; il ne sert pas à choisir le modèle.
