@@ -174,9 +174,14 @@ def environment_versions() -> dict:
 def load_sources(
     root: Path = Path("."), *, gate_metrics: Path | None = None, gate_report: Path | None = None,
     train_metrics: Path | None = None, table: Path | None = None, versions: dict | None = None,
-    calibration_report: Path | None = None,
+    calibration_report: Path | None = None, retrain_manifest: Path | None = None,
 ) -> dict:  # fmt: skip
-    """Read every source file. Raises ModelCardError if one is missing or inconsistent."""
+    """Read every source file. Raises ModelCardError if one is missing or inconsistent.
+
+    retrain_manifest (step 9): manifest written by pipelines/build_retrain_set.py. When given, the
+    card gets a section describing the retraining on SIMULATED feedback (filled from the manifest,
+    nothing typed by hand).
+    """
     root = Path(root)
     gate = _json(gate_metrics or root / GATE_METRICS_PATH)
     report = _json(gate_report or root / GATE_REPORT_PATH)
@@ -225,7 +230,48 @@ def load_sources(
         "split": parse_split_report(_read(root / SPLIT_REPORT_PATH)),
         "simulated": parse_simulated_table(_read(root / DECISIONS_PATH)),
         "fairness": fairness, "versions": versions or environment_versions(),
+        "retrain": retrain_context(retrain_manifest) if retrain_manifest else None,
     }  # fmt: skip
+
+
+RETRAIN_KEYS = (
+    "scenario", "n_train_rows", "n_feedback_rows_kept", "n_total_rows", "n_label_differences",
+    "retrain_set_sha256", "feedback_csv_sha256", "replay_log_sha256",
+)
+
+
+def retrain_context(manifest_path: Path) -> dict:
+    """Read the manifest of a retraining set (pipelines/build_retrain_set.py). Strict."""
+    manifest = _json(Path(manifest_path))
+    missing = [key for key in RETRAIN_KEYS if manifest.get(key) in (None, "")]
+    if missing or manifest.get("simulated_feedback") is not True:
+        raise ModelCardError(
+            f"{manifest_path} is not a valid retraining manifest (missing {missing}, "
+            "simulated_feedback must be true)"
+        )
+    return {key: manifest[key] for key in (*RETRAIN_KEYS, "simulated_feedback")}
+
+
+def retrain_section(retrain: dict) -> str:
+    """Section 10 of the card: where the training rows come from (simulated feedback)."""
+    return f"""## 10. Contexte de réentraînement (feedback simulé)
+
+Ce modèle n'est **pas** celui du pipeline principal : il a été réentraîné dans le scénario
+`{retrain['scenario']}` de l'étape 9 (boucle de vie), avec les mêmes hyperparamètres et la même
+graine, sur **{retrain['n_total_rows']} lignes** = {retrain['n_train_rows']} lignes du jeu
+d'entraînement + **{retrain['n_feedback_rows_kept']} lignes de feedback SIMULÉ** (rejeu d'un lot du
+jeu de données par l'API, décision #23 ; ce n'est pas du feedback de clients réels).
+
+- Labels du feedback différents de ceux du lot d'origine : {retrain['n_label_differences']}
+  (0 attendu pour le scénario nominal ; non nul dans le scénario dégradé, par construction).
+- SHA256 du jeu de réentraînement : `{retrain['retrain_set_sha256']}`.
+- SHA256 du CSV de feedback : `{retrain['feedback_csv_sha256']}` ; du journal de rejeu :
+  `{retrain['replay_log_sha256']}`.
+- La distribution de référence de la dérive (`reference_distribution.json`) décrit ce jeu de
+  réentraînement, pas le jeu d'entraînement seul.
+- La gate a évalué ce modèle sur le **même jeu de test fixe**, qui n'a jamais été mélangé au
+  feedback. Les chiffres de la section 5 ne disent rien de la performance en production réelle.
+"""
 
 
 # --- 2. the card (pure: a dict of sources in, text out) ---------------------------------------------
@@ -313,6 +359,7 @@ def render_card(src: dict) -> str:
     if src.get("status") != "passed":
         return NOT_PRODUCED_CARD
     train, gate = src["train_metrics"], src["test_metrics"]
+    retrain_text = ("\n" + retrain_section(src["retrain"])) if src.get("retrain") else ""
     split, thresholds, costs = src["split"], src["thresholds"], src["costs"]
     table = src["fairness"]
     overall = table[table["variable"] == audit.OVERALL].iloc[0]
@@ -462,7 +509,7 @@ discrimination, et l'audit ne conclut ni à l'équité ni à son contraire. Limi
 ## 9. Fonctionnalités simulées ou limitées
 
 {sim_rows}
-
+{retrain_text}
 {check_block(src)}
 """
     return validate_card(card)
@@ -529,12 +576,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--calibration-report", type=Path, default=None)
     parser.add_argument("--table", type=Path, default=None)
     parser.add_argument("--output", type=Path, default=CARD_PATH)
+    parser.add_argument("--retrain-manifest", type=Path, default=None,
+                        help="step 9: manifest of the retraining set (adds section 10)")  # fmt: skip
     args = parser.parse_args(argv)
     try:
         sources = load_sources(
             gate_metrics=args.gate_metrics, gate_report=args.gate_report,
             train_metrics=args.train_metrics, table=args.table,
-            calibration_report=args.calibration_report,
+            calibration_report=args.calibration_report, retrain_manifest=args.retrain_manifest,
         )  # fmt: skip
         text = render_card(sources)
     except ModelCardError as exc:

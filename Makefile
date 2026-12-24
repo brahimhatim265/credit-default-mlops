@@ -3,7 +3,7 @@ VENV := .venv
 COMPOSE := docker compose -f docker/docker-compose.yml
 MLFLOW_TRACKING_URI ?= http://localhost:5000
 
-.PHONY: setup mlflow-up mlflow-down lint pipeline pipeline-force compare-models split sample dummy-model train thresholds thresholds-write test-data test-model test-api test gate audit model-card promote demo-nominal demo-fail-data demo-fail-gate init-db export-feedback monitoring-up monitoring-logs
+.PHONY: setup mlflow-up mlflow-down lint pipeline pipeline-force compare-models split sample dummy-model train thresholds thresholds-write test-data test-model test-api test gate audit model-card promote demo-nominal demo-fail-data demo-fail-gate init-db export-feedback monitoring-up monitoring-logs feedback-csv retrain-set retrain-cv retrain
 
 # Start MLflow and the API
 up:
@@ -108,9 +108,45 @@ model-card:
 
 # RUN_ID optional: without it, the last candidate (reports/last_train_run.json) is promoted.
 # The model card (reports/model_card.md) is mandatory: promote.py refuses a run without a matching card.
+# Step 9: `make promote SCENARIO=<name>` promotes the candidate of reports/retrain/<name>/ (its own run
+# file and its own card). The run id is printed first. Only `staging` is set: `production` is B's.
+PROMOTE_RUN_INFO := $(if $(SCENARIO),reports/retrain/$(SCENARIO)/last_train_run.json,reports/last_train_run.json)
 promote:
 	@curl -sf $(MLFLOW_TRACKING_URI)/health >/dev/null || { echo "MLflow server not reachable at $(MLFLOW_TRACKING_URI): run 'make mlflow-up' first"; exit 1; }
-	MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) python -m scripts.promote $(if $(RUN_ID),--run-id $(RUN_ID),)
+	@echo "Run to promote (staging only): $(if $(RUN_ID),$(RUN_ID),$$(python -c "import json; print(json.load(open('$(PROMOTE_RUN_INFO)'))['run_id'])"))"
+	MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) python -m scripts.promote $(if $(RUN_ID),--run-id $(RUN_ID),) $(if $(SCENARIO),--run-info $(PROMOTE_RUN_INFO) --model-card reports/retrain/$(SCENARIO)/model_card.md,)
+
+# Step 9 (life loop). The feedback is SIMULATED (replay of a batch by the API). One scenario = one folder
+# data/feedback/<SCENARIO>/ holding feedback.csv (export of B for THAT scenario base) and ONE replay journal.
+SCENARIO ?=
+REPLAY_LOG ?= $(shell find data/feedback/$(SCENARIO) -name 'replay_log_*.csv' 2>/dev/null | sort)
+EXPECT ?= $(if $(filter degraded,$(SCENARIO)),rejected,passed)
+
+# A does not read the database: it validates the CSV exported by B (contract_model.md section 9).
+# B: make export-feedback FEEDBACK_CONTAINER=<container of the scenario> FEEDBACK_OUTPUT=data/feedback/<SCENARIO>/feedback.csv
+feedback-csv:
+	@test -n "$(SCENARIO)" || { echo "usage: make feedback-csv SCENARIO=<promotion|degraded|rollback>"; exit 2; }
+	@test -f data/feedback/$(SCENARIO)/feedback.csv || { echo "data/feedback/$(SCENARIO)/feedback.csv missing: ask B for 'make export-feedback FEEDBACK_CONTAINER=<scenario container> FEEDBACK_OUTPUT=data/feedback/$(SCENARIO)/feedback.csv'"; exit 2; }
+	python -m pipelines.validate_feedback_export data/feedback/$(SCENARIO)/feedback.csv $(if $(filter 1,$(words $(REPLAY_LOG))),--replay-log $(REPLAY_LOG),)
+
+# BATCH_LABELS: batch label(s) written in the journal for the retraining lot (default: feedback_train feedback_retrain;
+# simulate_drift.py writes feedback_monitor whatever its input: make retrain-set SCENARIO=degraded BATCH_LABELS=feedback_monitor).
+retrain-set:
+	@test -n "$(SCENARIO)" || { echo "usage: make retrain-set SCENARIO=<promotion|degraded>"; exit 2; }
+	@test "$(words $(REPLAY_LOG))" = "1" || { echo "exactly one replay journal replay_log_*.csv expected under data/feedback/$(SCENARIO)/ (found: '$(REPLAY_LOG)')"; exit 2; }
+	python -m pipelines.build_retrain_set --feedback-csv data/feedback/$(SCENARIO)/feedback.csv --replay-log $(REPLAY_LOG) --scenario $(SCENARIO) --output-dir data/feedback/$(SCENARIO) $(if $(BATCH_LABELS),--batch-labels $(BATCH_LABELS),)
+
+# Estimate the effect of the retraining set by cross-validation (no MLflow, the fixed test set is not read).
+retrain-cv:
+	@test -n "$(SCENARIO)" || { echo "usage: make retrain-cv SCENARIO=<name>"; exit 2; }
+	python -m pipelines.retrain cv --scenario $(SCENARIO)
+
+# Retrain, then the gate ONCE; audit and model card only if it passes. Never promotes. All outputs in reports/retrain/<SCENARIO>/.
+# EXPECT=passed|rejected|any: exit 0 only if the verdict is the expected one (the verdict itself is a result).
+retrain:
+	@curl -sf $(MLFLOW_TRACKING_URI)/health >/dev/null || { echo "MLflow server not reachable at $(MLFLOW_TRACKING_URI): run 'make mlflow-up' first"; exit 1; }
+	@test -n "$(SCENARIO)" || { echo "usage: make retrain SCENARIO=<promotion|degraded>"; exit 2; }
+	MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) python -m pipelines.retrain run --scenario $(SCENARIO) --expect $(EXPECT) --tracking-uri $(MLFLOW_TRACKING_URI)
 
 # The three demos: each succeeds (exit 0) when the EXPECTED behaviour is observed.
 demo-nominal:

@@ -1,0 +1,8 @@
+python -m pipelines.retrain cv --scenario degraded
+Out-of-fold metrics on the retraining set of 'degraded' (hist_gradient_boosting, 23250 rows; the fixed test set is not read):
+  cv_pr_auc: 0.529052   pipeline (train only) 0.555489   delta -0.026437
+  cv_roc_auc: 0.742672   pipeline (train only) 0.784568   delta -0.041896
+  cv_brier: 0.151978   pipeline (train only) 0.133218   delta +0.018760
+  cv_recall_at_threshold: 0.743789   pipeline (train only) 0.715178   delta +0.028611
+  cv_precision_at_threshold: 0.364068   pipeline (train only) 0.405964   delta -0.041896
+  cv_f1_at_threshold: 0.488853   pipeline (train only) 0.517930   delta -0.029077

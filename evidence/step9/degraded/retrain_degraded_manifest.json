@@ -1,0 +1,19 @@
+{
+  "accepted_batch_labels": [
+    "feedback_monitor"
+  ],
+  "feedback_csv_sha256": "c6c13af869c90c97f5dd16ec4211ea60a15a936dedc14d0dc6120a8b28f90196",
+  "label_mode": "degraded",
+  "n_feedback_rows_ignored": 0,
+  "n_feedback_rows_kept": 2250,
+  "n_journal_rows_ignored": 0,
+  "n_label_differences": 900,
+  "n_total_rows": 23250,
+  "n_train_rows": 21000,
+  "note": "feedback simulé : rejeu d'un lot du jeu de données par l'API (décision #23) ; ne représente pas des clients réels",
+  "replay_log_sha256": "2f26b2dacdd860ed99909b68271bd0cbe42bc5f635fb3945fc114d799430e869",
+  "retrain_set_sha256": "f27e5a417da9848f764d010fc278aa47ca5c00bd34c42e0eba7ecb628889a3cc",
+  "scenario": "degraded",
+  "simulated_feedback": true,
+  "train_csv_sha256": "501f006252453cb4b8da422bcc4f83aed30a2698b7457f8a161ee5f5d1411f0d"
+}

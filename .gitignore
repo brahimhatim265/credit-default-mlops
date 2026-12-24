@@ -27,3 +27,9 @@ monitoring/data/
 reports/last_train_run.json
 reports/data_quality_report.md
 reports/last_demo_run.json
+
+# Étape 9 : le feedback exporté, les journaux de rejeu et les jeux de réentraînement sont des preuves
+# archivées dans evidence/step9/ (copies), pas du code ; le run MLflow de chaque scénario est local.
+data/feedback/*
+!data/feedback/.gitkeep
+reports/retrain/*/last_train_run.json

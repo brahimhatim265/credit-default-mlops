@@ -86,7 +86,7 @@ def card_text(report: dict, **changes) -> str:
 
 
 def do_promote(tmp_path, result=None, error=None, registry=None, decision_ref="", verdict_fn=None,
-               card="consistent"):  # fmt: skip
+               card="consistent", extra_tags=None):  # fmt: skip
     """card: "consistent" (matches the run), "absent", or the text of the card to write."""
     registry = registry or FakeRegistry()
     card_path = tmp_path / "model_card.md"
@@ -109,7 +109,7 @@ def do_promote(tmp_path, result=None, error=None, registry=None, decision_ref=""
     code = promote.promote(
         "run-xyz", gate_fn=gate_fn, registry=registry, log_path=tmp_path / "acceptance_log.md",
         decision_ref=decision_ref, repo_root=REPO_ROOT, now=NOW, verdict_fn=verdict_fn,
-        card_path=card_path,
+        card_path=card_path, extra_tags=extra_tags,
     )  # fmt: skip
     return code, registry, seen
 
@@ -133,6 +133,24 @@ def test_passed_gate_registers_tags_and_sets_staging_only(tmp_path):
     assert tags["gate_status"] == "passed"
     assert tags["git_commit"] == "abc1234" and tags["test_set_sha256"] == "f" * 64
     assert "previous_production_version" not in tags  # that is release.py (person B)
+
+
+def test_scenario_tags_of_step_9_are_written_on_the_version(tmp_path):
+    scenario_tags = {key: f"value-{key}" for key in promote.SCENARIO_TAGS}
+    code, registry, _ = do_promote(tmp_path, make_result(True), extra_tags=scenario_tags)
+    assert code == 0
+    tags = registry.version_tags["2"]
+    assert all(tags[key] == f"value-{key}" for key in promote.SCENARIO_TAGS)
+    assert {"scenario", "simulated_feedback", "n_label_differences"} <= set(promote.SCENARIO_TAGS)
+    assert "previous_production_version" not in tags and registry.aliases["production"] == "1"
+
+
+def test_rejected_scenario_candidate_registers_nothing_and_logs_a_row(tmp_path):
+    scenario_tags = {key: "x" for key in promote.SCENARIO_TAGS}
+    code, registry, _ = do_promote(tmp_path, make_result(False), extra_tags=scenario_tags)
+    assert code == 1 and registry.n_versions == 1  # same number of versions before / after
+    assert not [c for c in registry.calls if c[0] in ("register", "set_alias")]
+    assert "rejetée" in log_rows(tmp_path)[0]
 
 
 def test_passed_gate_is_logged_with_version_alias_and_skipped_condition(tmp_path):

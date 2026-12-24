@@ -2,8 +2,7 @@
 
 Probabilités **out-of-fold** sur le train (21000 lignes), validation croisée stratifiée à
 5 plis, seed 42. Courbe : `reports/calibration_curve.png`
-(`calibration_curve` de scikit-learn, 10 intervalles de **même largeur** :
-les seuils 0,30 et 0,60 tombent sur des bords d'intervalles).
+(`calibration_curve` de scikit-learn, 10 intervalles de **même largeur**).
 
 Une probabilité est calibrée quand, parmi les clients à qui on prédit 30 %, environ 30 %
 font défaut. La courbe de fiabilité compare, par intervalle de probabilité prédite, la

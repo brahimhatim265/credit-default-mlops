@@ -1,10 +1,10 @@
 {
-  "run_id": "104543d692f64f38958c4a7f009de37a",
-  "model_uri": "models:/m-1a1f43e7303c438997caa2eb98f646df",
+  "run_id": "916af86955dc42618f3754836930b6b3",
+  "model_uri": "models:/m-50df3715916545b7865a8492658fdc4e",
   "model_type": "hist_gradient_boosting",
   "candidate_kind": null,
-  "created_at": "2026-12-06T21:15:52+00:00",
-  "git_commit": "b974bb8",
+  "created_at": "2026-12-21T00:05:17+00:00",
+  "git_commit": "046c551",
   "test_set_sha256": "6809328fd3ad4ef94f7caaa531b92cebf07d99cfc750af1a602f6666ac8213ce",
   "status": "passed",
   "decision_thresholds": {
@@ -12,9 +12,9 @@
     "reject_from": 0.4
   },
   "gate_config": {
-    "min_recall": 0.56,
-    "min_precision": 0.39,
-    "min_pr_auc": 0.36,
+    "min_recall": 0.68,
+    "min_precision": 0.38,
+    "min_pr_auc": 0.38,
     "tolerance_pr_auc": 0.015
   },
   "positive_definition": "score >= accept_below",
@@ -26,17 +26,17 @@
     "f1_at_threshold": 0.5095588235294117
   },
   "production_reference": {
-    "state": "dummy",
-    "version": "1",
-    "run_id": null,
-    "pr_auc": null,
-    "test_set_sha256": null
+    "state": "real",
+    "version": "4",
+    "run_id": "104543d692f64f38958c4a7f009de37a",
+    "pr_auc": 0.5434061678317641,
+    "test_set_sha256": "6809328fd3ad4ef94f7caaa531b92cebf07d99cfc750af1a602f6666ac8213ce"
   },
   "tests_run": {
     "passed": true,
     "returncode": 0,
     "command": "make test-data test-model",
-    "output_tail": "tests/model/test_features.py ...................                         [ 26%]\ntests/model/test_gate.py ............................................... [ 39%]\n.................................................                        [ 53%]\ntests/model/test_interface.py ....                                       [ 54%]\ntests/model/test_model_card.py .......................                   [ 60%]\ntests/model/test_model_card_integration.py ..                            [ 61%]\ntests/model/test_pipeline_definition.py ............                     [ 64%]\ntests/model/test_promote.py .......................                      [ 70%]\ntests/model/test_reference.py ..................                         [ 75%]\ntests/model/test_registry.py .......                                     [ 77%]\ntests/model/test_sensitive_columns_and_test_access.py ......             [ 79%]\ntests/model/test_smoke.py .                                              [ 79%]\ntests/model/test_thresholds.py .............................             [ 87%]\ntests/model/test_train.py ....................................           [ 98%]\ntests/model/test_train_integration.py .......                            [100%]\n\n=============================== warnings summary ===============================\ntests/model/test_model_card_integration.py::test_registered_version_exposes_both_files_to_a_new_process[model_card.md]\ntests/model/test_train_integration.py::test_run_has_params_metrics_and_tags\n  /home/lenovo/credit-default-mlops/.venv/lib/python3.11/site-packages/mlflow/types/utils.py:440: UserWarning: Hint: Inferred schema contains integer column(s). Integer columns in Python cannot represent missing values. If your input data contains missing values at inference time, it will be encoded as floats and will cause a schema enforcement error. The best way to avoid this problem is to infer the model schema based on a realistic data sample (training dataset) that includes missing values. Alternatively, you can declare integer columns as doubles (float64) whenever these columns may have missing values. See `Handling Integers With Missing Values <https://www.mlflow.org/docs/latest/models.html#handling-integers-with-missing-values>`_ for more details.\n    warnings.warn(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n================= 358 passed, 2 warnings in 305.85s (0:05:05) ==================\nmake[1]: Leaving directory '/home/lenovo/credit-default-mlops'"
+    "output_tail": "tests/model/test_integration_tools.py .........................          [ 55%]\ntests/model/test_interface.py ....                                       [ 56%]\ntests/model/test_model_card.py .......................                   [ 61%]\ntests/model/test_model_card_integration.py ..                            [ 62%]\ntests/model/test_pipeline_definition.py ............                     [ 65%]\ntests/model/test_promote.py .........................                    [ 70%]\ntests/model/test_reference.py ..................                         [ 75%]\ntests/model/test_registry.py .......                                     [ 76%]\ntests/model/test_registry_assertions.py ........                         [ 78%]\ntests/model/test_retrain_chain.py .............                          [ 81%]\ntests/model/test_sensitive_columns_and_test_access.py ......             [ 83%]\ntests/model/test_smoke.py .                                              [ 83%]\ntests/model/test_thresholds.py .............................             [ 90%]\ntests/model/test_train.py ....................................           [ 98%]\ntests/model/test_train_integration.py .......                            [100%]\n\n=============================== warnings summary ===============================\ntests/model/test_model_card_integration.py::test_registered_version_exposes_both_files_to_a_new_process[model_card.md]\ntests/model/test_train_integration.py::test_run_has_params_metrics_and_tags\n  /home/lenovo/credit-default-mlops/.venv/lib/python3.11/site-packages/mlflow/types/utils.py:440: UserWarning: Hint: Inferred schema contains integer column(s). Integer columns in Python cannot represent missing values. If your input data contains missing values at inference time, it will be encoded as floats and will cause a schema enforcement error. The best way to avoid this problem is to infer the model schema based on a realistic data sample (training dataset) that includes missing values. Alternatively, you can declare integer columns as doubles (float64) whenever these columns may have missing values. See `Handling Integers With Missing Values <https://www.mlflow.org/docs/latest/models.html#handling-integers-with-missing-values>`_ for more details.\n    warnings.warn(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n================= 431 passed, 2 warnings in 190.19s (0:03:10) ==================\nmake[1]: Leaving directory '/home/lenovo/credit-default-mlops'"
   },
   "conditions": [
     {
@@ -44,40 +44,40 @@
       "name": "pr_auc_vs_production",
       "label": "PR-AUC ≥ PR-AUC de la production − tolérance",
       "measured": 0.5434061678317641,
-      "threshold": null,
+      "threshold": 0.5284061678317641,
       "comparator": ">=",
-      "status": "skipped",
-      "reason": "condition SAUTÉE (ni réussie ni échouée) : la version 1 en production est le modèle factice (dummy=true, sans métriques) : ce n'est pas une référence"
+      "status": "passed",
+      "reason": "valeur mesurée 0.543406 ≥ seuil 0.528406 (production v4 : 0.543406 − tolérance 0.015000)"
     },
     {
       "number": 2,
       "name": "pr_auc_floor",
       "label": "PR-AUC ≥ plancher absolu",
       "measured": 0.5434061678317641,
-      "threshold": 0.36,
+      "threshold": 0.38,
       "comparator": ">=",
       "status": "passed",
-      "reason": "valeur mesurée 0.543406 ≥ seuil 0.360000"
+      "reason": "valeur mesurée 0.543406 ≥ seuil 0.380000"
     },
     {
       "number": 3,
       "name": "recall_at_threshold",
       "label": "Rappel ≥ minimum (positif = score ≥ accept_below)",
       "measured": 0.6964824120603015,
-      "threshold": 0.56,
+      "threshold": 0.68,
       "comparator": ">=",
       "status": "passed",
-      "reason": "valeur mesurée 0.696482 ≥ seuil 0.560000"
+      "reason": "valeur mesurée 0.696482 ≥ seuil 0.680000"
     },
     {
       "number": 4,
       "name": "precision_at_threshold",
       "label": "Précision ≥ minimum (positif = score ≥ accept_below)",
       "measured": 0.4017391304347826,
-      "threshold": 0.39,
+      "threshold": 0.38,
       "comparator": ">=",
       "status": "passed",
-      "reason": "valeur mesurée 0.401739 ≥ seuil 0.390000"
+      "reason": "valeur mesurée 0.401739 ≥ seuil 0.380000"
     },
     {
       "number": 5,
