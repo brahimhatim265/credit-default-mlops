@@ -151,13 +151,17 @@ Recharge le modèle `credit_default_model@<MODEL_ALIAS>` (par défaut `productio
 {
   "status": "reloaded",
   "previous_version": "2",
-  "model_version": "3"
+  "model_version": "4"
 }
 ```
 
 **Règle de sûreté** : le rechargement est **atomique**. Si le chargement du nouveau modèle échoue (alias absent, artefact illisible, signature incompatible), l'API **garde l'ancien modèle en service** et répond 500 `reload_failed`.
 
 **Erreurs** : 401 `unauthorized` (jeton absent ou invalide), 500 `reload_failed`.
+
+> Les versions de modèle présentées dans les exemples sont
+> indicatives. La version réellement utilisée dépend du registre
+> MLflow local et de l'alias `production`.
 
 ### 3.5 `GET /metrics`
 
@@ -173,7 +177,8 @@ accept_below <= p < reject_from     -> "review"
 p >= reject_from                    -> "reject"
 ```
 
-Valeurs provisoires : `accept_below = 0.30`, `reject_from = 0.60`, à remplacer en J2 par les valeurs issues de la matrice de coûts (décision #15, section 7 du journal). Le fichier doit vérifier `0 < accept_below < reject_from < 1` au chargement, sinon l'API refuse de démarrer.
+Valeurs retenues : `accept_below = 0.18` et `reject_from = 0.40`,déterminées à partir de la matrice de coûts (décision #15, section 7 du journal).
+Le fichier de configuration doit vérifier `0 < accept_below < reject_from < 1` au chargement, sinon l'API refuse de démarrer.
 
 ## 5. Format d'erreur et codes HTTP
 
