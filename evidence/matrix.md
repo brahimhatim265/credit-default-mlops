@@ -339,3 +339,19 @@ a été réalisée par Brahim sur son environnement local.
 | Refus du rollback simulé | `evidence/hamza/step14/scenarios/performance_decisions.json` | ROLLBACK_REFUSED_SIMULATION |
 | Protection de la production | `evidence/hamza/step14/scenarios/final_production_health.json` | API disponible, version 2 |
 | Préservation du registre | `evidence/hamza/step14/scenarios/final_registry.txt` | Production v2, staging v2, version précédente v1 |
+
+## Étape 9 : boucle de vie (feedback simulé)
+
+Statut : scénarios 1 à 3 exécutés les 2026-12-21 et 2026-12-24 ; sorties dans `evidence/step9/`. Les captures d'écran de Prometheus sont dans `evidence/step9/rollback/`. La répétition à blanc faite pendant le développement n'est **pas** une preuve (#66). Tout le feedback est **simulé** (#23, #25).
+
+| Exigence | Fichier | Commande | Résultat attendu | Capture |
+|---|---|---|---|---|
+| Planchers de la gate rouverts avant tout candidat (#59) | `configs/gate.yaml`, `decisions/decisions.md` | lecture | 0.68 / 0.38 / 0.38, tolérance 0.015 | — |
+| Outils testés sans MLflow ni API | `evidence/step9/make_test_output.txt` | `make lint test-data test-model` | verts | à ajouter |
+| Export de B valide (contrat §9) (#60) | `evidence/step9/<scénario>/feedback_csv.txt` | `make feedback-csv SCENARIO=<scénario>` | `PASSED` | à ajouter |
+| Jeu de réentraînement + manifeste (#61) | `evidence/step9/<scénario>/retrain_set.txt` | `make retrain-set SCENARIO=<scénario>` | lignes train + feedback, SHA256, 0 label différent (nominal) | à ajouter |
+| Estimation hors-échantillon avant la gate (#62) | `evidence/step9/<scénario>/cv_estimate.json` | `make retrain-cv SCENARIO=<scénario>` | métriques CV vs production | à ajouter |
+| Scénario 1 : candidat promu en `staging` (#64) | `evidence/step9/promotion/` | `make retrain SCENARIO=promotion` puis `make promote SCENARIO=promotion` | gate `PASSED`, carte avec section 10, tags de scénario | à ajouter |
+| Scénario 2 : candidat dégradé rejeté (#62) | `evidence/step9/degraded/` | `make retrain SCENARIO=degraded` | gate `REJECTED`, registre inchangé, ligne « rejetée » dans `reports/acceptance_log.md` | à ajouter |
+| Scénario 3 : rollback manuel (#65) | `evidence/step9/rollback/` | alerte, décision, `rollback.py`, `show_registry --expect`, `scripts/feedback_metrics.py` | `production` revenue à la version précédente | à ajouter |
+| `dvc status` propre | `evidence/step9/dvc_status.txt` | `dvc status` | `Data and pipelines are up to date` | à ajouter |

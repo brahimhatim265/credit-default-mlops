@@ -1,0 +1,8 @@
+{
+  "cv_pr_auc": 0.5290524138969387,
+  "cv_roc_auc": 0.7426722780280861,
+  "cv_brier": 0.15197828994138188,
+  "cv_recall_at_threshold": 0.7437885462555066,
+  "cv_precision_at_threshold": 0.3640676211833707,
+  "cv_f1_at_threshold": 0.4888528577219295
+}

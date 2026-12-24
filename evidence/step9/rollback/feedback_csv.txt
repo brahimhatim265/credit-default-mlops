@@ -1,0 +1,5 @@
+python -m pipelines.validate_feedback_export data/feedback/rollback/feedback.csv --replay-log data/feedback/rollback/concept/20261223T211454Z_39451a06/replay_log_feedback_monitor.csv
+EXPORT CHECK: PASSED, 2250 rows, columns = contract section 9
+  model_version: {'5': 2250}
+  sha256: f23aa17ff7f75ea251d2f0fc18f17cf6f712b166f65dca82a6928b68706f4ffb
+  feedback is SIMULATED (replay of a batch of the dataset, decision #23)

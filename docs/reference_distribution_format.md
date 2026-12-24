@@ -108,3 +108,10 @@ La forme `models:/credit_default_model/<version>/reference_distribution.json` ma
 régression logistique) **n'ont pas ce fichier** : le téléchargement échoue pour elles. Seules les
 versions promues à partir de l'étape 6 l'ont. Comme le dossier du modèle est immuable après coup, le
 fichier ne peut pas être « corrigé » dans une version existante : il faut un nouveau candidat.
+
+## Candidats de l'étape 9 (feedback simulé)
+
+Pour un candidat de scénario (`make retrain SCENARIO=<nom>`), `reference_distribution.json` est calculé sur
+le **jeu de réentraînement** (train + feedback **simulé**, décision #63), pas sur le train seul. Le format
+du fichier ne change pas. Les tags de la version (`scenario`, `simulated_feedback`, SHA256 du jeu) disent
+d'où il vient.

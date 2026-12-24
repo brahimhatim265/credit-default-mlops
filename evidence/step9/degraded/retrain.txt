@@ -1,0 +1,42 @@
+MLFLOW_TRACKING_URI=http://localhost:5000 python -m pipelines.retrain run --scenario degraded --expect rejected --tracking-uri http://localhost:5000
+== Scenario degraded: SIMULATED feedback, 2250 rows, 900 label difference(s) ==
+== All reports go to reports/retrain/degraded/ (nothing tracked by DVC is written) ==
+
+-- reference_distribution of the RETRAINING set
+OK: reports/retrain/degraded/reference_distribution.json written (23250 rows, 14 binned features, 7 categorical features)
+
+-- training
+Out-of-fold metrics (cross-validation on train.csv, NOT the test set):
+  cv_pr_auc = 0.529052
+  cv_roc_auc = 0.742672
+  cv_brier = 0.151978
+  cv_recall_at_threshold = 0.743789
+  cv_precision_at_threshold = 0.364068
+  cv_f1_at_threshold = 0.488853
+NOTE: cv_roc_auc = 0.743 is outside the indicative range (0.75-0.78); not a leak (< 0.85), but to be reported as is.
+Metrics file (deterministic, tracked by DVC): reports/retrain/degraded/train_metrics.json
+Calibration: max gap in the threshold zone = 0.0210, recalibration needed = False, applied = none
+OK: run logged in experiment 'credit-default' (not registered, no alias touched)
+MLflow URL: http://localhost:5000   run id: 5dcf6345920a41c58202d14c7ebd6566
+Model URI: models:/m-f61c9b9229f24e30bafd78ecaa2fc1c2
+Run id written in reports/retrain/degraded/last_train_run.json
+
+-- quality gate (one evaluation, fixed test set)
+Gate: REJECTED (run 5dcf6345920a41c58202d14c7ebd6566)
+  [passed ] condition 1 - PR-AUC ≥ PR-AUC de la production − tolérance: valeur mesurée 0.543320 ≥ seuil 0.533925 (production v5 : 0.548925 − tolérance 0.015000)
+  [passed ] condition 2 - PR-AUC ≥ plancher absolu: valeur mesurée 0.543320 ≥ seuil 0.380000
+  [passed ] condition 3 - Rappel ≥ minimum (positif = score ≥ accept_below): valeur mesurée 0.773869 ≥ seuil 0.680000
+  [failed ] condition 4 - Précision ≥ minimum (positif = score ≥ accept_below): valeur mesurée 0.354186 < seuil 0.380000
+  [passed ] condition 5 - Tests de données et de modèle verts: `make test-data test-model` : code de sortie 0
+Report: reports/retrain/degraded/gate_report.json and reports/retrain/degraded/gate_report.md
+Metrics: reports/retrain/degraded/gate_metrics.json
+
+-- acceptance log (rejected: nothing is registered)
+The gate already evaluated this run: its verdict is reused (the test set is NOT read again).
+Gate: REJECTED (run 5dcf6345920a41c58202d14c7ebd6566)
+
+REJECTED: nothing registered, no alias touched. Failed condition(s):
+  - condition 4 (Précision ≥ minimum (positif = score ≥ accept_below)): measured 0.354186, threshold >= 0.380000
+Proof of non-promotion: run tagged gate_status=rejected + artifact gate_report.json
+
+RESULT: candidate 5dcf6345920a41c58202d14c7ebd6566 REJECTED by the gate. Registry untouched. Proof: run tagged gate_status=rejected + reports/retrain/degraded/gate_report.json

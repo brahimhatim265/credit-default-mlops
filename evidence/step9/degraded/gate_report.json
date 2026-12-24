@@ -1,0 +1,93 @@
+{
+  "run_id": "5dcf6345920a41c58202d14c7ebd6566",
+  "model_uri": "models:/m-f61c9b9229f24e30bafd78ecaa2fc1c2",
+  "model_type": "hist_gradient_boosting",
+  "candidate_kind": null,
+  "created_at": "2026-12-21T12:15:44+00:00",
+  "git_commit": "1111ef7",
+  "test_set_sha256": "6809328fd3ad4ef94f7caaa531b92cebf07d99cfc750af1a602f6666ac8213ce",
+  "status": "rejected",
+  "decision_thresholds": {
+    "accept_below": 0.18,
+    "reject_from": 0.4
+  },
+  "gate_config": {
+    "min_recall": 0.68,
+    "min_precision": 0.38,
+    "min_pr_auc": 0.38,
+    "tolerance_pr_auc": 0.015
+  },
+  "positive_definition": "score >= accept_below",
+  "test_metrics": {
+    "pr_auc": 0.5433203273483758,
+    "brier": 0.13692694743140016,
+    "recall_at_threshold": 0.7738693467336684,
+    "precision_at_threshold": 0.35418583256669733,
+    "f1_at_threshold": 0.48595771536762383
+  },
+  "production_reference": {
+    "state": "real",
+    "version": "5",
+    "run_id": "2832f85fd8664fb19894ad35b6349737",
+    "pr_auc": 0.5489246973377753,
+    "test_set_sha256": "6809328fd3ad4ef94f7caaa531b92cebf07d99cfc750af1a602f6666ac8213ce"
+  },
+  "tests_run": {
+    "passed": true,
+    "returncode": 0,
+    "command": "make test-data test-model",
+    "output_tail": "tests/model/test_integration_tools.py .........................          [ 55%]\ntests/model/test_interface.py ....                                       [ 56%]\ntests/model/test_model_card.py .......................                   [ 61%]\ntests/model/test_model_card_integration.py ..                            [ 62%]\ntests/model/test_pipeline_definition.py ............                     [ 65%]\ntests/model/test_promote.py .........................                    [ 70%]\ntests/model/test_reference.py ..................                         [ 75%]\ntests/model/test_registry.py .......                                     [ 76%]\ntests/model/test_registry_assertions.py ........                         [ 78%]\ntests/model/test_retrain_chain.py .............                          [ 81%]\ntests/model/test_sensitive_columns_and_test_access.py ......             [ 83%]\ntests/model/test_smoke.py .                                              [ 83%]\ntests/model/test_thresholds.py .............................             [ 90%]\ntests/model/test_train.py ....................................           [ 98%]\ntests/model/test_train_integration.py .......                            [100%]\n\n=============================== warnings summary ===============================\ntests/model/test_model_card_integration.py::test_registered_version_exposes_both_files_to_a_new_process[model_card.md]\ntests/model/test_train_integration.py::test_run_has_params_metrics_and_tags\n  /home/lenovo/credit-default-mlops/.venv/lib/python3.11/site-packages/mlflow/types/utils.py:440: UserWarning: Hint: Inferred schema contains integer column(s). Integer columns in Python cannot represent missing values. If your input data contains missing values at inference time, it will be encoded as floats and will cause a schema enforcement error. The best way to avoid this problem is to infer the model schema based on a realistic data sample (training dataset) that includes missing values. Alternatively, you can declare integer columns as doubles (float64) whenever these columns may have missing values. See `Handling Integers With Missing Values <https://www.mlflow.org/docs/latest/models.html#handling-integers-with-missing-values>`_ for more details.\n    warnings.warn(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n================= 431 passed, 2 warnings in 175.05s (0:02:55) ==================\nmake[1]: Leaving directory '/home/lenovo/credit-default-mlops'"
+  },
+  "conditions": [
+    {
+      "number": 1,
+      "name": "pr_auc_vs_production",
+      "label": "PR-AUC ≥ PR-AUC de la production − tolérance",
+      "measured": 0.5433203273483758,
+      "threshold": 0.5339246973377753,
+      "comparator": ">=",
+      "status": "passed",
+      "reason": "valeur mesurée 0.543320 ≥ seuil 0.533925 (production v5 : 0.548925 − tolérance 0.015000)"
+    },
+    {
+      "number": 2,
+      "name": "pr_auc_floor",
+      "label": "PR-AUC ≥ plancher absolu",
+      "measured": 0.5433203273483758,
+      "threshold": 0.38,
+      "comparator": ">=",
+      "status": "passed",
+      "reason": "valeur mesurée 0.543320 ≥ seuil 0.380000"
+    },
+    {
+      "number": 3,
+      "name": "recall_at_threshold",
+      "label": "Rappel ≥ minimum (positif = score ≥ accept_below)",
+      "measured": 0.7738693467336684,
+      "threshold": 0.68,
+      "comparator": ">=",
+      "status": "passed",
+      "reason": "valeur mesurée 0.773869 ≥ seuil 0.680000"
+    },
+    {
+      "number": 4,
+      "name": "precision_at_threshold",
+      "label": "Précision ≥ minimum (positif = score ≥ accept_below)",
+      "measured": 0.35418583256669733,
+      "threshold": 0.38,
+      "comparator": ">=",
+      "status": "failed",
+      "reason": "valeur mesurée 0.354186 < seuil 0.380000"
+    },
+    {
+      "number": 5,
+      "name": "tests_green",
+      "label": "Tests de données et de modèle verts",
+      "measured": 1.0,
+      "threshold": 1.0,
+      "comparator": "==",
+      "status": "passed",
+      "reason": "`make test-data test-model` : code de sortie 0"
+    }
+  ]
+}

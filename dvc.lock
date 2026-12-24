@@ -264,8 +264,8 @@ stages:
       size: 101
     - path: decisions/decisions.md
       hash: md5
-      md5: 35256fc1dd1a7f62f3b3982765c0b79a
-      size: 65219
+      md5: 18496f2a9abb0f0c6c7377373d59a297
+      size: 67300
     - path: docs/data_dictionary.md
       hash: md5
       md5: 1c774fd1b963faf9eb58f220e2c797cc
