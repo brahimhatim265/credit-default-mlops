@@ -1,4 +1,50 @@
 # credit-default-mlops
+
+<!-- presentation:start -->
+> Cycle de vie MLOps d'un modèle de risque de crédit : données tracées, pipeline reproductible, barrière de qualité avant toute promotion, service FastAPI, monitoring et retour arrière. **Rapport complet : [`docs/rapport.md`](docs/rapport.md).**
+
+## Présentation
+
+**Le projet.** Pour chaque demande de crédit, le service estime la probabilité que le client fasse défaut le mois suivant, puis décide : **accepter**, **faire examiner** par un analyste, ou **refuser**. Le modèle (HistGradientBoosting) est entraîné sur le jeu public UCI *Default of Credit Card Clients*. Le but n'est pas la meilleure prédiction, mais la maîtrise du **cycle de vie** : entraînement reproductible, promotion contrôlée, surveillance et retour arrière.
+
+```
+ données brutes (UCI, SHA256) ─► make pipeline (DVC) : prepare ─► split ─► reference ─► train ─► gate ─► audit ─► model_card
+                                                                                    │          │
+                                                                  MLflow : runs, métriques, registre (alias staging / production)
+                                                                                               │
+          promote.py (gate réussie ─► staging) ─► release.py (test de fumée ─► production) ─► API FastAPI (/predict, /feedback, /health, /metrics)
+                                                                                               │
+                                                  Prometheus ─► Grafana · Alertmanager ─► webhook de décision ─► rollback.py
+```
+
+**Démarrer en trois commandes** (depuis WSL2, à la racine du dépôt ; Docker requis) :
+
+```bash
+make setup && source .venv/bin/activate   # environnement Python verrouillé
+make mlflow-up                             # serveur MLflow (suivi + registre) : http://localhost:5000
+make pipeline                              # données -> modèle -> barrière de qualité -> audit -> fiche du modèle
+```
+
+Pour le service et la surveillance : `make up` (API), puis `make monitoring-up` (Prometheus, Grafana, Alertmanager). Les trois démonstrations de la barrière de qualité : `make demo-nominal`, `make demo-fail-gate`, `make demo-fail-data`. Contrôles : `make lint test-data test-model test-api`.
+
+**Organisation du dépôt.**
+
+| Dossier | Contenu |
+|---|---|
+| `data/` | données brutes versionnées (non modifiées), sorties du pipeline |
+| `pipelines/`, `common/` | découpage, entraînement, barrière de qualité, audit d'équité, fiche du modèle ; prétraitement partagé avec l'API |
+| `configs/` | seuils de décision, coûts, valeurs de la barrière de qualité (sources uniques) |
+| `scripts/` | promotion, mise en production, retour arrière, rejeu du feedback, simulation de dérive, vérifications |
+| `serving/`, `docker/`, `monitoring/` | API, conteneurs, Prometheus, Grafana, Alertmanager, webhook |
+| `tests/` | tests de données, de modèle et d'API |
+| `reports/`, `evidence/` | rapports générés ; preuves (index : `evidence/matrix.md`) |
+| `docs/`, `decisions/` | documentation et rapport ; journal de bord technique du binôme |
+
+**Qui a fait quoi.** Brahim : données, modèle, registre, barrière de qualité, audit d'équité. Hamza : API, conteneurs, intégration continue, monitoring, scripts de mise en production et de retour arrière.
+
+**À savoir.** Le feedback et les dérives sont **simulés** ; le retour arrière démontré est manuel. Détails et limites : section 11 du rapport.
+<!-- presentation:end -->
+
 ## Données
 
 - Jeu de données : UCI « Default of Credit Card Clients » (Yeh, 30 000 clients, Taïwan, 2005), licence CC BY 4.0. Source : https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients (téléchargé le 2026-12-02).
