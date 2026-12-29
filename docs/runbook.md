@@ -559,3 +559,28 @@ La version 2 reste en production et l'API reste disponible.
 - Le dispositif constitue une démonstration MLOps
   académique et non un système bancaire prêt à être
   utilisé pour des décisions réelles de crédit.
+
+## Distinction entre quality gate et seuils opérationnels
+
+Le rappel minimal de la quality gate est fixé à 0,68
+pour l'acceptation des nouveaux modèles.
+
+Le dispositif de monitoring conserve un seuil d'alerte
+critique à 0,56 pour le rappel et à 0,20 pour le score
+de Brier.
+
+Cette distinction permet de séparer les exigences
+d'acceptation d'un nouveau modèle de la détection
+d'une dégradation importante en exploitation.
+
+Une valeur de rappel comprise entre 0,56 et 0,68
+constitue une zone de vigilance nécessitant un suivi
+des performances, sans déclenchement automatique
+d'une alerte sur le seul critère du rappel.
+
+Ces seuils opérationnels constituent un choix
+expérimental du projet et ne résultent pas
+d'une validation sur des données réelles de production.
+
+Le rollback automatique reste soumis à des conditions
+cumulatives supplémentaires et est désactivé par défaut.
