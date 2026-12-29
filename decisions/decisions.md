@@ -19,7 +19,7 @@
 | 3 | Dataset | UCI « Default of Credit Card Clients » (30 000 lignes, CC BY 4.0). SHA256 du fichier brut (calculée avec `sha256sum`, en plus des empreintes MD5 de DVC) notée dans le rapport. | A | Décidé | 2026-12-01 |  |
 | 4 | Cible | `default payment next month`, renommée `default` (1 = défaut). Colonne `ID` retirée des variables du modèle (conservée dans le fichier d'audit, voir #38). | A | Décidé | 2026-12-01 | Confirmé par B (v4) |
 | 5 | Modèle | Régression logistique (référence) puis HistGradientBoosting. Un seul modèle final. Pas de deep learning. **Choix du 2026-12-06 : HistGradientBoosting** (`learning_rate` 0,05, `max_leaf_nodes` 15, `max_iter` 200, graine 42), retenu par la règle écrite avant les résultats (`pipelines/compare_models.py`) : gain de `cv_pr_auc` 0,053668 pour un bruit de 2 σ = 0,008850 ; écart de calibration maximal en zone 0,2-0,7 de 0,0480 (limite 0,05) ; part d'examen 0,2377 (plage 15 à 25 %). Mesures out-of-fold sur le train seulement, le test n'a pas servi au choix. Le modèle final est le paramètre `train.model_type` de `params.yaml`. | A | Décidé | 2026-12-06 | `reports/model_comparison.md` ; choix à relire par B (PR de l'étape 6). Confirmé par B (v4) pour le principe « référence puis HistGradientBoosting » |
-| 35 | Validation du sujet | Sujet validé en amont par le professeur (exigé par le sujet). | A+B | À faire |  | Preuve à placer dans `evidence/` (e-mail ou capture). Ne dépend pas de B : à obtenir du professeur. |
+| 35 | Validation du sujet | Sans objet : le sujet est choisi librement parmi ceux proposés ; le professeur ne valide pas les sujets individuellement. Aucune preuve à produire. | A+B | Sans objet |  | Ligne conservée pour ne pas décaler la numérotation. |
 
 ## 2. Données, variables et split
 
@@ -88,6 +88,8 @@
 | 67 | Résultat réel du scénario 1 : candidat promu | Le 2026-12-21, rejeu simulé de 2250 lignes (lot `feedback_train`, 0 label différent) sur la production v4. Jeu de réentraînement : 21000 + 2250 = 23250 lignes, SHA256 `792b086d…`. Gate sur le jeu de test fixe : PASSÉE (PR-AUC 0.548925 ≥ 0.528406 = v4 0.543406 − 0.015000 ; rappel 0.688442 ≥ 0.680000, marge étroite de 0.008442 ; précision 0.402704 ≥ 0.380000). Version 5 enregistrée en `staging`, puis release par `release.py` : `production` = v5, `previous_production_version` = 4. Contrat du modèle : 22 contrôles passés ; intégration : 16 contrôles passés. Feedback SIMULÉ. | Étape 9 |
 | 68 | Résultat réel du scénario 2 : candidat dégradé rejeté | Le 2026-12-21, rejeu simulé de 2250 lignes avec 900 labels inversés (fraction 0.40, graine 42), production = v5. Estimation hors-échantillon : précision 0.364068, PR-AUC 0.529052. Gate sur le jeu de test fixe : REJETÉE sur la condition 4 (précision 0.354186 < 0.380000) ; PR-AUC 0.543320 ≥ 0.533925 (v5 0.548925 − 0.015000), rappel 0.773869 ≥ 0.680000. Aucune version créée (registre à 5 versions, `production` = v5), ligne « rejetée » dans `reports/acceptance_log.md`. Un seul essai (#62), aucune valeur de `configs/` modifiée. Feedback SIMULÉ. | Étape 9 |
 | 69 | Résultat réel du scénario 3 : alerte et rollback manuel | Rejeu simulé de 2250 lignes (concept, fraction 0.40) sur une instance isolée avec `MONITORING_FEEDBACK_ENABLED=true`, production = v5. Métriques publiées : `model_feedback_count` 2250, rappel 0.408738 (< 0.56), Brier 0.329266 (> 0.20). L'alerte `ModelPerformanceDegraded` est passée en Firing. Recalcul par `scripts/feedback_metrics.py` : identique (`CROSS-CHECK: PASSED`). Le webhook refuse tout rollback issu d'une simulation (#65) : décision humaine journalisée, puis `rollback.py` (dry-run, puis réel) le 2026-12-24 : `production` = v4, `staging` reste sur la v5. Contrat du modèle v4 : 22 contrôles passés ; intégration : 16 contrôles passés. Feedback SIMULÉ. | Étape 9 |
+| 70 | Nom du lot de réentraînement | C'est **un seul et même lot** : `feedback_retrain` dans les fichiers de données, les contrats et #43, `feedback_train` dans le journal de rejeu de `scripts/replay_feedback.py` et dans le README de B. `build_retrain_set` accepte les deux. Pour tous les nouveaux textes : `feedback_retrain`. | A+B | À valider (B) | 2026-12-26 |  |
+| 71 | État du registre après un rollback | Après le rollback du scénario 3, la version retirée (v5) perd l'alias `staging` et reçoit les tags `rolled_back=true` et `rolled_back_reason`, pour qu'un `release.py` relancé ne la remette pas en production. Opération faite à la main avec `MlflowClient` (`rollback.py` ne la fait pas) ; `production` pointe vers la version restaurée (v4). Limite : `previous_production_version` de v4 vaut 1 (modèle factice). | A | À valider (B) | 2026-12-27 |  |
 
 ## 5. Observabilité, dérive et alertes
 
@@ -168,27 +170,14 @@ Mode WAL activé ; volume Docker partagé entre l'API et le pipeline.
 ## 10. Points ouverts
 
 - [x] **#15 et #17** : calibration, coûts, seuils, puis X, Y, tolérance et planchers calculés et décidés le 2026-12-04 (étape 4, `reports/threshold_report.md`).
-- [ ] **#35** : faire valider le sujet par le professeur et archiver la preuve dans `evidence/`.
-- [ ] **Valeurs à fixer par B dans le runbook** : fenêtre N du PSI (500 en exemple), nombre minimal d'échantillons du PSI, nombre minimal de feedbacks de la règle 2 de #26.
-- [ ] **J1 (B avec A)** : test WAL décrit en #42, résultat archivé dans `evidence/` ; si échec, `serving/export_feedback.py` et `make export-feedback`.
+- [x] **Valeurs à fixer par B dans le runbook** : fenêtre N du PSI (500 en exemple), nombre minimal d'échantillons du PSI, nombre minimal de feedbacks de la règle 2 de #26. Fait : `docs/runbook.md` (fenêtre glissante de 500, au moins 100 échantillons pour le PSI, au moins 200 retours dont 30 positifs et 30 négatifs).
+- [x] **J1 (B avec A)** : test WAL décrit en #42, résultat archivé dans `evidence/` ; si échec, `serving/export_feedback.py` et `make export-feedback`. Fait : test réussi, 200 prédictions, 200 feedbacks, 200 enregistrements joints (`evidence/hamza/step6/wal_test.txt`).
 - [ ] **B** : mettre à jour les en-têtes des contrats (« proposition à valider » → « confirmé ») et la mention « à fixer en J1 » de `contract_model.md` §1 (#36 est décidé).
 - [ ] Mettre à jour le tableau de répartition (alias à la place de Staging/Production).
-- [ ] Retirer `data/raw/*.csv` du `.gitignore` (#39).
+- [x] Retirer `data/raw/*.csv` du `.gitignore` (#39). Fait : aucune règle du `.gitignore` n'ignore plus `data/raw/`.
 - [ ] (Optionnel) Un entraînement supplémentaire sans `AGE` ni `EDUCATION`, tracé dans MLflow, pour appuyer #7.
 - [x] Contrats mis à jour en v1.2 (`MODEL_ALIAS`, procédure #40).
 - [x] Backend MLflow (#36), CI (#37), données brutes (#39), promotion et rollback (#40) : définis et confirmés par B.
-
-### Calendrier des jalons (à renseigner)
-
-| Jalon | Date |
-|---|---|
-| J1 (cadrage, contrats, squelette) | |
-| J2 (modèle factice livré par A) | |
-| Milieu (pipeline + gate / API + Docker + CI) | |
-| Intégration | |
-| Fin (boucle feedback → réentraînement → promotion/rollback) | |
-| Dernière semaine (rapport, preuves, répétition) | |
-| Soutenance | |
 
 ## 11. Historique des versions
 
@@ -204,6 +193,7 @@ Mode WAL activé ; volume Docker partagé entre l'API et le pipeline.
 | v8 | **Étape 7 :** audit d'équité léger (#49, #52, #53), model card générée et obligatoire pour `promote.py` (#50), sorties explicites en cas de rejet (#51) ; étapes DVC `audit` et `model_card` |
 | v9 | **Étape 8 :** intégration du vrai modèle dans le service : outils de vérification en lecture seule (#58), appels de vérification écrits dans `predictions` (#56), contrat du modèle v1.3 et tag `contract_version` inchangé (#55), pas de test de rollback avant une seconde release (#57), intégration réussie de la version 4 (#54), écart des planchers de la gate à décider (#59). À relire par B |
 | v10 | **Étape 9 :** boucle de vie : planchers de la gate rouverts avant tout candidat (#59), validation de l'export de B plutôt que lecture de la base (#60), jeu de réentraînement (#61), un seul essai par scénario (#62), distribution de référence (#63), sorties isolées (#64), scénario 3 par rollback manuel (#65), répétition à blanc non probante (#66). À relire par B |
+| v11 | **Étape 10 :** mises en cohérence avant le rendu : points ouverts cochés avec leur preuve, calendrier des jalons supprimé, #35 sans objet, nom du lot de réentraînement (#70), statut des contrats, présentation en tête du README, rapport final dans `docs/rapport.md`. À relire par B |
 
 ### Mise en œuvre de la décision #37 — Hamza
 
