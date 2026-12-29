@@ -597,3 +597,39 @@ Preuves : evidence/hamza/step14/scenarios/.
 `evidence/hamza/step14/scenarios/comparison.md`
 
 **Statut :** Validée expérimentalement.
+
+## Distinction entre quality gate et seuils opérationnels
+
+Le rappel minimal de la quality gate est fixé à 0,68
+pour l'acceptation des nouveaux modèles.
+
+Le dispositif de monitoring conserve un seuil d'alerte
+critique à 0,56 pour le rappel et à 0,20 pour le score
+de Brier.
+
+Cette distinction permet de séparer les exigences
+d'acceptation d'un nouveau modèle de la détection
+d'une dégradation importante en exploitation.
+
+Une valeur de rappel comprise entre 0,56 et 0,68
+constitue une zone de vigilance nécessitant un suivi
+des performances, sans déclenchement automatique
+d'une alerte sur le seul critère du rappel.
+
+Ces seuils opérationnels constituent un choix
+expérimental du projet et ne résultent pas
+d'une validation sur des données réelles de production.
+
+Le rollback automatique reste soumis à des conditions
+cumulatives supplémentaires et est désactivé par défaut.
+
+## feedback_train vs feedback_retrain
+
+Le nom canonique du lot destiné au réentraînement
+est `feedback_retrain`.
+
+Le nom `feedback_train`, utilisé dans certains journaux
+de rejeu historiques, désigne le même lot.
+
+Les preuves historiques sont conservées sans modification.
+Les nouveaux rejeux utilisent le nom `feedback_retrain`.
