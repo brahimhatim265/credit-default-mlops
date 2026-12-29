@@ -1,10 +1,13 @@
 version: 1
 # Quality-gate values (docs/contract_model.md section 7.1). Computed by the written rule of
-# pipelines/thresholds.py (GATE RULE) on the out-of-fold predictions of the reference model;
-# written by `python -m pipelines.thresholds --write` on 2026-12-04.
+# pipelines/thresholds.py (GATE RULE) on the out-of-fold predictions of the reference model.
+# 2026-12-04: first values, fixed with the logistic regression (0.56 / 0.39 / 0.36).
+# 2026-12-20 (decision #59, step 9): values of the SAME written rule applied to the final model
+# (hist_gradient_boosting), as printed in reports/threshold_report.md section 6. Decided BEFORE
+# any retrained candidate of step 9 was trained or evaluated. Tolerance unchanged.
 # Positive class of recall / precision: score >= accept_below (decision #16).
 positive_definition: "score >= accept_below"
-min_recall: 0.56
-min_precision: 0.39
-min_pr_auc: 0.36
+min_recall: 0.68
+min_precision: 0.38
+min_pr_auc: 0.38
 tolerance_pr_auc: 0.015

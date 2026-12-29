@@ -131,15 +131,15 @@ stages:
       size: 4757
     - path: pipelines/train.py
       hash: md5
-      md5: b7940424dc084f585179f1795805d4b7
-      size: 34992
+      md5: 4caef42f3519a2fe54e94d5e66e9efa8
+      size: 36404
     params:
       params.yaml:
         train.model_type: hist_gradient_boosting
     outs:
     - path: reports/last_train_run.json
       hash: md5
-      md5: 1cf5391dda4de50f059ed19b44844d3f
+      md5: 6fff0108dbc29861763569a2cebf78dc
       size: 234
     - path: reports/train_metrics.json
       hash: md5
@@ -155,8 +155,8 @@ stages:
       size: 761
     - path: configs/gate.yaml
       hash: md5
-      md5: 266b0eb4600b450b64874aadbeba234b
-      size: 466
+      md5: 02c1c249f3ec99cd1b7fc836839199f0
+      size: 757
     - path: configs/thresholds.yaml
       hash: md5
       md5: 2fd80d256e2aef84734b36e25b351331
@@ -179,13 +179,13 @@ stages:
       size: 4757
     - path: reports/last_train_run.json
       hash: md5
-      md5: 1cf5391dda4de50f059ed19b44844d3f
+      md5: 6fff0108dbc29861763569a2cebf78dc
       size: 234
     outs:
     - path: reports/gate_metrics.json
       hash: md5
-      md5: 1ffe30301a07b1373369e74cab323d74
-      size: 1038
+      md5: ebc09c3b716c4be5654dfe57e7ceb00f
+      size: 1051
   audit:
     cmd: python -m pipelines.fairness_audit --run-info 
       reports/last_train_run.json --gate-metrics reports/gate_metrics.json
@@ -196,8 +196,8 @@ stages:
       size: 761
     - path: configs/gate.yaml
       hash: md5
-      md5: 266b0eb4600b450b64874aadbeba234b
-      size: 466
+      md5: 02c1c249f3ec99cd1b7fc836839199f0
+      size: 757
     - path: configs/thresholds.yaml
       hash: md5
       md5: 2fd80d256e2aef84734b36e25b351331
@@ -228,11 +228,11 @@ stages:
       size: 4757
     - path: reports/gate_metrics.json
       hash: md5
-      md5: 1ffe30301a07b1373369e74cab323d74
-      size: 1038
+      md5: ebc09c3b716c4be5654dfe57e7ceb00f
+      size: 1051
     - path: reports/last_train_run.json
       hash: md5
-      md5: 1cf5391dda4de50f059ed19b44844d3f
+      md5: 6fff0108dbc29861763569a2cebf78dc
       size: 234
     outs:
     - path: reports/fairness_report.md
@@ -264,8 +264,8 @@ stages:
       size: 101
     - path: decisions/decisions.md
       hash: md5
-      md5: 462b6466f3a3f910f8215a7bfd4719b3
-      size: 44216
+      md5: 18496f2a9abb0f0c6c7377373d59a297
+      size: 67300
     - path: docs/data_dictionary.md
       hash: md5
       md5: 1c774fd1b963faf9eb58f220e2c797cc
@@ -284,8 +284,8 @@ stages:
       size: 32936
     - path: pipelines/model_card.py
       hash: md5
-      md5: 871b0c572ee391c1ff6d1759b73f4249
-      size: 25833
+      md5: 976c033c184d82849b1269349dc54c14
+      size: 28700
     - path: pipelines/schemas.py
       hash: md5
       md5: 7254aade41dffb32af1bdcabc2aa878d
@@ -300,12 +300,12 @@ stages:
       size: 2439
     - path: reports/gate_metrics.json
       hash: md5
-      md5: 1ffe30301a07b1373369e74cab323d74
-      size: 1038
+      md5: ebc09c3b716c4be5654dfe57e7ceb00f
+      size: 1051
     - path: reports/gate_report.json
       hash: md5
-      md5: 97817655001d133043f1525bf0ec0f64
-      size: 5289
+      md5: 9b8b4d22a4ac1df434e8031421c3f2de
+      size: 5344
     - path: reports/model_comparison.json
       hash: md5
       md5: 2512b0a537149d6382941deff9195bfe
@@ -324,5 +324,5 @@ stages:
     outs:
     - path: reports/model_card.md
       hash: md5
-      md5: 8018fd045748d106400736edc49640ed
-      size: 10878
+      md5: 9a53cd2ee2c7e91a3aabcf610b9e1c34
+      size: 10911

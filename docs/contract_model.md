@@ -2,7 +2,7 @@
 
 > Fichier : `docs/contract_model.md`
 > Complète `docs/contract_api.md`. Ensemble, ils remplacent le contrat d'interface unique de la v1.0.
-> **Statut : proposition à valider par A et B.** Toute modification = PR relue par l'autre + une ligne dans `decisions/decisions.md` + incrément de version.
+> **Statut : confirmé par A et B (journal de décisions, v1.3).** Toute modification = PR relue par l'autre + une ligne dans `decisions/decisions.md` + incrément de version.
 > Propriétaire : **A** (données, modèle, registre). Lecteur principal : **B** (API, monitoring, rollback).
 > Références : décisions #5–#20, #24, #36, #38.
 
@@ -20,7 +20,7 @@
 
 Les alias remplacent les « stages » Staging/Production de MLflow, dépréciés : à expliquer dans le rapport (décision #18). Les versions de Python, de scikit-learn et de MLflow sont verrouillées dans `requirements.txt`, et **identiques** dans l'environnement d'entraînement et dans l'image de l'API (sinon le chargement du modèle sérialisé peut échouer ou donner des résultats différents) ; la version de MLflow gère les alias.
 
-**Backend MLflow (décision #36, à fixer en J1).** Ce contrat est rédigé pour l'option **serveur MLflow dans `docker compose`** :
+**Backend MLflow (décision #36, décidé).** Ce contrat est rédigé pour l'option **serveur MLflow dans `docker compose`** :
 
 | Contexte | `MLFLOW_TRACKING_URI` |
 |---|---|

@@ -11,30 +11,30 @@
     {
       "number": 1,
       "name": "pr_auc_vs_production",
-      "status": "skipped",
+      "status": "passed",
       "measured": 0.5434061678317641,
-      "threshold": null
+      "threshold": 0.5284061678317641
     },
     {
       "number": 2,
       "name": "pr_auc_floor",
       "status": "passed",
       "measured": 0.5434061678317641,
-      "threshold": 0.36
+      "threshold": 0.38
     },
     {
       "number": 3,
       "name": "recall_at_threshold",
       "status": "passed",
       "measured": 0.6964824120603015,
-      "threshold": 0.56
+      "threshold": 0.68
     },
     {
       "number": 4,
       "name": "precision_at_threshold",
       "status": "passed",
       "measured": 0.4017391304347826,
-      "threshold": 0.39
+      "threshold": 0.38
     },
     {
       "number": 5,

@@ -1,0 +1,4 @@
+model_feedback_count{model_version="5"} 2250.0
+model_recall_feedback{model_version="5"} 0.4087378640776699
+model_brier_feedback{model_version="5"} 0.32926594239348067
+model_feedback_metrics_available 1.0

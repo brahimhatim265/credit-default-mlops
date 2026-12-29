@@ -124,9 +124,15 @@ def load_model_type(path: Path = PARAMS_PATH) -> str:
     return model_type
 
 
-def load_train(data_dir: Path = DATA_DIR) -> tuple[pd.DataFrame, pd.Series]:
-    """Read train.csv ONLY. X = the 21 columns (no ID), explicit dtypes; y = default."""
-    df = pd.read_csv(Path(data_dir) / "train.csv")
+def load_train(
+    data_dir: Path = DATA_DIR, train_file: Path | None = None
+) -> tuple[pd.DataFrame, pd.Series]:
+    """Read train.csv ONLY. X = the 21 columns (no ID), explicit dtypes; y = default.
+
+    train_file (step 9): another training set with the same columns (train + simulated
+    feedback of a scenario, built by pipelines/build_retrain_set.py). Default: <data_dir>/train.csv.
+    """
+    df = pd.read_csv(Path(train_file) if train_file else Path(data_dir) / "train.csv")
     return typed_features(df), df[TARGET_COLUMN].astype("int64")
 
 
@@ -330,8 +336,7 @@ def calibration_markdown(
 
 Probabilités **out-of-fold** sur le train ({n_rows} lignes), validation croisée stratifiée à
 {CV_FOLDS} plis, seed {SEED}. Courbe : `reports/calibration_curve.png`
-(`calibration_curve` de scikit-learn, {analysis['n_bins']} intervalles de **même largeur** :
-les seuils 0,30 et 0,60 tombent sur des bords d'intervalles).
+(`calibration_curve` de scikit-learn, {analysis['n_bins']} intervalles de **même largeur**).
 
 Une probabilité est calibrée quand, parmi les clients à qui on prédit 30 %, environ 30 %
 font défaut. La courbe de fiabilité compare, par intervalle de probabilité prédite, la
@@ -397,9 +402,11 @@ def raw_data_sha256(sums_path: Path = SUMS_PATH) -> str:
 
 
 def collect_tags(
-    data_dir: Path = DATA_DIR, dvc_lock: Path = DVC_LOCK_PATH, sums_path: Path = SUMS_PATH
+    data_dir: Path = DATA_DIR, dvc_lock: Path = DVC_LOCK_PATH, sums_path: Path = SUMS_PATH,
+    test_file: Path | None = None,
 ) -> dict:
-    test_hash = sha256_bytes_of(Path(data_dir) / "test.csv")
+    # test_file (step 9): the SAME fixed test.csv, only hashed here (never read as data).
+    test_hash = sha256_bytes_of(Path(test_file) if test_file else Path(data_dir) / "test.csv")
     if test_hash is None:
         print("WARNING: test.csv not found: tag test_set_sha256 = 'unavailable'", file=sys.stderr)
     return {
@@ -437,6 +444,7 @@ def train_reference(
     model_type: str = "logistic_regression",
     calibration: str | None = "auto",
     shuffle_labels: bool = False,
+    train_file: Path | None = None,
     **hyperparams,
 ) -> ReferenceResult:
     """Cross-validate, apply the calibration rule, then fit on the whole train set. No MLflow.
@@ -448,7 +456,7 @@ def train_reference(
     the SAME path as any other (train -> gate -> promote.py). It is no way around the gate.
     """
     thresholds = load_thresholds(thresholds_path)
-    X, y = load_train(data_dir)
+    X, y = load_train(data_dir, train_file)
     if shuffle_labels:
         shuffled = np.random.RandomState(seed).permutation(y.to_numpy())
         y = pd.Series(shuffled, index=y.index, name=y.name)
@@ -728,15 +736,35 @@ def main(argv: list[str] | None = None) -> int:
     )  # fmt: skip
     parser.add_argument("--run-name", default=None, help="MLflow run name (default: automatic)")
     parser.add_argument(
+        "--train-file", type=Path, default=None,
+        help="step 9: train on this file (train + simulated feedback) instead of <data-dir>/train.csv",
+    )  # fmt: skip
+    parser.add_argument(
+        "--test-file", type=Path, default=None,
+        help="step 9: the fixed test.csv, only HASHED for the tag test_set_sha256 "
+        "(default: <data-dir>/test.csv)",
+    )  # fmt: skip
+    parser.add_argument(
+        "--extra-tag", action="append", default=[], metavar="KEY=VALUE",
+        help="step 9: additional MLflow run tag (repeatable), e.g. scenario=promotion",
+    )  # fmt: skip
+    parser.add_argument(
         "--run-info", type=Path, default=LAST_RUN_PATH,
         help="JSON file where the id of the created run is written (default: %(default)s)",
     )  # fmt: skip
     args = parser.parse_args(argv)
 
-    if not (args.data_dir / "train.csv").exists():
-        print(f"ERROR: {args.data_dir / 'train.csv'} not found. Run 'make pipeline' first.",
-              file=sys.stderr)
+    train_path = args.train_file or args.data_dir / "train.csv"
+    if not train_path.exists():
+        print(f"ERROR: {train_path} not found. Run 'make pipeline' first.", file=sys.stderr)
         return 1
+    extra_tags = {}
+    for item in args.extra_tag:
+        key, separator, value = item.partition("=")
+        if not separator or not key:
+            print(f"ERROR: --extra-tag expects KEY=VALUE, got {item!r}", file=sys.stderr)
+            return 1
+        extra_tags[key] = value
     if not args.no_mlflow and not server_is_up(args.tracking_uri):
         print(f"ERROR: MLflow server not reachable at {args.tracking_uri}. "
               "Run 'make mlflow-up' first.", file=sys.stderr)
@@ -761,6 +789,7 @@ def main(argv: list[str] | None = None) -> int:
     result = train_reference(
         args.data_dir, args.seed, args.thresholds, model_type=model_type,
         calibration=calibration, shuffle_labels=args.degraded_shuffled_labels,
+        train_file=args.train_file,
     )  # fmt: skip
     print("Out-of-fold metrics (cross-validation on train.csv, NOT the test set):")
     for name, value in result.metrics.items():
@@ -787,7 +816,7 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
-    tags = collect_tags(args.data_dir)
+    tags = {**collect_tags(args.data_dir, test_file=args.test_file), **extra_tags}
     run_name = args.run_name
     if args.degraded_shuffled_labels:
         tags["candidate_kind"] = DEGRADED_KIND

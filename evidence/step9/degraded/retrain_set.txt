@@ -1,0 +1,7 @@
+python -m pipelines.build_retrain_set --feedback-csv data/feedback/degraded/feedback.csv --replay-log data/feedback/degraded/concept/20261221T115915Z_242145f7/replay_log_feedback_monitor.csv --scenario degraded --output-dir data/feedback/degraded --batch-labels feedback_monitor
+RETRAIN SET: PASSED, scenario degraded (feedback SIMULATED)
+  train rows 21000 + feedback rows 2250 = 23250
+  ignored: 0 exported row(s) outside the journal, 0 journal row(s) of another batch
+  label differences with feedback_retrain.csv: 900 (degraded)
+  data/feedback/degraded/retrain_degraded.csv  sha256 f27e5a417da9848f764d010fc278aa47ca5c00bd34c42e0eba7ecb628889a3cc
+  data/feedback/degraded/retrain_degraded_manifest.json

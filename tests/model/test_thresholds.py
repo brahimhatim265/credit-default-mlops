@@ -193,11 +193,15 @@ def test_module_never_names_the_fixed_test_file():
     reason="data/processed/train.csv missing (run 'make pipeline')",
 )
 def test_reference_model_respects_capacity_and_its_own_gate():
-    from pipelines.features import build_pipeline
-    from pipelines.train import SEED, load_train, out_of_fold_probabilities
+    # Decision #59 (step 9): the values of configs/gate.yaml come from the written rule applied to the
+    # FINAL model (params.yaml), so the reference model checked here is the final one.
+    from pipelines.train import SEED, THRESHOLDS_PATH, load_model_type, train_reference
 
-    X, y = load_train(ROOT / "data" / "processed")
-    oof = out_of_fold_probabilities(build_pipeline("logistic_regression", SEED, calibration="isotonic"), X, y, SEED)
+    result = train_reference(
+        ROOT / "data" / "processed", SEED, THRESHOLDS_PATH,
+        model_type=load_model_type(ROOT / "params.yaml"),
+    )  # fmt: skip
+    y, oof = result.y, result.oof
     saved, gate = load("thresholds.yaml"), load("gate.yaml")
     zones = thr.zone_analysis(y.to_numpy(), oof, saved["accept_below"], saved["reject_from"])
     assert zones["share_review"] <= thr.MAX_REVIEW_SHARE

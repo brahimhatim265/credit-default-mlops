@@ -1,0 +1,4 @@
+Production actuelle : v5
+Version à restaurer : v4
+Motif : Dégradation confirmée par l'alerte ModelPerformanceDegraded (feedback simulé)
+ROLLBACK: DRY-RUN — v5 -> v4

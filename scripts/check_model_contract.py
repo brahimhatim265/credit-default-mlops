@@ -448,6 +448,9 @@ def load_thresholds(path: Path) -> dict:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--alias", default="staging", choices=["staging", "production"])
+    parser.add_argument("--version", type=int, default=None,
+                        help="check this version number instead of an alias (step 9, e.g. after a "
+                        "rollback); the thresholds stored in its run are compared with --thresholds")  # fmt: skip
     parser.add_argument("--tracking-uri", default=os.environ.get("MLFLOW_TRACKING_URI", DEFAULT_TRACKING_URI))
     parser.add_argument("--thresholds", type=Path, default=THRESHOLDS_PATH)
     parser.add_argument("--sql", type=Path, help="serving/init_db.sql, read as a TEXT file")
@@ -463,17 +466,19 @@ def main(argv=None) -> int:
 
     mlflow.set_tracking_uri(args.tracking_uri)
     client = MlflowClient(tracking_uri=args.tracking_uri)
-    uri = f"models:/{MODEL_NAME}@{args.alias}"
+    target = f"version {args.version}" if args.version else f"alias '{args.alias}'"
+    uri = f"models:/{MODEL_NAME}/{args.version}" if args.version else f"models:/{MODEL_NAME}@{args.alias}"
     results: list[Result] = []
     try:
-        mv = client.get_model_version_by_alias(MODEL_NAME, args.alias)
+        mv = (client.get_model_version(MODEL_NAME, str(args.version)) if args.version
+              else client.get_model_version_by_alias(MODEL_NAME, args.alias))  # fmt: skip
     except Exception as exc:  # noqa: BLE001 - nothing can be checked without the version
-        results.append(fail("registry", f"alias '{args.alias}' not readable at {args.tracking_uri}: {exc}"))
-        return finish(results, f"{MODEL_NAME}@{args.alias}", args.output)
+        results.append(fail("registry", f"{target} not readable at {args.tracking_uri}: {exc}"))
+        return finish(results, uri, args.output)
     tags = dict(mv.tags or {})
     legacy = args.legacy or tags.get("dummy") == "true"
     title = f"Model contract check: {uri} = version {mv.version}" + (" (legacy)" if legacy else "")
-    results.append(ok("registry", f"alias '{args.alias}' -> version {mv.version}, tracking {args.tracking_uri}"))
+    results.append(ok("registry", f"{target} -> version {mv.version}, tracking {args.tracking_uri}"))
     repo_text = REQUIREMENTS_PATH.read_text(encoding="utf-8")
     results.append(check_runtime_environment(repo_text))
 

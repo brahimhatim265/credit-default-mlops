@@ -1,0 +1,36 @@
+{
+  "scenario": "degraded",
+  "model_type": "hist_gradient_boosting",
+  "metrics": {
+    "cv_pr_auc": {
+      "retrain": 0.5290524138969387,
+      "pipeline": 0.5554892288080681,
+      "delta": -0.02643681491112937
+    },
+    "cv_roc_auc": {
+      "retrain": 0.7426722780280861,
+      "pipeline": 0.7845678712921953,
+      "delta": -0.04189559326410919
+    },
+    "cv_brier": {
+      "retrain": 0.15197828994138188,
+      "pipeline": 0.13321810040311127,
+      "delta": 0.018760189538270605
+    },
+    "cv_recall_at_threshold": {
+      "retrain": 0.7437885462555066,
+      "pipeline": 0.7151776103336921,
+      "delta": 0.028610935921814518
+    },
+    "cv_precision_at_threshold": {
+      "retrain": 0.3640676211833707,
+      "pipeline": 0.4059635830380056,
+      "delta": -0.0418959618546349
+    },
+    "cv_f1_at_threshold": {
+      "retrain": 0.4888528577219295,
+      "pipeline": 0.5179295291549735,
+      "delta": -0.029076671433043988
+    }
+  }
+}

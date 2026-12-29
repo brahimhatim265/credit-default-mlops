@@ -1,0 +1,116 @@
+{
+  "rule": {
+    "A": "a bin with >= 100 rows and mean predicted probability in [0.2, 0.7] has |observed - predicted| > 0.05",
+    "B": "recalibrated out-of-fold Brier lower by >= 1% (relative)",
+    "B_computed_only_if_A": true
+  },
+  "strategy": "uniform",
+  "n_bins": 10,
+  "bins": [
+    {
+      "mean_predicted": 0.087583,
+      "observed_rate": 0.087719,
+      "n": 2166,
+      "gap": 0.000137
+    },
+    {
+      "mean_predicted": 0.146691,
+      "observed_rate": 0.140846,
+      "n": 11367,
+      "gap": -0.005845
+    },
+    {
+      "mean_predicted": 0.24118,
+      "observed_rate": 0.239081,
+      "n": 4396,
+      "gap": -0.002099
+    },
+    {
+      "mean_predicted": 0.34153,
+      "observed_rate": 0.356211,
+      "n": 1763,
+      "gap": 0.014681
+    },
+    {
+      "mean_predicted": 0.441959,
+      "observed_rate": 0.452005,
+      "n": 823,
+      "gap": 0.010046
+    },
+    {
+      "mean_predicted": 0.549628,
+      "observed_rate": 0.559865,
+      "n": 593,
+      "gap": 0.010237
+    },
+    {
+      "mean_predicted": 0.652209,
+      "observed_rate": 0.673188,
+      "n": 1380,
+      "gap": 0.020979
+    },
+    {
+      "mean_predicted": 0.732754,
+      "observed_rate": 0.748677,
+      "n": 756,
+      "gap": 0.015924
+    },
+    {
+      "mean_predicted": 0.805275,
+      "observed_rate": 1.0,
+      "n": 6,
+      "gap": 0.194725
+    }
+  ],
+  "bins_in_zone": [
+    {
+      "mean_predicted": 0.24118,
+      "observed_rate": 0.239081,
+      "n": 4396,
+      "gap": -0.002099
+    },
+    {
+      "mean_predicted": 0.34153,
+      "observed_rate": 0.356211,
+      "n": 1763,
+      "gap": 0.014681
+    },
+    {
+      "mean_predicted": 0.441959,
+      "observed_rate": 0.452005,
+      "n": 823,
+      "gap": 0.010046
+    },
+    {
+      "mean_predicted": 0.549628,
+      "observed_rate": 0.559865,
+      "n": 593,
+      "gap": 0.010237
+    },
+    {
+      "mean_predicted": 0.652209,
+      "observed_rate": 0.673188,
+      "n": 1380,
+      "gap": 0.020979
+    }
+  ],
+  "max_gap_in_zone": 0.02097902020408504,
+  "condition_A": false,
+  "cv_brier": 0.15197828994138188,
+  "prevalence": 0.24408602150537634,
+  "baseline_brier_prevalence": 0.18450803561105328,
+  "recalibration_candidates_brier": null,
+  "best_method": null,
+  "relative_brier_gain": null,
+  "condition_B": null,
+  "recalibration_needed": false,
+  "after_recalibration": null,
+  "metrics": {
+    "cv_pr_auc": 0.5290524138969387,
+    "cv_roc_auc": 0.7426722780280861,
+    "cv_brier": 0.15197828994138188,
+    "cv_recall_at_threshold": 0.7437885462555066,
+    "cv_precision_at_threshold": 0.3640676211833707,
+    "cv_f1_at_threshold": 0.4888528577219295
+  }
+}

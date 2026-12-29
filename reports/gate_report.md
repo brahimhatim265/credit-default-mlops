@@ -2,9 +2,9 @@
 
 **GATE RÉUSSIE** : le candidat peut être promu en `staging`.
 
-- Run candidat : `104543d692f64f38958c4a7f009de37a` (modèle `hist_gradient_boosting`)
-- URI du modèle : `models:/m-1a1f43e7303c438997caa2eb98f646df`
-- Date (UTC) : 2026-12-06T21:15:52+00:00 ; commit Git : `b974bb8`
+- Run candidat : `916af86955dc42618f3754836930b6b3` (modèle `hist_gradient_boosting`)
+- URI du modèle : `models:/m-50df3715916545b7865a8492658fdc4e`
+- Date (UTC) : 2026-12-21T00:05:17+00:00 ; commit Git : `046c551`
 - Jeu de test fixe (SHA256 des octets) : `6809328fd3ad4ef94f7caaa531b92cebf07d99cfc750af1a602f6666ac8213ce`
 - Seuils de décision : accept_below = 0.180000, reject_from = 0.400000
 - Positif pour rappel et précision : score ≥ accept_below
@@ -15,16 +15,16 @@
 
 ## Conditions sautées (ni réussies, ni échouées)
 
-- Condition 1 (PR-AUC ≥ PR-AUC de la production − tolérance) : condition SAUTÉE (ni réussie ni échouée) : la version 1 en production est le modèle factice (dummy=true, sans métriques) : ce n'est pas une référence.
+- Aucune.
 
 ## Les cinq conditions
 
 | N° | Condition | Mesuré | Seuil | Statut | Détail |
 |---|---|---|---|---|---|
-| 1 | PR-AUC ≥ PR-AUC de la production − tolérance | 0.543406 | >= — | skipped | condition SAUTÉE (ni réussie ni échouée) : la version 1 en production est le modèle factice (dummy=true, sans métriques) : ce n'est pas une référence |
-| 2 | PR-AUC ≥ plancher absolu | 0.543406 | >= 0.360000 | passed | valeur mesurée 0.543406 ≥ seuil 0.360000 |
-| 3 | Rappel ≥ minimum (positif = score ≥ accept_below) | 0.696482 | >= 0.560000 | passed | valeur mesurée 0.696482 ≥ seuil 0.560000 |
-| 4 | Précision ≥ minimum (positif = score ≥ accept_below) | 0.401739 | >= 0.390000 | passed | valeur mesurée 0.401739 ≥ seuil 0.390000 |
+| 1 | PR-AUC ≥ PR-AUC de la production − tolérance | 0.543406 | >= 0.528406 | passed | valeur mesurée 0.543406 ≥ seuil 0.528406 (production v4 : 0.543406 − tolérance 0.015000) |
+| 2 | PR-AUC ≥ plancher absolu | 0.543406 | >= 0.380000 | passed | valeur mesurée 0.543406 ≥ seuil 0.380000 |
+| 3 | Rappel ≥ minimum (positif = score ≥ accept_below) | 0.696482 | >= 0.680000 | passed | valeur mesurée 0.696482 ≥ seuil 0.680000 |
+| 4 | Précision ≥ minimum (positif = score ≥ accept_below) | 0.401739 | >= 0.380000 | passed | valeur mesurée 0.401739 ≥ seuil 0.380000 |
 | 5 | Tests de données et de modèle verts | 1.000000 | == 1.000000 | passed | `make test-data test-model` : code de sortie 0 |
 
 ## Métriques sur le jeu de test (une seule évaluation)
@@ -37,4 +37,4 @@
 
 ## Valeurs de `configs/gate.yaml`
 
-- min_recall = 0.560000, min_precision = 0.390000, min_pr_auc = 0.360000, tolerance_pr_auc = 0.015000
+- min_recall = 0.680000, min_precision = 0.380000, min_pr_auc = 0.380000, tolerance_pr_auc = 0.015000
