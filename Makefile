@@ -13,6 +13,18 @@ init-env:
 up: init-env
 	$(COMPOSE) up -d --build mlflow api
 
+.PHONY: start status
+
+# Initialise et démarre l'ensemble du projet MLOps.
+start:
+	$(MAKE) init-env
+	$(MAKE) setup-if-needed
+	$(VENV)/bin/python -u -m scripts.start_project
+
+# Affiche l'état des services.
+status:
+	$(COMPOSE) ps
+
 # Stop all services
 down:
 	$(COMPOSE) down
@@ -32,6 +44,25 @@ setup:
 	$(PYTHON) -m venv $(VENV)
 	$(VENV)/bin/pip install --upgrade pip
 	$(VENV)/bin/pip install -r requirements.txt
+
+.PHONY: setup-if-needed
+
+# Installe les dépendances uniquement si nécessaire.
+setup-if-needed:
+	@set -eu; \
+	expected=$$(sha256sum requirements.txt | cut -d ' ' -f 1); \
+	marker="$(VENV)/.requirements.sha256"; \
+	if [ -x "$(VENV)/bin/python" ] \
+		&& [ -f "$$marker" ] \
+		&& [ "$$(cat "$$marker")" = "$$expected" ] \
+		&& "$(VENV)/bin/python" -m pip check >/dev/null 2>&1; then \
+		echo "[OK] Environnement Python déjà initialisé"; \
+	else \
+		echo "[INFO] Installation des dépendances"; \
+		$(MAKE) setup; \
+		"$(VENV)/bin/python" -m pip check; \
+		printf '%s\n' "$$expected" > "$$marker"; \
+	fi
 
 mlflow-up: init-env
 	$(COMPOSE) up -d mlflow

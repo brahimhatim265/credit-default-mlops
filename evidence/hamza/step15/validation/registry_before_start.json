@@ -1,0 +1,11 @@
+{
+  "aliases": {
+    "production": "2",
+    "staging": "2"
+  },
+  "version_count": 2,
+  "versions": [
+    "1",
+    "2"
+  ]
+}
