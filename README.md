@@ -141,12 +141,38 @@ make down
 
 ### Export des feedbacks
 
+L'export des feedbacks est réalisé en lecture seule depuis
+le conteneur sélectionné, conformément à la décision #42
+relative au fonctionnement de SQLite en mode WAL.
+
+#### Export depuis la production
+
 ```bash
-make export-feedback
+make export-feedback \
+    FEEDBACK_CONTAINER=api \
+    FEEDBACK_OUTPUT=data/feedback/production_export.csv
 ```
 
-L'export est exécuté depuis le conteneur API.
-Le fichier CSV est écrit dans `data/feedback/`.
+#### Export depuis une instance de simulation
+
+```bash
+make export-feedback \
+    FEEDBACK_CONTAINER=api-feedback-simulation \
+    FEEDBACK_OUTPUT=data/feedback/simulation_export.csv
+```
+
+Le fichier CSV contient exactement 25 colonnes :
+
+- Identifiant de la requête (`request_id`).
+- Les 21 variables d'entrée.
+- Label réel (`default`).
+- Version du modèle (`model_version`).
+- Horodatage du feedback (`timestamp`).
+
+Les deux points d'entrée d'export utilisent une implémentation
+commune.
+
+En cas d'échec de l'export, le fichier CSV existant est préservé.
 
 ### Configuration
 
@@ -343,11 +369,12 @@ de code est obligatoire avant toute fusion.
 
 ## Rejeu du feedback et simulation de dérive
 
-Le projet permet de simuler la réception de labels réels
-à partir de lots historiques disjoints.
+Le projet permet de simuler la réception de labels réels à partir de deux lots historiques distincts :
 
-- feedback_train : données destinées au réentraînement.
-- feedback_monitor : données destinées au monitoring.
+- `feedback_retrain` : lot destiné au réentraînement.
+- `feedback_monitor` : lot destiné à la surveillance des performances et des dérives.
+
+Le nom historique `feedback_train` reste accepté pour assurer la rétrocompatibilité. Les nouveaux journaux utilisent le nom canonique `feedback_retrain`.
 
 ### Instance de simulation isolée
 
@@ -360,19 +387,31 @@ RUN_ID=$(python -c 'import uuid; print(uuid.uuid4().hex[:12])')
 docker compose -f docker/docker-compose.yml run \
     -d --rm --no-deps \
     --name api-feedback-simulation \
-    -p 8002:8000 \
+    -p 127.0.0.1:8002:8000 \
     -e MODEL_ALIAS=production \
     -e LOG_PREDICTIONS=true \
+    -e MONITORING_FEEDBACK_ENABLED=true \
+    -e DRIFT_REFERENCE_PATH= \
     -e DATABASE_PATH="/app/data/serving/simulation-${RUN_ID}.db" \
     api
 ```
+
+L'instance de simulation utilise une base SQLite indépendante pour chaque scénario.
+
+La variable `MONITORING_FEEDBACK_ENABLED=true` active le calcul du rappel et du score de Brier à partir des feedbacks.
+
+La distribution de référence est récupérée depuis le modèle enregistré dans MLflow, sans utiliser de fixture de test.
+
+Le monitoring des feedbacks reste désactivé par défaut sur l'instance de production.
+
+Les alertes issues d'une simulation ne peuvent pas déclencher un rollback de production.
 
 ### Rejeu du feedback
 
 ```bash
 python -m scripts.replay_feedback \
-    --input chemin/vers/feedback_train.csv \
-    --batch feedback_train \
+    --input data/processed/feedback_retrain.csv \
+    --batch feedback_retrain \
     --url http://localhost:8002
 ```
 
@@ -386,7 +425,8 @@ colonnes batch, ID, request_id et timestamp.
 
 ```bash
 make export-feedback \
-    FEEDBACK_OUTPUT=data/feedback/feedback_train_export.csv
+    FEEDBACK_CONTAINER=api-feedback-simulation \
+    FEEDBACK_OUTPUT=data/feedback/feedback_retrain_export.csv
 ```
 
 L'export est exécuté depuis le conteneur API, en lecture
@@ -416,15 +456,11 @@ python -m scripts.simulate_drift \
     --seed 42
 ```
 
-La simulation inverse une fraction configurable des labels
-sans modifier les features.
+La simulation inverse une fraction configurable des labels sans modifier les features.
 
-Les données dégradées sont réservées au monitoring et
-ne doivent pas être intégrées au lot de réentraînement.
+Les données dégradées sont réservées au monitoring et ne doivent pas être intégrées au lot de réentraînement.
 
-Avant chaque nouveau scénario, exporter les résultats,
-archiver le journal de rejeu, arrêter le conteneur temporaire
-et créer une nouvelle instance avec une base distincte.
+Avant chaque nouveau scénario, exporter les résultats, archiver le journal de rejeu, arrêter le conteneur temporaire et créer une nouvelle instance avec une base distincte.
 
 ```bash
 docker stop api-feedback-simulation
@@ -434,11 +470,9 @@ docker stop api-feedback-simulation
 
 Les feedbacks historiques et les dérives sont simulés.
 
-Le scénario de concept drift ne représente pas une
-dérive réellement observée dans un environnement bancaire.
+Le scénario de concept drift ne représente pas une dérive réellement observée dans un environnement bancaire.
 
-La détection automatique de dérive et le déclenchement
-des alertes seront implémentés dans les étapes de monitoring.
+La détection automatique de dérive et le déclenchement des alertes seront implémentés dans les étapes de monitoring.
 
 # Runbook d'exploitation — Credit Default MLOps
 
@@ -446,9 +480,7 @@ des alertes seront implémentés dans les étapes de monitoring.
 
 ### Objectif
 
-Restaurer la version précédente du modèle en cas de
-dégradation confirmée des performances ou d'incident
-lié à une nouvelle mise en production.
+Restaurer la version précédente du modèle en cas de dégradation confirmée des performances ou d'incident lié à une nouvelle mise en production.
 
 ### Conditions de déclenchement
 
@@ -457,9 +489,7 @@ lié à une nouvelle mise en production.
 - Régression fonctionnelle après une mise en production.
 - Décision manuelle documentée de l'opérateur.
 
-Une dérive des données seule ne justifie pas automatiquement
-un rollback. Elle peut nécessiter une analyse ou un
-réentraînement du modèle.
+Une dérive des données seule ne justifie pas automatiquement un rollback. Elle peut nécessiter une analyse ou un réentraînement du modèle.
 
 ### Préconditions
 
@@ -480,8 +510,7 @@ python -m scripts.rollback \
     --dry-run
 ```
 
-La version 4 est un exemple et doit être remplacée par
-la version actuellement concernée par l'incident.
+La version 4 est un exemple et doit être remplacée par la version actuellement concernée par l'incident.
 
 ### Exécution
 
@@ -503,8 +532,7 @@ python -m scripts.rollback \
 
 ### Validation opérationnelle du rollback
 
-Le mécanisme de rollback a été validé sur l'environnement
-local de Brahim contenant le modèle réel.
+Le mécanisme de rollback a été validé sur l'environnement local de Brahim contenant le modèle réel.
 
 Le scénario exécuté comprend :
 
@@ -516,23 +544,17 @@ Le scénario exécuté comprend :
 6. Redéploiement contrôlé de la version 4.
 7. Vérification finale de la disponibilité du service.
 
-L'alias staging est resté sur la version 4 pendant le
-rollback.
+L'alias staging est resté sur la version 4 pendant le rollback.
 
 Les preuves sont disponibles dans evidence/hamza/step10/.
 
-Le déclenchement du rollback est manuel. Le retour vers
-le modèle factice constitue une démonstration académique
-de la réversibilité et non une stratégie de secours
-adaptée à un véritable environnement bancaire.
+Le déclenchement du rollback est manuel. Le retour vers le modèle factice constitue une démonstration académique de la réversibilité et non une stratégie de secours adaptée à un véritable environnement bancaire.
 
 ### En cas d'échec
 
-Si le rechargement échoue, le script tente de rétablir
-la version initialement en production.
+Si le rechargement échoue, le script tente de rétablir la version initialement en production.
 
-Si cette récupération échoue également, l'opération
-est journalisée avec ROLLBACK_RECOVERY_FAILED.
+Si cette récupération échoue également, l'opération est journalisée avec ROLLBACK_RECOVERY_FAILED.
 
 Une intervention manuelle est alors nécessaire :
 
@@ -546,17 +568,13 @@ Une intervention manuelle est alors nécessaire :
 
 Le rollback est déclenché manuellement à ce stade.
 
-Les seuils de performance, le volume minimal de feedbacks
-et l'automatisation du déclenchement seront définis lors
-de l'intégration du monitoring et d'Alertmanager.
+Les seuils de performance, le volume minimal de feedbacks et l'automatisation du déclenchement seront définis lors de l'intégration du monitoring et d'Alertmanager.
 
-La restauration du modèle factice est réservée à la
-démonstration académique de la réversibilité.
+La restauration du modèle factice est réservée à la démonstration académique de la réversibilité.
 
 ## Observabilité — Prometheus
 
-Le service FastAPI expose des métriques opérationnelles
-et métier via la route `/metrics`.
+Le service FastAPI expose des métriques opérationnelles et métier via la route `/metrics`.
 
 ### Démarrage
 
@@ -590,44 +608,35 @@ Interfaces disponibles :
 - model_feedback_metrics_available : disponibilité des
   métriques de performance.
 
-Les performances sont calculées par version du modèle
-à partir de la jointure SQLite entre predictions et feedback.
+Les performances sont calculées par version du modèle à partir de la jointure SQLite entre predictions et feedback.
 
 La lecture est effectuée dans le conteneur en lecture seule.
 
 ### Isolation du monitoring
 
-La variable MONITORING_FEEDBACK_ENABLED permet d'activer
-le calcul des performances sur une instance dédiée au
-lot feedback_monitor.
+La variable MONITORING_FEEDBACK_ENABLED permet d'activer le calcul des performances sur une instance dédiée au lot feedback_monitor.
 
-Elle est désactivée par défaut pour éviter de mélanger
-les observations de réentraînement et de monitoring.
+Elle est désactivée par défaut pour éviter de mélanger les observations de réentraînement et de monitoring.
 
 ### Limites
 
-Les compteurs HTTP sont conservés en mémoire et sont
-réinitialisés lors du redémarrage de l'API.
+Les compteurs HTTP sont conservés en mémoire et sont réinitialisés lors du redémarrage de l'API.
 
 Les métriques de performance sont recalculées depuis SQLite.
 
 Le service utilise un seul worker Uvicorn.
 
-Le calcul du PSI et les tableaux de bord Grafana sont
-désormais intégrés.
+Le calcul du PSI et les tableaux de bord Grafana sont désormais intégrés.
 
-Les alertes automatiques et le webhook de décision
-seront intégrés dans l'étape suivante.
+Les alertes automatiques et le webhook de décision seront intégrés dans l'étape suivante.
 
 Les preuves sont disponibles dans evidence/hamza/step11/.
 
 ## Détection de dérive des données (PSI)
 
-Le service calcule le Population Stability Index pour
-chacune des 21 features du modèle.
+Le service calcule le Population Stability Index pour chacune des 21 features du modèle.
 
-La référence est chargée depuis l'artefact
-reference_distribution.json de la version active dans MLflow.
+La référence est chargée depuis l'artefact reference_distribution.json de la version active dans MLflow.
 
 ### Métriques exposées
 
@@ -637,8 +646,7 @@ reference_distribution.json de la version active dans MLflow.
 - model_drift_metrics_available : disponibilité du calcul.
 - model_drift_reference_fixture : utilisation d'une référence de test.
 
-Le calcul utilise les 500 dernières prédictions avec
-un minimum de 100 observations.
+Le calcul utilise les 500 dernières prédictions avec un minimum de 100 observations.
 
 ### Scénario nominal
 
@@ -666,14 +674,11 @@ Le PSI est ensuite mesuré via Prometheus.
 
 Le scénario data-stable ne modifie aucune feature.
 
-Les labels historiques ne sont pas renvoyés à l'API dans
-ces deux scénarios.
+Les labels historiques ne sont pas renvoyés à l'API dans ces deux scénarios.
 
 ### Limites
 
-Les valeurs de PSI obtenues avec la fixture constituent
-une validation technique et non une mesure réelle de
-dérive d'une population bancaire.
+Les valeurs de PSI obtenues avec la fixture constituent une validation technique et non une mesure réelle de dérive d'une population bancaire.
 
 La référence de test est réservée à l'instance de simulation.
 
@@ -683,8 +688,7 @@ Les preuves sont conservées dans evidence/hamza/step12/.
 
 ## Tableaux de bord Grafana
 
-Grafana permet de centraliser la surveillance du service
-de prédiction, du modèle et de la dérive des données.
+Grafana permet de centraliser la surveillance du service de prédiction, du modèle et de la dérive des données.
 
 ### Démarrage
 
@@ -735,49 +739,55 @@ distinctes de la base de production.
 
 ### Limites
 
-L'absence de feedback ou de référence est représentée
-comme une métrique indisponible, et non comme une
-performance parfaite ou une absence de dérive.
+L'absence de feedback ou de référence est représentée comme une métrique indisponible, et non comme une performance parfaite ou une absence de dérive.
 
-La référence issue des fixtures est réservée aux
-démonstrations techniques.
+La référence issue des fixtures est réservée aux démonstrations techniques.
 
-Les seuils affichés dans Grafana constituent des
-indicateurs de diagnostic. Ils ne déclenchent pas encore
-d'action automatique.
+Les seuils affichés dans Grafana constituent des indicateurs de diagnostic. Ils ne déclenchent pas encore d'action automatique.
 
 Les preuves sont disponibles dans evidence/hamza/step13/.
 
-### Alertmanager et moteur de décision
+### Observabilité et monitoring
 
 Le dispositif de monitoring repose sur quatre composants :
 
 - **Prometheus** : collecte des métriques et évaluation
   des règles d'alerte.
-- **Grafana** : visualisation des métriques du service,
+- **Grafana** : visualisation des performances du service,
   des dérives et des performances du modèle.
-- **Alertmanager** : regroupement et transmission
+- **Alertmanager** : transmission et regroupement
   des notifications.
 - **Decision Webhook** : authentification des alertes,
-  application des règles de décision, journalisation
-  et contrôle du rollback automatique.
+  journalisation des décisions et contrôle du rollback.
 
 #### Accès aux services
 
-| Service | URL |
+| Service | Adresse |
 |---|---|
-| API | http://localhost:8000/docs |
+| API FastAPI | http://localhost:8000/docs |
 | MLflow | http://localhost:5000 |
-| Prometheus | http://localhost:9090 |
 | Grafana | http://localhost:3000 |
+| Prometheus | http://localhost:9090 |
 | Alertmanager | http://localhost:9093 |
 | Decision Webhook | http://localhost:8003/health |
 
+#### Alertes opérationnelles
+
+| Alerte | Condition principale | Décision |
+|---|---|---|
+| ServiceUnavailable | Service indisponible | Investigation du service |
+| HighDataDrift | PSI >= 0,25 | Investigation des données |
+| ModelPerformanceDegraded | Rappel < 0,56 ou Brier > 0,20 | Investigation des performances |
+
+Les règles tiennent également compte de la disponibilité des métriques et de la taille minimale des échantillons.
+
+Le rollback automatique est désactivé par défaut et soumis à des conditions supplémentaires de sécurité.
+
+Pour les seuils détaillés, les procédures d'intervention et les scénarios de validation, consulter le [runbook d'exploitation](docs/runbook.md).
+
 #### Démarrage du monitoring
 
-Le démarrage nécessite la configuration locale du
-secret d'authentification du webhook conformément
-aux instructions d'installation.
+Le démarrage nécessite la configuration locale du secret d'authentification du webhook conformément aux instructions d'installation.
 
 Le secret ne doit jamais être versionné.
 
@@ -789,12 +799,9 @@ make monitoring-up
 
 Le rollback automatique est désactivé par défaut.
 
-Son activation nécessite un feedback de production
-explicitement autorisé, des indicateurs de dégradation
-confirmés et une version précédente validée.
+Son activation nécessite un feedback de production explicitement autorisé, des indicateurs de dégradation confirmés et une version précédente validée.
 
-Les notifications provenant de scénarios simulés
-ne peuvent pas modifier la production.
+Les notifications provenant de scénarios simulés ne peuvent pas modifier la production.
 
 Les preuves de validation sont disponibles dans
 `evidence/hamza/step14/`.
