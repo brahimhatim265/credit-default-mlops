@@ -1,0 +1,8 @@
+python3.11 -m scripts.init_environment
+[OK] Répertoire : data/serving
+[OK] Répertoire : data/feedback
+[OK] Répertoire : monitoring/data
+[OK] Répertoire : monitoring/data/webhook
+[OK] Configuration locale initialisée
+[OK] Jeton webhook existant conservé
+INITIALIZATION: PASSED

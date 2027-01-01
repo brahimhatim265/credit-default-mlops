@@ -3,10 +3,14 @@ VENV := .venv
 COMPOSE := docker compose -f docker/docker-compose.yml
 MLFLOW_TRACKING_URI ?= http://localhost:5000
 
-.PHONY: setup mlflow-up mlflow-down lint pipeline pipeline-force compare-models split sample dummy-model train thresholds thresholds-write test-data test-model test-api test gate audit model-card promote demo-nominal demo-fail-data demo-fail-gate init-db export-feedback monitoring-up monitoring-logs feedback-csv retrain-set retrain-cv retrain
+.PHONY: init-env setup mlflow-up mlflow-down lint pipeline pipeline-force compare-models split sample dummy-model train thresholds thresholds-write test-data test-model test-api test gate audit model-card promote demo-nominal demo-fail-data demo-fail-gate init-db export-feedback monitoring-up monitoring-logs feedback-csv retrain-set retrain-cv retrain
+
+# Initialise les répertoires et les secrets locaux.
+init-env:
+	$(PYTHON) -m scripts.init_environment
 
 # Start MLflow and the API
-up:
+up: init-env
 	$(COMPOSE) up -d --build mlflow api
 
 # Stop all services
@@ -29,7 +33,7 @@ setup:
 	$(VENV)/bin/pip install --upgrade pip
 	$(VENV)/bin/pip install -r requirements.txt
 
-mlflow-up:
+mlflow-up: init-env
 	$(COMPOSE) up -d mlflow
 	@echo "Waiting for MLflow on http://localhost:5000 ..."
 	@for i in $$(seq 1 30); do curl -sf http://localhost:5000/health >/dev/null && echo "MLflow is up" && exit 0; sleep 2; done; echo "MLflow did not start in time"; exit 1
@@ -183,7 +187,7 @@ export-feedback:
 	mv "$$tmp" "$$out"; \
 	echo "Export disponible : $$out"
 
-monitoring-up:
+monitoring-up: init-env
 	$(COMPOSE) build api
 	$(COMPOSE) up -d mlflow api prometheus grafana alertmanager decision-webhook
 
