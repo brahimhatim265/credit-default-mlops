@@ -2,10 +2,14 @@
 
 import csv
 import sqlite3
+from io import StringIO
 from uuid import uuid4
 
 import pytest
 
+from scripts.export_feedback import (
+    export_feedback as export_feedback_to_stream,
+)
 from serving.database import (
     DuplicateFeedbackError,
     PredictionNotFoundError,
@@ -388,3 +392,43 @@ def test_export_without_feedback(
 
     assert count == 0
     assert rows == [EXPORT_COLUMNS]
+
+def test_exporters_use_same_feedback_timestamp(
+    database,
+    stored_prediction,
+    tmp_path,
+):
+    """Les deux exporteurs respectent le même contrat."""
+
+    feedback = FeedbackRequest(
+        request_id=stored_prediction.request_id,
+        true_label=1,
+        timestamp="2026-12-01T10:00:00Z",
+    )
+
+    insert_feedback(database, feedback)
+
+    output = tmp_path / "feedback.csv"
+    buffer = StringIO()
+
+    assert export_feedback(database, output) == 1
+    assert export_feedback_to_stream(database, buffer) == 1
+
+    with output.open(
+        encoding="utf-8",
+        newline="",
+    ) as file:
+        file_rows = list(csv.DictReader(file))
+
+    stream_rows = list(
+        csv.DictReader(
+            StringIO(buffer.getvalue())
+        )
+    )
+
+    assert file_rows == stream_rows
+    assert len(file_rows) == 1
+    assert len(file_rows[0]) == 25
+    assert file_rows[0]["timestamp"] == (
+        "2026-12-01T10:00:00Z"
+    )

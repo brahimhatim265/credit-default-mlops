@@ -4,11 +4,10 @@ Step 9, person A. A does NOT read the serving database: B exports it, read-only,
 of the scenario (decision #42, `docs/contract_model.md` section 9). This script only checks the
 CSV file that comes out, as plain text, and prints its SHA256 (proof archived in evidence/).
 
-Which `timestamp` is exported (decision of step 9, to be confirmed by B): `make export-feedback`
-runs `scripts/export_feedback.py`, whose query selects `f.timestamp` and sorts by `f.timestamp,
-p.request_id`: the column is the time of the FEEDBACK (label received), not of the prediction.
-(`serving/export_feedback.py` exports the time of the prediction: it is not the one used here.)
-Whatever the choice, the file must be sorted by (`timestamp`, `request_id`): that is checked.
+The exported `timestamp` is the feedback timestamp (`f.timestamp`).
+Both `scripts/export_feedback.py` and `serving/export_feedback.py`
+use the same read-only exporter. The CSV is sorted by
+(`timestamp`, `request_id`), as required by the contract.
 
 Checks (the contract of section 9): exact header `request_id`, the 21 features in canonical
 order, `default`, `model_version`, `timestamp`; no other column; no empty value; one row per

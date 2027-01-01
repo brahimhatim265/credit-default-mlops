@@ -217,7 +217,13 @@ La première release a remplacé le modèle factice par la **version 4** : l'ét
 | PSI maximal | 0,048819 (`PAY_AMT4`) | 0,201775 (`PAY_2`) | 0,048819 (`PAY_AMT4`) |
 | Alerte reçue | aucune | aucune | `ModelPerformanceDegraded` |
 
-Le **PSI voit** le changement de population (les variables `PAY_1` à `PAY_6` dépassent 0,09) mais **pas** le concept drift (PSI identique au cas stable) ; les **métriques issues du feedback voient** le concept drift. C'est pourquoi les deux familles de signaux sont suivies. Dans le scénario de population, le PSI maximal (0,201775) reste **sous le seuil d'alerte de 0,25** : le changement est visible sur le tableau de bord mais n'a pas déclenché `HighDataDrift`. Ces trois scénarios ont tourné sur un modèle de version 2 du registre local de Hamza, avec une distribution de référence de test : ils valident le mécanisme de surveillance, pas le modèle de production final.
+Le **PSI voit** le changement de population (les variables `PAY_1` à `PAY_6` dépassent 0,09) mais **pas** le concept drift (PSI identique au cas stable) ; les **métriques issues du feedback voient** le concept drift. C'est pourquoi les deux familles de signaux sont suivies. Dans le scénario de population, le PSI maximal (0,201775) reste **sous le seuil d'alerte de 0,25** : le changement est visible sur le tableau de bord mais n'a pas déclenché `HighDataDrift`. Ces trois scénarios ont été exécutés sur la version 2 du modèle réel enregistré dans le registre MLflow local de Hamza, à partir du lot `feedback_monitor`.
+
+La distribution de référence du PSI est celle enregistrée avec le modèle et calculée sur les données d'entraînement.
+
+Les métriques archivées confirment que la référence est disponible (`model_drift_reference_available = 1`) et qu'aucune fixture de test n'est utilisée (`model_drift_reference_fixture = 0`).
+
+Les scénarios restent des expérimentations simulées et ne constituent pas une validation sur des données réelles de production bancaire.
 
 ---
 

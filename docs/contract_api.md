@@ -1,8 +1,8 @@
-# Contrat d'API — Credit Default Model (v1.2)
+# Contrat d'API — Credit Default Model (v1.3)
 
 > Fichier : `docs/contract_api.md`
 > Remplace la partie « routes » du contrat d'interface unique de la v1.0. Le contrat du modèle est dans `docs/contract_model.md`.
-> **Statut : proposition à valider par A et B.** Toute modification = PR relue par l'autre + une ligne dans `decisions/decisions.md` + incrément de version.
+> **Statut : contrat implémenté, soumis à validation croisée finale.** Toute modification = PR relue par l'autre + une ligne dans `decisions/decisions.md` + incrément de version.
 > Propriétaire : **B** (service). Lecteur principal : **A** (journalisation, réentraînement).
 > Références : décisions #6, #8, #9, #19–#24, #26–#27, #38.
 
@@ -209,7 +209,15 @@ FastAPI renvoie par défaut les 422 sous la forme `{"detail": [...]}` : un gesti
 
 ## 6. Journalisation : schéma SQLite
 
-Fichier `serving.db`, dans un volume Docker partagé entre l'API (écriture) et le pipeline de A (lecture seule). Mode WAL et clés étrangères activés. **Point de vigilance (à tester en J1)** : le mode WAL repose sur un fichier en mémoire partagée et fonctionne mal lorsque la base est lue de l'autre côté de la frontière Docker/WSL. Si le test échoue, A ne lit pas le fichier directement : il utilise un export produit par un script d'export (B) lancé dans le conteneur de l'API, ou son pipeline tourne dans un conteneur qui monte le même volume. Les colonnes de features portent **exactement** les noms de la section 2.
+La base `serving.db` utilise SQLite en mode WAL, avec les clés étrangères activées et un seul worker API.
+
+Le test de concurrence a validé 200 prédictions, 200 feedbacks et 200 enregistrements joints.
+
+Conformément à la décision #42, le pipeline de réentraînement n'ouvre pas directement la base SQLite depuis WSL Il utilise un export CSV produit en lecture seule depuis le conteneur correspondant.
+
+L'export contient exactement 25 colonnes, dont les 21 features, le label réel, la version du modèle, le request_id et l'horodatage du feedback.
+
+Les instances de simulation disposent de bases distinctes de celle de production.
 
 ```sql
 PRAGMA journal_mode = WAL;
@@ -260,8 +268,18 @@ Règles :
 | `model_feedback_count` | gauge | `model_version` | Nombre de feedbacks joints à une prédiction de cette version |
 | `model_recall_feedback` | gauge | `model_version` | Rappel mesuré sur les feedbacks (positif = score ≥ `accept_below`) |
 | `model_brier_feedback` | gauge | `model_version` | Score de Brier mesuré sur les feedbacks |
+| `model_feedback_positive_count` | gauge | `model_version` | Nombre de labels réels positifs |
+| `model_feedback_metrics_available` | gauge | Aucun | Disponibilité des métriques de performance |
+| `model_drift_sample_count` | gauge | Aucun | Nombre de prédictions dans la fenêtre PSI |
+| `model_drift_reference_available` | gauge | Aucun | Disponibilité de la distribution de référence |
+| `model_drift_metrics_available` | gauge | Aucun | Disponibilité des valeurs de PSI |
+| `model_drift_reference_fixture` | gauge | Aucun | Indicateur d'utilisation d'une référence de test |
 
-Les trois dernières métriques sont **nécessaires à la règle 2 de la décision #26** (baisse de performance après promotion → rollback) : B les recalcule périodiquement à partir de la jointure `predictions` + `feedback`. La règle ne se déclenche que si `model_feedback_count` dépasse le **nombre minimal de feedbacks** fixé dans le runbook.
+Les métriques de performance sont calculées à partir de la jointure entre prédictions et feedbacks. Leur disponibilité est exposée explicitement.
+
+Le monitoring du feedback est activé par `MONITORING_FEEDBACK_ENABLED=true` sur les instances de simulation. Il reste désactivé par défaut en production.
+
+Les alertes et les autorisations de rollback utilisent des règles distinctes et des conditions supplémentaires, décrites dans `docs/runbook.md`.
 
 `model_feature_drift` compare la distribution reçue à `reference_distribution.json`, produit par A avec chaque version du modèle (voir `contract_model.md`, section 6). Le PSI est calculé sur les **N dernières requêtes** (valeur de N dans le runbook, par exemple 500) et n'est publié qu'au-delà d'un nombre minimal d'échantillons ; en dessous, la métrique n'est pas mise à jour.
 
@@ -283,3 +301,4 @@ Les trois dernières métriques sont **nécessaires à la règle 2 de la décisi
 | v1.0 | Contrat d'interface unique (19 features) |
 | v1.1 | Contrat scindé (API / modèle) ; 21 features (`AGE`, `EDUCATION` ajoutées) ; `/admin/reload` avec jeton et rechargement atomique ; format d'erreur unique ; schéma SQL complet ; métriques de performance par feedback pour la règle de rollback |
 | v1.2 | `MODEL_ALIAS` et `LOG_PREDICTIONS` (instance de test de fumée) ; `model_alias` dans `/health` ; jeton admin refusé s'il n'est pas configuré ; format d'erreur 422 forcé ; vérification du `request_id` avant insertion ; point de vigilance WAL et solution de repli ; règles SQLite (clés étrangères par connexion, `busy_timeout`) ; fenêtre glissante pour le PSI ; tests associés |
+| v1.3 | Validation du comportement WAL ; export CSV harmonisé utilisant l'horodatage du feedback ; métriques de disponibilité, de drift et de feedback ; isolation des simulations ; clarification des règles opérationnelles et des seuils définitifs |

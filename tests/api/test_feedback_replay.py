@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 from scripts.export_feedback import EXPORT_COLUMNS, export_feedback
-from scripts.replay_feedback import load_batch
+from scripts.replay_feedback import load_batch, normalize_batch
 from scripts.simulate_drift import invert_labels
 from scripts.smoke_test import VALID_PAYLOAD
 
@@ -244,3 +244,19 @@ def test_export_missing_database(tmp_path):
         export_feedback(database_path, io.StringIO())
 
     assert not database_path.exists()
+
+@pytest.mark.parametrize(
+    ("batch", "expected"),
+    [
+        ("feedback_retrain", "feedback_retrain"),
+        ("feedback_train", "feedback_retrain"),
+        ("feedback_monitor", "feedback_monitor"),
+    ],
+)
+def test_normalize_batch(batch, expected):
+    assert normalize_batch(batch) == expected
+
+
+def test_normalize_invalid_batch():
+    with pytest.raises(ValueError, match="Lot inconnu"):
+        normalize_batch("unknown_batch")

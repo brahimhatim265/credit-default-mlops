@@ -195,3 +195,69 @@ def test_release_missing_staging(registry, dependencies):
     assert deploy(client) is False
 
     client.set_registered_model_alias.assert_not_called()
+
+def test_release_rolled_back_candidate(
+    registry,
+    dependencies,
+):
+    client, versions = registry
+    smoke, reload = dependencies
+
+    versions["staging"].tags["rolled_back"] = "true"
+
+    assert deploy(client) is False
+
+    smoke.assert_not_called()
+    reload.assert_not_called()
+
+    client.set_model_version_tag.assert_not_called()
+    client.set_registered_model_alias.assert_not_called()
+
+    assert "REFUSED" in release.RELEASE_LOG.read_text()
+
+
+def test_release_without_staging(
+    registry,
+    dependencies,
+):
+    client, _ = registry
+    smoke, reload = dependencies
+
+    client.get_model_version_by_alias.side_effect = (
+        release.MlflowException(
+            "Alias staging introuvable"
+        )
+    )
+
+    assert deploy(client) is False
+
+    smoke.assert_not_called()
+    reload.assert_not_called()
+
+    client.set_registered_model_alias.assert_not_called()
+
+    assert "REFUSED" in release.RELEASE_LOG.read_text()
+
+
+def test_release_candidate_rolled_back_after_smoke(
+    registry,
+    dependencies,
+):
+    client, versions = registry
+    smoke, reload = dependencies
+
+    def simulate_rollback(*args, **kwargs):
+        versions["staging"].tags["rolled_back"] = "true"
+        return "4"
+
+    smoke.side_effect = simulate_rollback
+
+    assert deploy(client) is False
+
+    smoke.assert_called_once()
+    reload.assert_not_called()
+
+    client.set_model_version_tag.assert_not_called()
+    client.set_registered_model_alias.assert_not_called()
+
+    assert "REFUSED" in release.RELEASE_LOG.read_text()

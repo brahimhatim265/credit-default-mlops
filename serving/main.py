@@ -122,7 +122,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Credit Default API",
     description="Service de prédiction du risque de défaut.",
-    version="1.2",
+    version="1.3",
     lifespan=lifespan,
 )
 
