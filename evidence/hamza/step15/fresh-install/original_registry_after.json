@@ -1,0 +1,30 @@
+{
+  "aliases": {
+    "production": "2",
+    "staging": "2"
+  },
+  "version_count": 2,
+  "versions": [
+    {
+      "run_id": "0ce5ac917c4046bfb901631de8b1c114",
+      "tags": {
+        "contract_version": "1.2",
+        "dummy": "true",
+        "git_commit": "7b9a6f4"
+      },
+      "version": "1"
+    },
+    {
+      "run_id": "74e8619bb66a41ab83ef82ac2c9730b3",
+      "tags": {
+        "contract_version": "1.2",
+        "gate_status": "passed",
+        "git_commit": "b15cc20",
+        "previous_production_version": "1",
+        "run_id": "74e8619bb66a41ab83ef82ac2c9730b3",
+        "test_set_sha256": "6809328fd3ad4ef94f7caaa531b92cebf07d99cfc750af1a602f6666ac8213ce"
+      },
+      "version": "2"
+    }
+  ]
+}

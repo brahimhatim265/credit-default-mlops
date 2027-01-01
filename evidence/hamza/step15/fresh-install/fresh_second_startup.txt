@@ -1,0 +1,142 @@
+make init-env
+make[1]: Entering directory '/home/belhaj_hamza/mlops-validation/credit-default-fresh-20270101214153'
+python3.11 -m scripts.init_environment
+[OK] Répertoire : data/serving
+[OK] Répertoire : data/feedback
+[OK] Répertoire : monitoring/data
+[OK] Répertoire : monitoring/data/webhook
+[OK] Configuration locale initialisée
+[OK] Jeton webhook existant conservé
+INITIALIZATION: PASSED
+make[1]: Leaving directory '/home/belhaj_hamza/mlops-validation/credit-default-fresh-20270101214153'
+make setup-if-needed
+make[1]: Entering directory '/home/belhaj_hamza/mlops-validation/credit-default-fresh-20270101214153'
+[OK] Environnement Python déjà initialisé
+make[1]: Leaving directory '/home/belhaj_hamza/mlops-validation/credit-default-fresh-20270101214153'
+.venv/bin/python -u -m scripts.start_project
+[COMMAND] sha256sum -c SHA256SUMS
+'default of credit card clients.xls': OK
+[COMMAND] docker info --format {{.ServerVersion}}
+29.8.2
+[COMMAND] make mlflow-up PYTHON=/home/belhaj_hamza/mlops-validation/credit-default-fresh-20270101214153/.venv/bin/python MLFLOW_TRACKING_URI=http://localhost:5000
+make[1]: Entering directory '/home/belhaj_hamza/mlops-validation/credit-default-fresh-20270101214153'
+/home/belhaj_hamza/mlops-validation/credit-default-fresh-20270101214153/.venv/bin/python -m scripts.init_environment
+[OK] Répertoire : data/serving
+[OK] Répertoire : data/feedback
+[OK] Répertoire : monitoring/data
+[OK] Répertoire : monitoring/data/webhook
+[OK] Configuration locale initialisée
+[OK] Jeton webhook existant conservé
+INITIALIZATION: PASSED
+docker compose -f docker/docker-compose.yml up -d mlflow
+ Container credit-default-fresh-20270101214153-mlflow-1 Running 
+Waiting for MLflow on http://localhost:5000 ...
+MLflow is up
+make[1]: Leaving directory '/home/belhaj_hamza/mlops-validation/credit-default-fresh-20270101214153'
+[INFO] Action de démarrage : REUSE
+[OK] Production validée conservée : version 2
+[COMMAND] make monitoring-up PYTHON=/home/belhaj_hamza/mlops-validation/credit-default-fresh-20270101214153/.venv/bin/python MLFLOW_TRACKING_URI=http://localhost:5000
+make[1]: Entering directory '/home/belhaj_hamza/mlops-validation/credit-default-fresh-20270101214153'
+/home/belhaj_hamza/mlops-validation/credit-default-fresh-20270101214153/.venv/bin/python -m scripts.init_environment
+[OK] Répertoire : data/serving
+[OK] Répertoire : data/feedback
+[OK] Répertoire : monitoring/data
+[OK] Répertoire : monitoring/data/webhook
+[OK] Configuration locale initialisée
+[OK] Jeton webhook existant conservé
+INITIALIZATION: PASSED
+docker compose -f docker/docker-compose.yml build api
+ Image credit-default-api:local Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.19kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 967B 0.0s done
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/python:3.11-slim
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 250B 0.0s done
+#4 DONE 0.1s
+
+#5 [ 1/11] FROM docker.io/library/python:3.11-slim
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 3.27kB done
+#6 DONE 0.0s
+
+#7 [ 4/11] RUN python -m pip install --no-cache-dir --upgrade pip     && python -m pip install --no-cache-dir -r requirements.txt
+#7 CACHED
+
+#8 [ 5/11] COPY common/ ./common/
+#8 CACHED
+
+#9 [10/11] COPY configs/thresholds.yaml ./configs/thresholds.yaml
+#9 CACHED
+
+#10 [ 2/11] WORKDIR /app
+#10 CACHED
+
+#11 [ 3/11] COPY requirements.txt .
+#11 CACHED
+
+#12 [ 7/11] COPY scripts/ ./scripts/
+#12 CACHED
+
+#13 [ 8/11] COPY monitoring/__init__.py ./monitoring/__init__.py
+#13 CACHED
+
+#14 [ 6/11] COPY serving/ ./serving/
+#14 CACHED
+
+#15 [ 9/11] COPY monitoring/webhook/ ./monitoring/webhook/
+#15 CACHED
+
+#16 [11/11] RUN mkdir -p /app/data/serving /app/data/feedback
+#16 CACHED
+
+#17 exporting to image
+#17 exporting layers done
+#17 writing image sha256:81e67f88afe0dc67513e05ebaf1fb28f93d85c1b57318ab9dc3f2a114934852e 0.0s done
+#17 naming to docker.io/library/credit-default-api:local 0.0s done
+#17 DONE 0.1s
+
+#18 resolving provenance for metadata file
+#18 DONE 0.0s
+ Image credit-default-api:local Built 
+docker compose -f docker/docker-compose.yml up -d mlflow api prometheus grafana alertmanager decision-webhook
+ Container credit-default-fresh-20270101214153-decision-webhook-1 Running 
+ Container credit-default-fresh-20270101214153-alertmanager-1 Running 
+ Container credit-default-fresh-20270101214153-prometheus-1 Running 
+ Container credit-default-fresh-20270101214153-mlflow-1 Running 
+ Container credit-default-fresh-20270101214153-grafana-1 Running 
+ Container credit-default-fresh-20270101214153-api-1 Running 
+ Container credit-default-fresh-20270101214153-decision-webhook-1 Waiting 
+ Container credit-default-fresh-20270101214153-mlflow-1 Waiting 
+ Container credit-default-fresh-20270101214153-mlflow-1 Healthy 
+ Container credit-default-fresh-20270101214153-decision-webhook-1 Healthy 
+make[1]: Leaving directory '/home/belhaj_hamza/mlops-validation/credit-default-fresh-20270101214153'
+[OK] MLflow disponible
+[OK] API disponible
+[OK] Prometheus disponible
+[OK] Grafana disponible
+[OK] Alertmanager disponible
+[OK] Decision Webhook disponible
+[OK] API production disponible
+[OK] Alias production, version 2
+
+=== RÉSUMÉ DU DÉMARRAGE ===
+Modèle : credit_default_model
+Version : 2
+Alias : production
+MLflow : http://localhost:5000/health
+API : http://localhost:8000/health
+Prometheus : http://localhost:9090/-/ready
+Grafana : http://localhost:3000/api/health
+Alertmanager : http://localhost:9093/-/ready
+Decision Webhook : http://localhost:8003/health
+STARTUP: PASSED

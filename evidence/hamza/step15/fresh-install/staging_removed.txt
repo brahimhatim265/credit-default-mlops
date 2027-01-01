@@ -1,0 +1,2 @@
+Production conservée : v2
+Alias staging supprimé dans le registre de test
