@@ -181,7 +181,7 @@ Statut : intégration réalisée le 2026-12-09 (version 1 → version 4) ; sorti
 | Registre avant la release (#18, #40) | `evidence/step8/show_registry_before.txt` | `python -m scripts.show_registry` | `production` sur le factice (`dummy=true`), `staging` sur le candidat, `gate_status=passed` | `evidence/step8/registre-mlflow.png` |
 | Conformité du modèle au contrat (#41) | `evidence/step8/check_model_contract.txt` | `python -m scripts.check_model_contract --alias staging --sql serving/init_db.sql` | `RESULT: PASSED` ; environnement enregistré = `requirements.txt` | `evidence/step8/check_model_contract.txt` |
 | `/health` avant la release (#24) | `evidence/step8/health_before.json`, `evidence/step8/verify_before.txt` | `curl -s http://localhost:8000/health` ; `python -m scripts.verify_integration` | `model_version` = version du factice | `evidence/step8/health-avant-apres.png` |
-| Test de fumée de B sur `staging` (#24, #40) | `evidence/step8/smoke_test_output.txt` | `python -m scripts.smoke_test --url http://localhost:8001 --alias staging` | `SMOKE TEST: PASSED` | `evidence/step8/` (voir colonne Fichier) |
+| Test de fumée de Hamza sur `staging` (#24, #40) | `evidence/step8/smoke_test_output.txt` | `python -m scripts.smoke_test --url http://localhost:8001 --alias staging` | `SMOKE TEST: PASSED` | `evidence/step8/` (voir colonne Fichier) |
 | Release et journal (#40) | `evidence/step8/release_output.txt`, `evidence/step8/release_log.md` | `python -m scripts.release …` | `RELEASE: SUCCESS`, ligne `SUCCESS` dans le journal | `evidence/step8/` (voir colonne Fichier) |
 | Registre après la release : alias `production`, tag `previous_production_version` (#19, #40) | `evidence/step8/show_registry_after.txt` | `python -m scripts.show_registry` | `production` sur la version promue, tag = version du factice, autres versions inchangées | `evidence/step8/registre-mlflow.png` |
 | `/health` après la release (#19, #20) | `evidence/step8/health_after.json` | `curl -s http://localhost:8000/health` | `model_version` = version promue, `model_loaded = true` | `evidence/step8/health-avant-apres.png` |
@@ -348,10 +348,58 @@ Statut : scénarios 1 à 3 exécutés les 2026-12-21 et 2026-12-24 ; sorties dan
 |---|---|---|---|---|
 | Planchers de la gate rouverts avant tout candidat (#59) | `configs/gate.yaml`, `decisions/decisions.md` | lecture | 0.68 / 0.38 / 0.38, tolérance 0.015 | — |
 | Outils testés sans MLflow ni API | `evidence/step9/make_test_output.txt` | `make lint test-data test-model` | verts | `evidence/step9/make_test_output.txt` |
-| Export de B valide (contrat §9) (#60) | `evidence/step9/<scénario>/feedback_csv.txt` | `make feedback-csv SCENARIO=<scénario>` | `PASSED` | `evidence/step9/rollback/feedback_csv.txt` |
+| Export de Hamza valide (contrat §9) (#60) | `evidence/step9/<scénario>/feedback_csv.txt` | `make feedback-csv SCENARIO=<scénario>` | `PASSED` | `evidence/step9/rollback/feedback_csv.txt` |
 | Jeu de réentraînement + manifeste (#61) | `evidence/step9/<scénario>/retrain_set.txt` | `make retrain-set SCENARIO=<scénario>` | lignes train + feedback, SHA256, 0 label différent (nominal) | `evidence/step9/degraded/retrain_set.txt`, `evidence/step9/promotion/retrain_promotion_manifest.json`, `evidence/step9/degraded/retrain_degraded_manifest.json` |
 | Estimation hors-échantillon avant la gate (#62) | `evidence/step9/<scénario>/cv_estimate.json` | `make retrain-cv SCENARIO=<scénario>` | métriques CV vs production | `evidence/step9/promotion/cv_estimate.json`, `evidence/step9/degraded/cv_estimate.json` |
 | Scénario 1 : candidat promu en `staging` (#64) | `evidence/step9/promotion/` | `make retrain SCENARIO=promotion` puis `make promote SCENARIO=promotion` | gate `PASSED`, carte avec section 10, tags de scénario | `evidence/step9/promotion/gate_report.md`, `evidence/step9/promotion/model_card.md`, `evidence/step9/promotion/show_registry_after.txt`, `evidence/step9/promotion/release_log.md` |
 | Scénario 2 : candidat dégradé rejeté (#62) | `evidence/step9/degraded/` | `make retrain SCENARIO=degraded` | gate `REJECTED`, registre inchangé, ligne « rejetée » dans `reports/acceptance_log.md` | `evidence/step9/degraded/gate_report.md`, `evidence/step9/degraded/show_registry_after.txt`, `evidence/step9/degraded/acceptance_log.md` |
 | Scénario 3 : rollback manuel (#65) | `evidence/step9/rollback/` | alerte, décision, `rollback.py`, `show_registry --expect`, `scripts/feedback_metrics.py` | `production` revenue à la version précédente | `evidence/step9/rollback/rollback.txt`, `evidence/step9/rollback/show_registry_after.txt`, `evidence/step9/rollback/feedback_metrics.txt`, `evidence/step9/rollback/alerte_firing.png` |
 | `dvc status` propre | `evidence/step9/dvc_status.txt` | `dvc status` | `Data and pipelines are up to date` | `evidence/step9/dvc_status.txt` |
+
+
+## Hamza — Étape 15 : finalisation, intégration et reproductibilité
+
+Les corrections de finalisation portent sur le contrat d'export et de rejeu, la protection des versions rétrogradées, l'initialisation locale et le démarrage de bout en bout. Les preuves des scénarios historiques restent inchangées : la numérotation des versions dépend du registre MLflow local.
+
+### Intégration et commandes reproductibles
+
+| Exigence | Implémentation / fichier | Commande ou contrôle | Résultat attendu / preuve |
+|---|---|---|---|
+| Export depuis l'image de l'API | `docker/api/Dockerfile`, `scripts/export_feedback.py`, `serving/export_feedback.py`, `Makefile` | `make export-feedback FEEDBACK_CONTAINER=api FEEDBACK_OUTPUT=data/feedback/production_export.csv` | Exécution dans le conteneur choisi ; CSV en lecture seule, 25 colonnes, timestamp du feedback, ancien export conservé en cas d'erreur |
+| Nommage du lot (#70) | `scripts/replay_feedback.py`, contrats, README | `make test-api` et rejeu de `feedback_retrain` | Nouveaux journaux au nom canonique ; ancien `feedback_train` accepté ; archives historiques intactes |
+| Refus de republication (#71) | `scripts/release.py`, `tests/api/test_release.py`, preuves du rollback de Brahim dans `evidence/step9/rollback/` | Tests de release avec candidat `rolled_back=true` | Refus sans modification de production ; après retrait de staging, démarrage possible avec production valide |
+| Configuration locale reproductible | `scripts/init_environment.py`, `.env.example`, `Makefile` | `make init-env` (deux exécutions), tests API | Dossiers et secrets locaux générés ; valeurs existantes conservées ; fichier de jeton avant le montage Docker |
+| Installation conditionnelle | `Makefile`, `requirements.txt` | `make setup-if-needed` | Venv et dépendances installés si nécessaires ; réutilisation si empreinte et dépendances conformes |
+| Point d'entrée complet | `scripts/start_project.py`, `Makefile` | `make start` | Initialisation, vérification SHA256, MLflow, pipeline et gate si nécessaire, promotion staging, smoke test, release, monitoring |
+| Refus de démarrage non conforme | `scripts/start_project.py`, tests de démarrage dans `tests/api/` | `make test-api` | Candidat rejeté, modèle non conforme, reprise incohérente : arrêt sans contournement de la gate |
+| Documentation consolidée | `README.md`, `docs/runbook.md`, `docs/rapport.md`, `docs/contract_api.md` | Relecture croisée | Procédures actuelles, seuils, limites et responsabilités explicites |
+
+### Validation sur clone neuf (partie F)
+
+Dossier : `evidence/hamza/step15/fresh-install/`. La partie F a été déclarée terminée par Hamza. Les résultats précis (commit, numéros de version, nombre de versions, valeurs de métriques) sont ceux des logs du clone neuf ; ils ne doivent pas être déduits des versions historiques des autres registres. Les noms de fichiers explicitement connus sont donnés ci-dessous ; pour les autres contrôles, identifier les traces correspondantes dans ce dossier avant le rendu.
+
+| Exigence | Commande / vérification | Résultat à vérifier dans les traces | Preuve à consulter |
+|---|---|---|---|
+| Commit testé et isolation du clone | `git rev-parse HEAD`, nouveau `COMPOSE_PROJECT_NAME` | Même commit que la branche testée ; aucun état initial réutilisé (venv, fichiers locaux, données DVC, registre) | `tested_commit.txt` et traces du clone |
+| Premier démarrage | `make start` | Initialisation, gate acceptée, staging puis release, services disponibles | `fresh_startup.txt` |
+| Échec d'installation initial | Première exécution de `make start` | Échec pip avant le pipeline : résolution DNS et paquet aiohttp non trouvé ; aucun contournement de gate | `fresh_startup_attempt1_failed.txt` si conservé |
+| Disponibilité et version réelle | `make status`, GET `/health`, inspection MLflow | Six services démarrés ; API prête, modèle réel en production, alias et version cohérents | Sorties de statut, santé et registre du clone |
+| Traçabilité du modèle | Téléchargement MLflow de `model_card.md` et `reference_distribution.json` par alias production | Les deux artefacts sont accessibles ; verdict et métriques du candidat archivés | Artefacts et rapports copiés dans le dossier du clone neuf |
+| Contrat et smoke test | `python -m scripts.smoke_test --url http://localhost:8000 --alias production --expected-version <version réelle>` | Prédictions conformes, entrée invalide rejetée, smoke test réussi | Sortie du smoke test du clone |
+| Idempotence de démarrage | Seconde exécution de `make start` ; comparaison du registre avant/après | Réutilisation du modèle servi ; nombre de versions et alias inchangés | Logs de relance et instantanés du registre |
+| Reprise sans staging | Retrait de staging dans le registre de test uniquement, puis `make start` | Modèle réel de production réutilisé ; aucune nouvelle version | Logs et instantanés du registre isolé |
+| Préservation du projet initial | Arrêt du projet de test sans suppression de volumes, reprise du projet initial | État du registre initial conservé ; API et monitoring disponibles | Instantanés avant/après et état de santé du projet initial |
+
+### Correspondance avec les livrables d'évaluation
+
+| Livrable | Où vérifier |
+|---|---|
+| 1. Dépôt reproductible et démarrage unique | README, Makefile, étape 15 et preuve du clone neuf |
+| 2. Chaîne de données et d'expérimentation | DVC, configs, MLflow, `reports/`, `evidence/step1/` à `evidence/step7/` |
+| 3. Qualité et barrière avec échec contrôlé | `evidence/step1/`, `evidence/step5/`, `evidence/step9/degraded/` |
+| 4. API, registre, packaging, CI et release | `serving/`, `docker/`, `.github/workflows/`, `evidence/hamza/step2/` à `step8/`, `evidence/step8/` |
+| 5. Monitoring, dérive, alertes et décisions | `monitoring/`, `docs/runbook.md`, `evidence/hamza/step11/` à `step14/` |
+| 6. Feedback, promotion, refus et retour arrière | `scripts/`, `evidence/step9/`, `evidence/hamza/step10/`, `evidence/hamza/step14/scenarios/` |
+| 7. Rapport et preuves | `docs/rapport.md`, `decisions/decisions.md`, présente matrice ; supports de soutenance à relire ensemble |
+
+Le rollback automatique réel réussi n'est pas revendiqué : la preuve de réversibilité réelle est manuelle ; les tests du contrôleur automatique sont simulés, et le refus de l'alerte de simulation a été observé de bout en bout.

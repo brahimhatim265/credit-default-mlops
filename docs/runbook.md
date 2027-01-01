@@ -1,5 +1,59 @@
 # Runbook d'exploitation — Credit Default MLOps
 
+Ce document est la référence opérationnelle. Les commandes sont exécutées à la racine du dépôt depuis Linux/WSL2 ; activer `.venv` pour les commandes Python manuelles. Les versions MLflow sont propres à chaque registre. Toutes les expérimentations de feedback et de dérive sont simulées.
+
+## 0. Démarrage, arrêt et reprise
+
+### Démarrage normal
+
+```bash
+make start
+make status
+curl -fsS http://localhost:8000/health
+source .venv/bin/activate
+```
+
+Le démarrage initialise les fichiers locaux, installe les dépendances si nécessaire et démarre MLflow. Si le registre est neuf, il entraîne un candidat, impose la gate, le promeut vers staging et réalise une release après test de fumée ; si un modèle réel validé est déjà en production, il le réutilise sans réentraînement. Il lance ensuite les six services. Un registre intermédiaire incohérent ou un candidat rejeté doivent entraîner un arrêt explicite, jamais un contournement de la gate. Un staging absent est normal si une production valide existe.
+
+### Secrets et préconditions
+
+- Docker et Docker Compose v2 opérationnels ; Python 3.11, Make, Git, curl, sha256sum ; ports locaux disponibles.
+- `make init-env` prépare `.env`, les répertoires de données et `monitoring/data/webhook-token.txt` avant les montages Docker. Ne jamais publier les secrets.
+- Les paramètres de sécurité restent désactivés par défaut : `AUTO_ROLLBACK_ENABLED=false`, `TRUSTED_PRODUCTION_FEEDBACK=false`, `MONITORING_FEEDBACK_ENABLED=false` sur la production.
+- Si le chemin du fichier de jeton est un répertoire créé par Docker, arrêter les services avant de le corriger. Vérifier son contenu avec `ls -ld monitoring/data/webhook-token.txt` ; si c’est un répertoire vide, le retirer avec `rmdir monitoring/data/webhook-token.txt` (adapter les droits après vérification si nécessaire), puis relancer `make init-env`. Ne pas supprimer un répertoire non vide sans sauvegarde ni diagnostic.
+
+### Reprise après incident
+
+| Symptôme | Diagnostic / action |
+|---|---|
+| Échec pip, DNS | Vérifier `getent hosts pypi.org` et `curl -I https://pypi.org/simple/` ; relancer après rétablissement du réseau. Ne pas modifier les versions au hasard. |
+| Port occupé | Identifier le projet ou conteneur concerné avec `docker ps` et `make status` ; arrêter uniquement le service prévu. |
+| MLflow indisponible | `curl -fsS http://localhost:5000/health`, logs du service mlflow. |
+| Gate rejetée | Examiner `reports/gate_report.md` et les artefacts du run ; ne pas promouvoir. |
+| API unhealthy / version incohérente | Examiner `/health`, les alias et `make api-logs` ; suspendre les opérations de release jusqu’à résolution. |
+| Webhook indisponible | Vérifier le fichier du jeton et les logs de decision-webhook / alertmanager, sans imprimer le secret. |
+
+```bash
+docker compose -f docker/docker-compose.yml ps
+docker compose -f docker/docker-compose.yml logs --tail=100 mlflow api decision-webhook alertmanager
+```
+
+Conserver les logs de l’échec avant toute relance. Après correction, réexécuter `make start` dans le même dépôt et vérifier les versions.
+
+### Arrêt et redémarrage
+
+```bash
+make down
+# Après redémarrage de Docker :
+make start
+```
+
+Ne pas ajouter `-v` à `docker compose down` : les volumes du registre et du monitoring doivent être conservés, ainsi que les bases montées dans les dossiers locaux. Ne pas ouvrir la base SQLite de production directement depuis WSL ; utiliser les exports du conteneur.
+
+### Validation isolée du démarrage
+
+Pour tester un clone propre, utiliser un nouveau `COMPOSE_PROJECT_NAME` et des répertoires indépendants. Arrêter temporairement le projet initial (sans supprimer ses volumes), archiver son registre avant/après, puis restaurer ses services. Ne jamais supprimer un alias du registre habituel dans un test ; l’essai sans staging se fait uniquement dans le projet neuf isolé. Les traces de l’étape 15 sont indexées dans `evidence/matrix.md`.
+
 ## 1. Retour arrière du modèle
 
 ### Objectif
@@ -28,6 +82,7 @@ réentraînement du modèle.
 - Version précédente disponible dans le registre.
 - ADMIN_TOKEN configuré.
 - Aucun autre déploiement ni rejeu en cours.
+- Cible précédente validée et non factice en exploitation ; la restauration du modèle factice n’est admise que dans l’ancienne démonstration académique.
 
 ### Vérification préalable
 
@@ -55,9 +110,12 @@ python -m scripts.rollback \
 - Version servie égale à la version restaurée.
 - Alias production cohérent avec le service.
 - Prédictions fonctionnelles.
-- Alias staging inchangé.
+- Alias staging inchangé par l’opération de rollback elle-même ; vérifier ensuite si le candidat dégradé doit être retiré du circuit de promotion.
 - Historique SQLite conservé.
-- Opération enregistrée dans reports/release_log.md.
+- Opération enregistrée dans `reports/release_log.md`.
+- Vérifier le modèle restauré avec `python -m scripts.smoke_test --url http://localhost:8000 --alias production --expected-version <version_restaurée>` (remplacer le paramètre avant exécution).
+
+Après un rollback lié à une dégradation confirmée, retirer l’alias staging de la version dégradée s’il la désigne encore et la marquer `rolled_back=true` avec un motif documenté (`rolled_back_reason`). Préserver les artefacts et le verdict historique de la gate. Cette mise en quarantaine est une opération de registre distincte du script de rollback ; `release.py` refuse désormais un candidat ainsi marqué. Dans le scénario de Brahim, v5 a été retirée de staging et v4 restaurée. Ne pas appliquer cette procédure de retrait au modèle valide restauré.
 
 ### En cas d'échec
 
@@ -75,40 +133,27 @@ Une intervention manuelle est alors nécessaire :
 4. Examiner les logs du service.
 5. Rétablir une version validée et cohérente avec le registre.
 
-### Limites
+### Validation et limites
 
-Le rollback est déclenché manuellement à ce stade.
-
-Les seuils de performance, le volume minimal de feedbacks
-et l'automatisation du déclenchement seront définis lors
-de l'intégration du monitoring et d'Alertmanager.
-
-La restauration du modèle factice est réservée à la
-démonstration académique de la réversibilité.
+Le rollback manuel v4 → v1, suivi du redéploiement v1 → v4, a validé la réversibilité sur le registre de Brahim (`evidence/hamza/step10/`). Le retour vers le modèle factice n'est qu'une démonstration académique. La boucle de vie a ensuite démontré un retour v5 → v4, vers un modèle réel validé (`evidence/step9/rollback/`). Le chemin du rollback automatique est implémenté, soumis aux contrôles de la section 6, désactivé par défaut et testé avec des dépendances simulées ; aucun succès automatique réel n'est revendiqué.
 
 ## 2. Surveillance du service
 
 ### Indicateurs
 
-| Indicateur | Seuil proposé | Décision |
+| Indicateur | Seuil / condition | Décision |
 |---|---|---|
-| Disponibilité | up = 0 | Vérifier les conteneurs et les logs |
-| Latence p95 | Supérieure à 200 ms | Examiner les performances |
-| Erreurs serveur | Taux supérieur à 5 % | Diagnostiquer les erreurs |
-| Recall sur feedback | À calibrer | Examiner une baisse de performance |
-| Brier sur feedback | À calibrer | Examiner la qualité des probabilités |
-| Nombre de feedbacks | Minimum à fixer | Attendre un volume suffisant |
+| Disponibilité | `up=0` en production pendant 30 s | Vérifier les conteneurs et les logs |
+| Latence p95 | > 200 ms | Diagnostic (repère indicatif Grafana) |
+| Erreurs serveur | > 5 % | Diagnostic (repère indicatif Grafana) |
+| Rappel sur feedback | < 0,56 | Examiner la baisse de performance |
+| Brier sur feedback | > 0,20 | Examiner la qualité des probabilités |
+| Nombre de feedbacks | Au moins 200 pour l'alerte de performance | Attendre un volume suffisant |
 | Métriques indisponibles | availability = 0 | Vérifier la disponibilité et la provenance des labels |
 
-Les seuils de latence et d'erreurs sont des propositions
-initiales à confirmer lors des scénarios de charge.
+Les seuils de latence et d'erreurs restent des repères exploratoires, pas des règles Prometheus d'alerte dédiées ni des SLA bancaires validés. L'alerte de performance demande un seuil franchi pendant une minute et des métriques disponibles sur la version active. L'alerte n'autorise pas à elle seule le rollback automatique (section 6).
 
-Une dégradation des performances ne déclenche pas encore
-de rollback automatique.
-
-Le diagnostic doit être effectué sur la version concernée
-et sur des données de monitoring distinctes des données
-ayant servi au réentraînement.
+Le diagnostic doit porter sur la version concernée et sur des données de monitoring distinctes des données ayant servi au réentraînement. La distinction avec le seuil de la quality gate est détaillée à la fin du document.
 
 ## 3. Détection de dérive des données par PSI
 
@@ -128,7 +173,7 @@ reçues par l'API par rapport aux données de référence.
 La distribution de référence est associée à une version
 précise du modèle dans MLflow.
 
-Les proportions brutes ne sont jamais modifiées.
+Les proportions brutes ne sont jamais modifiées dans l’artefact. Pour le calcul seulement, les proportions nulles sont régularisées avec epsilon puis renormalisées. Les 14 variables binned utilisent `np.searchsorted(edges, x, side="left")` : la borne supérieure appartient à la case de gauche. Les 7 catégorielles (PAY_1 à PAY_6 et EDUCATION) conservent toutes les valeurs légales de l’API, même non observées. Les données de référence et les entrées journalisées sont brutes (EDUCATION=0 reste dans sa case).
 
 ### Seuils de surveillance
 
@@ -187,7 +232,7 @@ du service et à la prise de décision opérationnelle.
 
 ### Accès
 
-Démarrer l'environnement avec make monitoring-up.
+Démarrer l’environnement avec `make start` ou, si le modèle est déjà prêt, `make init-env` puis `make monitoring-up`.
 
 Accéder à Grafana sur http://localhost:3000.
 
@@ -230,9 +275,7 @@ pas un incident réel de production.
 
 Une dérive des données seule ne justifie pas un rollback.
 
-Le seuil de déclenchement d'une alerte de performance
-et le volume minimal de feedbacks seront définis avant
-l'intégration d'Alertmanager.
+Les seuils opérationnels sont définis dans les sections 2 et 6 ; les alertes sont intégrées à Alertmanager.
 
 ### Reproductibilité
 
@@ -255,7 +298,7 @@ Il reçoit les notifications Alertmanager sur la route
 POST /alerts avec authentification Bearer.
 
 Le token est stocké localement et n'est jamais
-versionné dans Git.
+versionné dans Git. `make init-env` crée le fichier de jeton avant le démarrage.
 
 ### Décisions opérationnelles
 
@@ -263,7 +306,7 @@ versionné dans Git.
 |---|---|
 | HighDataDrift | INVESTIGATE_DRIFT |
 | ServiceUnavailable | INVESTIGATE_SERVICE |
-| ModelPerformanceDegraded (production) | EVALUATE_ROLLBACK |
+| ModelPerformanceDegraded (production) | Évaluation du rollback, puis décision motivée (par exemple ROLLBACK_DISABLED si désactivé) |
 | ModelPerformanceDegraded (simulation) | ROLLBACK_REFUSED_SIMULATION |
 | Alerte résolue | ALERT_RESOLVED |
 | Notification répétée | DUPLICATE_IGNORED |
@@ -293,8 +336,7 @@ action fourni par une notification.
 La dérive des données entraîne une investigation ou
 une recommandation de réentraînement.
 
-À ce stade, le rollback automatique n'est pas encore
-activé.
+Le contrôleur de rollback automatique est disponible, mais désactivé par défaut. La réception d’une alerte n’autorise aucune modification sans satisfaire les conditions de la section 6.
 
 Le transport HTTP et la gestion locale des secrets
 sont réservés à l'environnement académique.
@@ -391,8 +433,7 @@ l'opérateur en l'absence de verrou distribué partagé.
 Les scénarios sont réalisés sur une instance dédiée
 et une base SQLite distincte de la production.
 
-Le lot feedback_monitor.csv est réservé à
-l'évaluation des performances du modèle en service.
+Le lot `feedback_monitor.csv` est réservé à l’évaluation des performances du modèle en service. Créer une base isolée par scénario, suivre la procédure de simulation dans le README, activer `MONITORING_FEEDBACK_ENABLED=true` uniquement sur l’instance de simulation et vérifier son job dans Grafana. Les nouveaux journaux de réentraînement utilisent `feedback_retrain` ; `feedback_train` est un ancien nom compatible. Exporter uniquement depuis le conteneur de la simulation et archiver son CSV et son journal de rejeu avant de passer au scénario suivant.
 
 ### Scénario 1 : population nominale
 
@@ -443,8 +484,7 @@ entraîne la décision ROLLBACK_REFUSED_SIMULATION.
 Aucune modification de l'alias production n'est
 autorisée à partir de feedbacks simulés.
 
-Les données modifiées sont exclues du pipeline
-de réentraînement.
+Les données modifiées sont exclues du réentraînement nominal. Un candidat volontairement dégradé issu du lot de suivi a été entraîné dans la démonstration distincte de Brahim ; il a été rejeté sans mise en production (voir rapport §9).
 
 ### Preuves
 
@@ -454,54 +494,9 @@ evidence/hamza/step14/scenarios/
 
 ### Traitement des alertes et décisions opérationnelles
 
-Les alertes sont évaluées par Prometheus, transmises à
-Alertmanager, puis envoyées au service decision-webhook.
+Les règles sont évaluées par Prometheus, transmises par Alertmanager, puis authentifiées et journalisées par le webhook. Les conditions et actions de service sont décrites en section 2, celles du PSI en section 3, les décisions du webhook en section 5 et les contrôles cumulatifs de rollback en section 6. Ne jamais interpréter une alerte issue de la simulation comme une autorisation d'intervention sur la production.
 
-Le webhook authentifie les notifications, identifie leur
-origine, applique les règles de décision et journalise
-les résultats dans une base SQLite.
-
-Le traitement est idempotent : une notification déjà
-traitée ne déclenche pas une nouvelle action.
-
-| Alerte | Condition principale | Action |
-|---|---|---|
-| ServiceUnavailable | Service de production indisponible | Investigation du service |
-| HighDataDrift | PSI supérieur ou égal à 0,25 avec un échantillon suffisant | Investigation des données |
-| ModelPerformanceDegraded | Rappel inférieur à 0,56 ou Brier supérieur à 0,20 | Investigation des performances |
-| Alerte résolue | Retour à un état normal | Journalisation de la résolution |
-
-Une alerte ne constitue pas à elle seule une autorisation
-de rollback.
-
-### Conditions du rollback automatique
-
-Le rollback automatique est soumis à des conditions
-cumulatives plus strictes que les seuils d'alerte :
-
-- activation explicite du rollback automatique ;
-- autorisation explicite du feedback de production ;
-- origine de l'alerte correspondant au service de production ;
-- existence d'une alerte de performance active ;
-- disponibilité de métriques récentes ;
-- au moins 200 feedbacks exploitables ;
-- au moins 30 observations positives et 30 négatives ;
-- rappel inférieur à 0,56 ET score de Brier supérieur à 0,20 ;
-- cohérence entre la version surveillée et la version
-  réellement servie ;
-- existence d'une version précédente validée,
-  disponible et non factice ;
-- absence de tentative de rollback déjà enregistrée
-  pour la version concernée.
-
-Si une condition n'est pas satisfaite, le rollback
-est refusé et le motif est journalisé.
-
-Les alertes provenant des instances de simulation
-ne sont jamais autorisées à modifier la production.
-
-Par défaut, le rollback automatique et l'utilisation
-du feedback de production sont désactivés.
+La référence PSI employée dans les trois scénarios ci-dessous est celle du modèle réel v2 du registre local de Hamza (référence d'entraînement, `model_drift_reference_fixture=0`), et non la fixture utilisée pour certains tests techniques de l'étape 12.
 
 ### Résultats des scénarios de surveillance
 
@@ -513,7 +508,9 @@ du feedback de production sont désactivés.
 | Rappel | 78,05 % | 87,35 % | 28,65 % |
 | Brier | 0,136381 | 0,162924 | 0,587331 |
 | Taux d'acceptation | 59,20 % | 40,20 % | 59,20 % |
+| Taux de revue | 25,20 % | 28,40 % | 25,20 % |
 | Taux de refus | 15,60 % | 31,40 % | 15,60 % |
+| Taux de défaut observé | 24,60 % | 33,20 % | 75,40 % |
 
 Le scénario stable respecte les seuils opérationnels.
 
@@ -531,7 +528,7 @@ l'instance de simulation est reçue par le webhook.
 La décision ROLLBACK_REFUSED_SIMULATION est enregistrée.
 
 Aucune tentative de rollback automatique n'est enregistrée.
-La version 2 reste en production et l'API reste disponible.
+La version 2 reste en production et l’API reste disponible sur le registre de Hamza. Les preuves sont `comparison.md`, `performance_decisions.json`, `final_production_health.json` et `final_registry.txt` sous `evidence/hamza/step14/scenarios/`. Une notification étiquetée production a aussi reçu `ROLLBACK_DISABLED` ; son origine expérimentale n’étant pas établie, elle ne démontre pas un incident de production réel.
 
 ### Limites et précautions
 

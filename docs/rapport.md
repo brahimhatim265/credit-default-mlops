@@ -1,7 +1,7 @@
 # Cycle de vie MLOps d'un modèle de risque de crédit
 
 **Auteurs** : Brahim (données, modèle, registre, barrière de qualité) et Hamza (service, conteneurs, intégration continue, monitoring)
-**Module / encadrant** : [à compléter] · **Date** : [à compléter] · **Dépôt** : `credit-default-mlops`
+**Module** : MLOps · **Encadrant** : [à compléter] · **Date** : [à compléter] · **Dépôt** : `credit-default-mlops`
 
 ---
 
@@ -33,12 +33,12 @@ Annexe. Où vérifier chaque affirmation
 
 | Indicateur | Valeur |
 |---|---|
-| Modèle en production | HistGradientBoosting (version 4 du registre) |
+| Modèle de référence en production | HistGradientBoosting (v4 sur le registre de Brahim ; v2 sur le registre local de Hamza lors des scénarios) |
 | PR-AUC sur le jeu de test fixe | 0,543406 |
 | Rappel / précision au seuil de décision 0,18 | 0,696482 / 0,401739 |
 | Score de Brier | 0,136117 |
 | Répartition des issues sur le test | 61,67 % acceptés · 23,62 % examinés · 14,71 % refusés |
-| Reproductibilité | une commande ; deux exécutions donnent des métriques identiques à l'octet |
+| Reproductibilité | `make start` pour le démarrage complet ; deux exécutions du pipeline donnent des métriques identiques à l’octet (preuves historiques) |
 | Démonstrations de bout en bout | promotion, refus d'un candidat dégradé, retour arrière |
 
 Le **rappel** mesure la part des vrais défauts détectés ; la **précision**, la part des clients signalés qui feront réellement défaut ; la **PR-AUC**, la qualité du classement des clients par risque (adaptée à une classe minoritaire, ici 22 % de défauts).
@@ -49,7 +49,7 @@ Le **rappel** mesure la part des vrais défauts détectés ; la **précision**, 
 
 ### 2.1 Travail en binôme
 
-Nous avons réparti le projet en deux blocs qui avancent en parallèle : **Brahim** (données, modèle, registre, barrière de qualité, audit) et **Hamza** (API, conteneurs, intégration continue, monitoring, scripts de mise en production et de retour arrière). Pour que chacun puisse travailler seul, les interfaces entre les deux blocs (variables d'entrée du modèle, format des réponses de l'API, schéma de la base de journalisation, métriques exposées) ont été **écrites et versionnées** dans `docs/` avant le développement. Toute modification d'une interface passe par une demande de fusion relue par l'autre personne. La branche principale est **protégée** : quatre contrôles automatiques et une relecture sont obligatoires avant fusion.
+Nous avons réparti le projet en deux blocs qui avancent en parallèle : **Brahim** (données, modèle, registre, barrière de qualité, audit) et **Hamza** (API, conteneurs, intégration continue, monitoring, scripts de mise en production et de retour arrière, démarrage reproductible de l’ensemble). Pour que chacun puisse travailler seul, les interfaces entre les deux blocs (variables d'entrée du modèle, format des réponses de l'API, schéma de la base de journalisation, métriques exposées) ont été **écrites et versionnées** dans `docs/` avant le développement. Toute modification d'une interface passe par une demande de fusion relue par l'autre personne. La branche principale est **protégée** : quatre contrôles automatiques et une relecture sont obligatoires avant fusion.
 
 ### 2.2 Architecture
 
@@ -134,7 +134,7 @@ Le gain de PR-AUC (**0,053668**) vaut environ six fois le seuil de bruit retenu 
 
 ### 4.2 Seuils issus d'une matrice de coûts
 
-La politique à trois zones découle d'une comparaison de coûts : **Ca** = accorder un crédit à un client qui fera défaut, **Cr** = refuser un bon client, **Cm** = un examen manuel. On accepte si `p < Cm/Ca`, on refuse si `p > 1 − Cm/Cr`, on examine entre les deux ; la zone d'examen n'existe que si `Cm < Ca·Cr/(Ca+Cr)`.
+La politique à trois zones découle d'une comparaison de coûts : **Ca** = accorder un crédit à un client qui fera défaut, **Cr** = refuser un bon client, **Cm** = un examen manuel. On accepte si `p < Cm/Ca`, on refuse si `p >= 1 − Cm/Cr`, on examine entre les deux (borne d’acceptation incluse, borne de refus exclue) ; la zone d'examen n'existe que si `Cm < Ca·Cr/(Ca+Cr)`.
 
 Nous avons retenu **Ca = 100, Cr = 30, Cm = 18**, soit un **seuil d'acceptation de 0,18** et un **seuil de refus de 0,40**. Ces coûts sont des **hypothèses de travail**, choisies parmi trois jeux comparés pour que la part d'examen reste dans la capacité visée (au plus 25 % des demandes) : ce ne sont pas des coûts mesurés dans un établissement, et seuls leurs rapports comptent. Les seuils sont calculés par formule à partir d'un fichier de coûts, et lus par un fichier de configuration unique que l'API et la barrière de qualité utilisent.
 
@@ -152,7 +152,15 @@ Avec le modèle final, sur le test : **61,67 % acceptés, 23,62 % examinés, 14,
 
 Chaque run MLflow enregistre les paramètres (type de modèle, hyperparamètres, graine 42, seuils), les métriques, et des étiquettes de traçabilité : commit Git, empreinte des données brutes, empreinte du fichier de verrouillage DVC, empreinte du jeu de test. Les métriques calculées sur le train sont préfixées `cv_` ; celles de référence (`pr_auc`, rappel, précision, Brier) ne sont produites que par la barrière de qualité, sur le test.
 
-**Tests.** `ruff` ne signale rien. Pour ce rapport, nous avons relancé les trois suites sans serveur MLflow ni sorties DVC : tests de données (39 réussis, 4 ignorés), de modèle (414 réussis, 17 ignorés) et d'API (311 réussis). Avec les données et MLflow, les deux premières suites comptent 43 et 431 tests. Les tests ignorés portent un marqueur explicite et leur raison s'affiche.
+**Tests (mesures archivées avant la finalisation de l’étape 15).** `ruff` ne signale rien. Les trois suites ont été relancées sans serveur MLflow ni sorties DVC : tests de données (39 réussis, 4 ignorés), de modèle (414 réussis, 17 ignorés) et d'API (311 réussis). Avec les données et MLflow, les deux premières suites comptent 43 et 431 tests. Les tests ignorés portent un marqueur explicite et leur raison s'affiche.
+
+### Démarrage reproductible du système complet (étape 15)
+
+Le point d'entrée final est `make start`, exécuté depuis un clone Git neuf, avec Python 3.11, Docker Compose et les prérequis décrits dans le README. `scripts/init_environment.py` crée les répertoires et secrets locaux sans écraser une configuration existante ; `scripts/start_project.py` orchestre le démarrage. La commande prépare l'environnement virtuel et les dépendances, vérifie l'empreinte du fichier brut, initialise MLflow, puis initialise le registre si nécessaire : modèle factice, pipeline DVC complet, verdict de la gate, promotion vers staging, test de fumée et release. Elle démarre enfin l'API et les services d'observabilité, et contrôle la cohérence de la version servie.
+
+Un modèle déjà validé en production est réutilisé sans réentraînement ni nouvelle version ; l'absence de staging après un rollback n'est pas une erreur dans cette situation. Les échecs de qualité, les alias incohérents et les échecs de rechargement ne sont pas contournés. Le test de clone neuf est isolé par le nom du projet Compose et ses volumes : le registre habituel n'est pas réinitialisé.
+
+La partie F de la validation a été réalisée par Hamza ; le protocole couvre le premier démarrage, la vérification du service et des artefacts, la relance sans nouveau modèle, l’essai sans staging et la restauration de l’environnement initial. Un premier essai a échoué pendant l'installation de dépendances (DNS et résolution de `aiohttp` dans la sortie pip) ; l'échec ne concernait pas le pipeline ML. Le détail des exécutions, du commit testé et des états du registre doit être lu dans les traces de `evidence/hamza/step15/fresh-install/` (voir la matrice). La reproductibilité dépend toujours de la disponibilité des dépendances et des images ; le test n'est pas une installation hors ligne.
 
 ---
 
@@ -174,7 +182,7 @@ Un candidat n'obtient l'alias `staging` que si **toutes** les conditions suivant
 
 ### 6.2 Circuit de promotion
 
-`promote.py` enregistre la version et pose l'alias `staging` **uniquement** si le verdict est positif et si la fiche du modèle est cohérente ; il ne touche **jamais** à `production`. `release.py` lance un test de fumée sur une instance qui charge `staging` sans écrire dans la base, étiquette la version précédente, déplace l'alias `production`, puis recharge l'API. Le rechargement est **atomique** : si le nouveau modèle ne se charge pas, l'ancien reste en service. `rollback.py` effectue l'opération inverse.
+`promote.py` enregistre la version et pose l'alias `staging` **uniquement** si le verdict est positif et si la fiche du modèle est cohérente ; il ne touche **jamais** à `production`. `release.py` lance un test de fumée sur une instance qui charge `staging` sans écrire dans la base, étiquette la version précédente, déplace l'alias `production`, puis recharge l'API. Le rechargement est **atomique** : si le nouveau modèle ne se charge pas, l'ancien reste en service. `rollback.py` effectue l’opération inverse. La release refuse un candidat marqué `rolled_back=true` ainsi qu’un staging absent ou invalide.
 
 ### 6.3 Démonstrations de la barrière
 
@@ -186,15 +194,15 @@ Un candidat n'obtient l'alias `staging` que si **toutes** les conditions suivant
 
 ### 6.4 Première mise en production du vrai modèle
 
-La première release a remplacé le modèle factice par la **version 4** : l'état de santé de l'API passe de la version 1 à la version 4, la version précédente est mémorisée, et les versions 1 à 3 sont intactes. Un outil de vérification compare chaque probabilité renvoyée par l'API à celle du modèle chargé en local : **écart maximal 0,000000 sur 28 lignes**. Les issues renvoyées respectent les seuils ; un champ `SEX` ou un âge de 17 ans sont rejetés (code 422).
+Dans le registre local de Brahim, la première release du modèle final a remplacé le modèle factice par la **version 4** : l'état de santé de l'API passe de la version 1 à la version 4, la version précédente est mémorisée, et les versions 1 à 3 sont intactes. Un outil de vérification compare chaque probabilité renvoyée par l'API à celle du modèle chargé en local : **écart maximal 0,000000 sur 28 lignes**. Les issues renvoyées respectent les seuils ; un champ `SEX` ou un âge de 17 ans sont rejetés (code 422).
 
 ---
 
 ## 7. Service et déploiement
 
 - **API.** `POST /predict` valide les 21 champs (types, plages ; champ inconnu, absent ou nul → code 422 au format d'erreur unique), **journalise la prédiction avant de répondre**, et renvoie identifiant de requête, probabilité, issue, version du modèle et seuils en vigueur. `POST /feedback` associe le vrai label à une prédiction (un seul retour par requête ; 404 et 409 prévus). `GET /health`, `GET /metrics` et `POST /admin/reload`, ce dernier protégé par un jeton (refusé s'il n'est pas configuré, comparaison en temps constant).
-- **Journalisation.** SQLite en mode WAL, un seul worker. Nous avons testé le point de fragilité connu (lecture de la base depuis l'autre côté de la frontière Docker/WSL) : **200 prédictions, 200 retours et 200 enregistrements joints**, sans erreur. Le pipeline de réentraînement ne lit pas la base directement : il valide un export fourni par le service.
-- **Conteneurs.** `docker compose` lance `mlflow`, `api`, et pour le monitoring `prometheus`, `alertmanager`, `grafana` et `decision-webhook`. Les simulations utilisent une instance de l'API isolée, avec une base distincte par scénario, pour ne pas contaminer la production.
+- **Journalisation.** SQLite en mode WAL, un seul worker. Le test de concurrence (API Docker, accès en lecture contrôlé dans l’environnement du test) a réussi : **200 prédictions, 200 retours, 200 enregistrements joints et 505 instantanés de lecture concurrente**. L’accès direct à la base de production depuis WSL est exclu (décision #42). Le pipeline de réentraînement ne lit pas la base directement : il valide un export fourni par le service. L’export canonique est exécuté dans le conteneur sélectionné, en lecture seule, et délivre 25 colonnes : request_id, les 21 features brutes, default, model_version et timestamp du feedback. Les deux points d’entrée utilisent la même implémentation et le CSV antérieur est préservé en cas d’échec d’export.
+- **Conteneurs.** `docker compose` lance `mlflow`, `api`, et pour le monitoring `prometheus`, `alertmanager`, `grafana` et `decision-webhook`. Les simulations utilisent une instance de l'API isolée, avec une base distincte par scénario, pour ne pas contaminer la production. L’image API embarque aussi les scripts requis par l’export. L’initialisation du jeton du webhook et de la configuration locale est intégrée au démarrage. Le contrat API est en version 1.3 ; le détail des commandes de déploiement et de diagnostic est dans le README et le runbook.
 - **Intégration continue.** GitHub Actions exécute quatre contrôles obligatoires avant fusion (lint, tests de données et de modèle, tests d'API, validation de la composition Docker et construction de l'image). La CI **n'entraîne pas** le modèle complet, ne publie pas l'image et ne déploie pas : la mise en production reste contrôlée par les scripts de promotion.
 
 ---
@@ -203,16 +211,19 @@ La première release a remplacé le modèle factice par la **version 4** : l'ét
 
 **Métriques exposées** : volume, latence et erreurs par route ; distribution des scores ; issues par version du modèle ; dérive par variable ; et, à partir du feedback, nombre de retours, rappel et Brier par version.
 
-**Mesure de dérive.** L'indice PSI compare la distribution des variables reçues à celle du train. Cette distribution de référence est calculée à l'entraînement (déciles dédoublonnés, extrémités ouvertes, valeurs elles-mêmes pour `PAY_*` et `EDUCATION`) et fournie **avec chaque version** du modèle. Le service calcule le PSI sur une fenêtre glissante de 500 requêtes (minimum 100) et applique un petit epsilon aux proportions nulles.
+**Mesure de dérive.** L'indice PSI compare la distribution des variables reçues à celle du train. Cette distribution de référence est calculée à l'entraînement (déciles dédoublonnés, extrémités ouvertes, valeurs elles-mêmes pour `PAY_*` et `EDUCATION`) et fournie avec les versions récentes du modèle. Le service calcule le PSI sur une fenêtre glissante de 500 prédictions de la version active (minimum 100), applique un epsilon de 10⁻⁶ aux proportions nulles et renormalise. Les intervalles respectent les bornes supérieures incluses (searchsorted side=left) ; toutes les valeurs catégorielles légales sont conservées, avant prétraitement. Une référence absente ou une fenêtre insuffisante rend la métrique indisponible, jamais artificiellement nulle.
 
-**Alertes** (Prometheus) : `ServiceUnavailable` (API injoignable 30 s), `HighDataDrift` (PSI ≥ 0,25 avec un échantillon suffisant) et `ModelPerformanceDegraded` (rappel < 0,56 ou Brier > 0,20, avec au moins 200 retours). Alertmanager notifie un **webhook de décision** qui enregistre durablement chaque décision. Le **rollback automatique est désactivé par défaut** et protégé : le webhook refuse les rollbacks provenant d'une simulation.
+**Alertes** (Prometheus) : `ServiceUnavailable` (API injoignable 30 s), `HighDataDrift` (PSI ≥ 0,25 avec un échantillon suffisant) et `ModelPerformanceDegraded` (rappel < 0,56 ou Brier > 0,20, avec au moins 200 retours). Alertmanager notifie un **webhook de décision** qui enregistre durablement chaque décision. Le **rollback automatique est désactivé par défaut** et protégé : le webhook refuse les rollbacks provenant d’une simulation. Les alertes de dérive et de performance exigent un franchissement pendant une minute. Pour le rollback automatique, la condition est plus stricte (rappel < 0,56 **et** Brier > 0,20), avec au moins 200 retours, au moins 30 positifs et 30 négatifs, contrôle de l’origine, vérification indépendante de métriques récentes et de la version servie, cible antérieure validée non factice et journal des tentatives. Le rappel minimum de la gate (0,68) et le seuil d’alerte critique (0,56) ont donc des objectifs différents : acceptation d’un candidat versus incident sévère en exploitation. La zone intermédiaire exige de la vigilance ; ces seuils ne sont pas validés sur un flux bancaire réel.
 
 **Trois scénarios simulés** (500 retours chacun) :
 
 | Indicateur | Stable | Changement de population | Concept drift |
 |---|---:|---:|---:|
+| Taux de défaut observé | 24,60 % | 33,20 % | 75,40 % |
 | Rappel | 78,05 % | 87,35 % | 28,65 % |
 | Score de Brier | 0,136381 | 0,162924 | 0,587331 |
+| Taux d’acceptation | 59,20 % | 40,20 % | 59,20 % |
+| Taux de revue | 25,20 % | 28,40 % | 25,20 % |
 | Taux de refus | 15,60 % | 31,40 % | 15,60 % |
 | PSI maximal | 0,048819 (`PAY_AMT4`) | 0,201775 (`PAY_2`) | 0,048819 (`PAY_AMT4`) |
 | Alerte reçue | aucune | aucune | `ModelPerformanceDegraded` |
@@ -223,13 +234,15 @@ La distribution de référence du PSI est celle enregistrée avec le modèle et 
 
 Les métriques archivées confirment que la référence est disponible (`model_drift_reference_available = 1`) et qu'aucune fixture de test n'est utilisée (`model_drift_reference_fixture = 0`).
 
+Le scénario de concept drift inverse 100 % des labels du scénario stable ; les scores, le PSI et les décisions restent identiques. Le webhook enregistre `ROLLBACK_REFUSED_SIMULATION`, aucune tentative automatique n’est enregistrée, et le registre ainsi que `/health` confirment que v2 reste en production. Une autre notification étiquetée production a reçu `ROLLBACK_DISABLED` ; elle ne prouve pas un incident réel de production. Preuves : `evidence/hamza/step14/scenarios/`.
+
 Les scénarios restent des expérimentations simulées et ne constituent pas une validation sur des données réelles de production bancaire.
 
 ---
 
 ## 9. Réentraînement, promotion, refus et retour arrière
 
-**Principe.** Le feedback est **simulé** : un lot mis de côté est rejoué par l'API (`/predict`, puis `/feedback` avec le vrai label, ou un label modifié selon le scénario). L'export est validé, puis fusionné au train par un script qui **bloque toute fuite** (identifiant déjà présent dans le train ou dans l'autre lot, identifiant en double, variables différentes de celles envoyées) et écrit un manifeste d'empreintes. Chaque scénario écrit ses rapports dans un dossier dédié : le pipeline principal reste reproductible (`dvc status` propre).
+**Principe.** Le feedback est **simulé** : le lot de réentraînement canonique se nomme `feedback_retrain` (alias historique `feedback_train` dans certains journaux). Un lot mis de côté est rejoué par l'API (`/predict`, puis `/feedback` avec le vrai label, ou un label modifié selon le scénario). L'export est validé, puis fusionné au train par un script qui **bloque toute fuite** (identifiant déjà présent dans le train ou dans l'autre lot, identifiant en double, variables différentes de celles envoyées) et écrit un manifeste d'empreintes. Chaque scénario écrit ses rapports dans un dossier dédié : le pipeline principal reste reproductible (`dvc status` propre).
 
 | | Promotion | Refus d'un candidat dégradé | Retour arrière |
 |---|---|---|---|
@@ -244,8 +257,8 @@ Avant la barrière, une estimation par validation croisée sur le jeu dégradé 
 - Dans le scénario de refus, le candidat a été rejeté sur la **précision** seulement ; sa PR-AUC (0,543320) était presque celle de la production (0,548925) et satisfait la condition 1. La précision à seuil fixe a détecté un décalage de calibration que la PR-AUC n'a pas vu : un seul indicateur n'aurait pas suffi.
 - Le lot dégradé de ce scénario vient du **lot de suivi** (limite du script de simulation). Le candidat rejeté n'a jamais été servi et la version 5 n'a pas été entraînée sur ce lot, mais cela déroge à la règle « le lot de suivi n'entraîne jamais un modèle ».
 - Les marges du candidat promu sont faibles (rappel 0,688442 pour un minimum de 0,68).
-- Le retour arrière démontré est **manuel**, après alerte et décision enregistrée ; le rollback automatique n'est pas démontré (désactivé, et le webhook refuse les alertes simulées).
-- Après le retour arrière, la version 5 reste en `staging` avec un verdict positif : un nouvel appel à `release.py` pourrait la remettre en production. Limite connue.
+- Le retour arrière démontré est **manuel**, après alerte et décision enregistrée ; le chemin automatique est implémenté et couvert par des tests simulés, mais aucun rollback automatique réel réussi n’est démontré (désactivé par défaut ; le webhook refuse les alertes simulées).
+- Après le retour arrière, Brahim a retiré l’alias `staging` de la version 5 et posé les tags `rolled_back=true` et `rolled_back_reason` ; `production` = v4. Le script `release.py` refuse désormais les candidats marqués comme rétrogradés, et le démarrage n’exige pas de staging quand un modèle réel validé est déjà servi. Le retrait de staging et le marquage restent des opérations explicites de gestion du registre après une dégradation confirmée.
 
 ---
 
@@ -265,7 +278,7 @@ Avant la barrière, une estimation par validation croisée sur le jeu dégradé 
 
 L'écart le plus marqué concerne les 50 ans et plus (faux refus 0,094044 contre 0,057795 pour les 30–39), mais ce groupe est le plus petit et ses intervalles sont larges. **Nous décrivons ces écarts sans les corriger et sans conclure ni à l'équité ni à une discrimination.** Les limites sont écrites dans le rapport d'audit : `AGE` est une variable du modèle (effet direct) ; `EDUCATION` et `AGE` peuvent servir de proxys ; retirer `SEX` et `MARRIAGE` ne garantit pas l'équité ; les écarts mêlent effet du modèle et différences de taux de défaut ; un seul jeu de test ; contexte taïwanais de 2005. Le scoring de crédit est généralement classé comme usage à haut risque dans le cadre réglementaire européen sur l'IA, l'issue « examen manuel » apportant une supervision humaine ; **ceci n'est pas un avis juridique**.
 
-**Fiche du modèle.** Une fiche (`model_card.md`) est **générée automatiquement** par le pipeline, sans aucun chiffre saisi à la main : usage prévu et hors usage, données, variables, modèle, métriques d'entraînement et de test distinguées, seuils et hypothèses de coûts, résumé de l'audit, limites. Elle est **exigée par le script de promotion** : un modèle sans fiche cohérente ne peut pas être enregistré. Elle figure, avec la distribution de référence de la dérive, dans le dossier de chaque version enregistrée à partir de la version 4. Pour une version réentraînée, elle mentionne le feedback simulé.
+**Fiche du modèle.** Une fiche (`model_card.md`) est **générée automatiquement** par le pipeline, sans aucun chiffre saisi à la main : usage prévu et hors usage, données, variables, modèle, métriques d'entraînement et de test distinguées, seuils et hypothèses de coûts, résumé de l'audit, limites. Elle est **exigée par le script de promotion** : un modèle sans fiche cohérente ne peut pas être enregistré. Elle figure, avec la distribution de référence de la dérive, dans le dossier de chaque version promue depuis l’introduction de la model card (v4 dans le registre historique de Brahim ; les numéros diffèrent dans un registre neuf). Pour une version réentraînée, elle mentionne le feedback simulé.
 
 ---
 
@@ -278,27 +291,29 @@ L'écart le plus marqué concerne les 50 ans et plus (faux refus 0,094044 contre
 | Concept drift | **inversion de labels au hasard** (et non chez des clients à faible risque, comme prévu au départ) | artificiel |
 | Coûts de la matrice | hypothèses calibrées sur la capacité d'examen | non issus d'un établissement réel |
 | Réentraînement | lancé à la main ; décision enregistrée | pas de réentraînement automatique |
-| Retour arrière | manuel ; automatique désactivé et non démontré | webhook refuse les alertes simulées |
+| Retour arrière | manuel réel ; contrôleur automatique implémenté et testé avec des dépendances simulées | automatique désactivé par défaut, aucun succès automatique réel, simulations refusées |
 | Jeu de test unique | choix méthodologique | tous les candidats sur le même jeu ; doublons à cheval sur plusieurs lots |
 | Seuils de décision | dérivés des coûts, revérifiés pour le modèle final | part d'examen 23,8 % pour 25 % de capacité : 26,4 % si le seuil d'acceptation baisse de 0,01 |
 | Calibration du modèle final | écart 0,048 (limite 0,05), aucune recalibration | proche de la limite |
 | Mise en production | scripts locaux ; CI sans déploiement | pas de déploiement continu |
 | Registre MLflow | volume local à chaque machine | chacun a son propre registre |
-| Alertes de performance | rappel < 0,56 et Brier > 0,20, indépendants du plancher de la barrière (0,68) | à aligner ou à justifier |
+| Alertes de performance | rappel < 0,56 **ou** Brier > 0,20 ; autorisation rollback avec **et** | seuil critique distinct du rappel minimal de gate (0,68) ; choix expérimental documenté dans le runbook |
+| Secrets et infrastructure | configuration locale, HTTP, SQLite et un worker | pas d’infrastructure distribuée, pas de verrou distribué ni de gestion de concurrence entre opérations manuelles et automatiques |
+| Installation complète | dépendances verrouillées, images et modèle reconstruits localement | accès réseau et ports disponibles nécessaires ; pas de garantie d’installation hors ligne |
 | Équité | audit léger | proxys possibles, pas de garantie |
 
 ---
 
 ## 12. Conclusion
 
-Nous avons construit et démontré un cycle de vie complet autour d'un modèle de risque de crédit : des données tracées et validées, un entraînement reproductible en une commande, une barrière de qualité à cinq conditions dont les valeurs ne sont jamais ajustées après coup, une promotion en deux temps (candidat puis production) avec rechargement atomique, une surveillance de la dérive et de la performance, et un retour arrière documenté. Les trois démonstrations de bout en bout (promotion, refus, retour arrière) reposent sur un feedback simulé, ce que nous avons affirmé à chaque fois.
+Nous avons construit et démontré un cycle de vie complet autour d'un modèle de risque de crédit : des données tracées et validées, un démarrage complet reproductible en une commande (avec pipeline, gate et déploiement contrôlé au premier démarrage), une barrière de qualité à cinq conditions dont les valeurs ne sont jamais ajustées après coup, une promotion en deux temps (candidat puis production) avec rechargement atomique, une surveillance de la dérive et de la performance, et un retour arrière documenté. Les trois démonstrations de bout en bout (promotion, refus, retour arrière) reposent sur un feedback simulé, ce que nous avons affirmé à chaque fois.
 
 **Ce que le projet nous a appris.**
 - Un seul indicateur ne suffit pas : la précision à seuil fixe a détecté une dégradation que la PR-AUC ne voyait pas, et le PSI ne voit pas un changement de relation entre variables et défaut.
 - Les marges de la barrière sont fines : le candidat promu dépasse le rappel minimum de 0,008442 seulement. Un bruit de mesure suffit à faire basculer un verdict.
 - La reproductibilité n'est crédible que si elle est prouvée dans un clone propre.
 
-**Si nous avions plus de temps** : recalculer les coûts et la sensibilité des seuils pour le modèle final ; entraîner une variante sans `AGE` ni `EDUCATION` pour comparer l'effet sur l'équité ; marquer comme « retirée » une version rétrogradée ; démontrer le rollback automatique sur un incident non simulé ; ajouter un stockage distant DVC et un déploiement déclenché par la CI.
+**Si nous avions plus de temps** : recalculer les coûts et la sensibilité des seuils pour le modèle final ; entraîner une variante sans `AGE` ni `EDUCATION` pour comparer l'effet sur l'équité ; automatiser la mise en quarantaine après rollback confirmé avec une politique de concurrence partagée ; démontrer le rollback automatique sur un incident non simulé ; ajouter un stockage distant DVC et un déploiement déclenché par la CI.
 
 ---
 
@@ -316,4 +331,6 @@ Nous avons construit et démontré un cycle de vie complet autour d'un modèle d
 | Intégration, état de santé avant/après, écart API/local | `evidence/step8/` |
 | Promotion, refus, retour arrière | `evidence/step9/` |
 | Service, WAL, CI, monitoring, alertes, rollback sécurisé | `evidence/hamza/` |
+| Démarrage complet, clone neuf, relance et isolation du registre | `scripts/init_environment.py`, `scripts/start_project.py`, `Makefile`, `evidence/hamza/step15/fresh-install/` |
+| Procédures et décisions opérationnelles | `docs/runbook.md`, `decisions/decisions.md` |
 | Index de toutes les preuves | `evidence/matrix.md` |
