@@ -1,0 +1,4 @@
+EXPORT CHECK: PASSED, 3 rows, columns = contract section 9
+  model_version: {'2': 3}
+  sha256: b72480ecf5e86e0531157dcbf2d23da50748dc9353f05632cc70c052efbddb71
+  feedback is SIMULATED (replay of a batch of the dataset, decision #23)

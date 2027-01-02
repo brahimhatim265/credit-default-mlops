@@ -1,0 +1,38 @@
+make init-env
+make[1]: Entering directory '/home/belhaj_hamza/mlops-validation/credit-default-fresh-20270101214153'
+python3.11 -m scripts.init_environment
+[OK] Répertoire : data/serving
+[OK] Répertoire : data/feedback
+[OK] Répertoire : monitoring/data
+[OK] Répertoire : monitoring/data/webhook
+[OK] Configuration locale initialisée
+[OK] Jeton webhook généré
+INITIALIZATION: PASSED
+make[1]: Leaving directory '/home/belhaj_hamza/mlops-validation/credit-default-fresh-20270101214153'
+make setup-if-needed
+make[1]: Entering directory '/home/belhaj_hamza/mlops-validation/credit-default-fresh-20270101214153'
+[INFO] Installation des dépendances
+make[2]: Entering directory '/home/belhaj_hamza/mlops-validation/credit-default-fresh-20270101214153'
+python3.11 -m venv .venv
+.venv/bin/pip install --upgrade pip
+Requirement already satisfied: pip in ./.venv/lib/python3.11/site-packages (26.3)
+WARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NameResolutionError("HTTPSConnection(host='pypi.org', port=443): Failed to resolve 'pypi.org' ([Errno -3] Temporary failure in name resolution)")': /simple/pip/
+Collecting pip
+  Using cached pip-26.3.1-py3-none-any.whl.metadata (4.6 kB)
+Using cached pip-26.3.1-py3-none-any.whl (2.0 MB)
+Installing collected packages: pip
+  Attempting uninstall: pip
+    Found existing installation: pip 26.3
+    Uninstalling pip-26.3:
+      Successfully uninstalled pip-26.3
+Successfully installed pip-26.3.1
+.venv/bin/pip install -r requirements.txt
+Collecting aiohappyeyeballs==2.7.1 (from -r requirements.txt (line 1))
+  Downloading aiohappyeyeballs-2.7.1-py3-none-any.whl.metadata (5.9 kB)
+ERROR: Could not find a version that satisfies the requirement aiohttp==3.14.5 (from versions: none)
+ERROR: No matching distribution found for aiohttp==3.14.5
+make[2]: *** [Makefile:46: setup] Error 1
+make[2]: Leaving directory '/home/belhaj_hamza/mlops-validation/credit-default-fresh-20270101214153'
+make[1]: *** [Makefile:52: setup-if-needed] Error 2
+make[1]: Leaving directory '/home/belhaj_hamza/mlops-validation/credit-default-fresh-20270101214153'
+make: *** [Makefile:21: start] Error 2

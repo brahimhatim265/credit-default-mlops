@@ -17,15 +17,50 @@
                                                   Prometheus ─► Grafana · Alertmanager ─► webhook de décision ─► rollback.py
 ```
 
-**Démarrer en trois commandes** (depuis WSL2, à la racine du dépôt ; Docker requis) :
+## Installation et démarrage complet
+
+**Prérequis :** Git, Linux ou WSL2 (Ubuntu recommandé), Python 3.11 avec le module `venv`, GNU Make, `curl`, `sha256sum`, Docker et Docker Compose v2. Docker doit être démarré et accessible depuis le terminal. Une connexion réseau est nécessaire lors de la première installation (PyPI et images Docker). Préférer un dossier du système de fichiers Linux de WSL pour le clone et l'environnement Python. Les ports 5000, 8000, 8001 (staging temporaire), 8003, 9090, 9093 et 3000 doivent être libres.
+
+Depuis un terminal Linux/WSL :
 
 ```bash
-make setup && source .venv/bin/activate   # environnement Python verrouillé
-make mlflow-up                             # serveur MLflow (suivi + registre) : http://localhost:5000
-make pipeline                              # données -> modèle -> barrière de qualité -> audit -> fiche du modèle
+git clone https://github.com/brahimhatim265/credit-default-mlops.git
+cd credit-default-mlops
+make start
 ```
 
-Pour le service et la surveillance : `make up` (API), puis `make monitoring-up` (Prometheus, Grafana, Alertmanager). Les trois démonstrations de la barrière de qualité : `make demo-nominal`, `make demo-fail-gate`, `make demo-fail-data`. Contrôles : `make lint test-data test-model test-api`.
+La commande unique `make start` :
+
+1. initialise les répertoires et secrets locaux (`make init-env`), sans écraser une configuration existante ;
+2. crée ou réutilise `.venv` et installe les dépendances verrouillées si nécessaire ;
+3. vérifie l'empreinte SHA256 du jeu de données brut et démarre MLflow ;
+4. sur un registre neuf, crée le modèle factice, exécute le pipeline DVC complet, vérifie la quality gate et enregistre un candidat validé sous `staging` ;
+5. teste le candidat dans une instance temporaire isolée, puis effectue sa release contrôlée vers `production` ;
+6. démarre les six services (MLflow, API, Prometheus, Grafana, Alertmanager, webhook) et vérifie leur disponibilité et la cohérence de la version servie.
+
+Si un modèle réel validé est déjà en production, il est réutilisé : aucun réentraînement ni enregistrement supplémentaire n'est nécessaire, même si l'alias `staging` a été retiré. Si l'initialisation est interrompue avec un modèle factice en production, un candidat existant n'est repris que si sa provenance et son verdict sont cohérents ; sinon le démarrage échoue explicitement. Une quality gate rejetée ne doit jamais être contournée.
+
+```bash
+make status
+curl -fsS http://localhost:8000/health
+source .venv/bin/activate
+```
+
+Le numéro de version MLflow est **local au registre** : les exemples historiques de Brahim (v4, v5) et de Hamza (v2) ne sont pas des constantes de configuration. Vérifier la version réelle via `/health` avant toute opération.
+
+Pour reprendre après un arrêt normal, relancer Docker puis `make start`. Pour arrêter sans supprimer les volumes : `make down`. Ne pas utiliser `docker compose down -v` ni supprimer les volumes pour résoudre un incident de démarrage. La configuration locale et les données persistantes doivent rester sauvegardées. Les commandes manuelles de pipeline, de release et de monitoring restent disponibles ci-dessous.
+
+### Configuration locale et secrets
+
+`make init-env` (également appelé au démarrage) crée notamment `.env` et `monitoring/data/webhook-token.txt` s'ils sont absents. Le fichier du jeton doit exister **avant** le montage Docker ; sinon Docker peut créer un répertoire à cet emplacement. Si le chemin existe sous forme de répertoire, arrêter le démarrage et le corriger selon le [runbook](docs/runbook.md). Ne jamais committer les jetons, la base SQLite, les exports locaux ni les fichiers d'environnement. Les identifiants d'administration sont réservés à cet environnement académique.
+
+Pour les démonstrations de la barrière de qualité : `make demo-nominal`, `make demo-fail-gate`, `make demo-fail-data` (sur un environnement de démonstration). Contrôles : `make lint test-data test-model test-api`.
+
+### Validation depuis un clone neuf (Hamza, étape 15)
+
+Le démarrage complet est testé dans un nouveau clone, avec un nom de projet Compose distinct et des volumes indépendants. L'environnement habituel est arrêté temporairement pour libérer les ports, puis restauré sans suppression de ses volumes. La validation couvre le premier démarrage, le contrôle du modèle réellement servi, les artefacts du registre, la réutilisation au second démarrage et le cas sans alias `staging`. Le dossier de preuves est `evidence/hamza/step15/fresh-install/` ; voir la [matrice des preuves](evidence/matrix.md) pour les contrôles et leurs traces.
+
+En cas de première installation interrompue par un problème réseau, conserver le log, vérifier l'accès à PyPI, puis relancer `make start` dans le même clone. Ne pas modifier les versions verrouillées sans diagnostic et validation.
 
 **Organisation du dépôt.**
 
@@ -42,7 +77,7 @@ Pour le service et la surveillance : `make up` (API), puis `make monitoring-up` 
 
 **Qui a fait quoi.** Brahim : données, modèle, registre, barrière de qualité, audit d'équité. Hamza : API, conteneurs, intégration continue, monitoring, scripts de mise en production et de retour arrière.
 
-**À savoir.** Le feedback et les dérives sont **simulés** ; le retour arrière démontré est manuel. Détails et limites : section 11 du rapport.
+**À savoir.** Le feedback et les dérives sont **simulés** ; le retour arrière réel démontré est manuel. Le contrôleur de rollback automatique est implémenté et testé avec des dépendances simulées, mais désactivé par défaut. Aucun usage bancaire réel n’est visé. Détails : section 11 du rapport.
 <!-- presentation:end -->
 
 ## Données
@@ -54,7 +89,7 @@ Pour le service et la surveillance : `make up` (API), puis `make monitoring-up` 
 
 ## Données et pipeline
 
-Section de la personne A (données, pipeline, modèle, registre). Les commandes se lancent depuis la racine du dépôt.
+Section de Brahim (données, pipeline, modèle, registre). Les commandes se lancent depuis la racine du dépôt.
 
 **Prérequis.** WSL2 (Ubuntu), Docker (MLflow tourne dans un conteneur, `docker compose`), Python 3.11. Dépendances : un seul `requirements.txt` verrouillé.
 
@@ -78,11 +113,11 @@ make mlflow-up                             # serveur MLflow sur http://localhost
 
 Le jeu de test n'est lu que par la gate, une seule fois par candidat (et, pour décrire le modèle déjà choisi, par l'audit d'équité, voir plus bas). Le modèle final se règle dans `params.yaml` (`train.model_type`) ; il a été choisi sur le train seulement (`make compare-models`, rapport `reports/model_comparison.md`, décision #5 du journal).
 
-**Audit d'équité et model card (étape 7, innovation de A).** `make audit` (ou `make pipeline`) produit `reports/fairness_table.csv` et `reports/fairness_report.md` : pour les groupes `SEX` et les tranches d'`AGE`, effectifs, taux d'acceptation automatique, d'examen et de refus, taux de faux refus et rappel, avec intervalles de Wilson à 95 %, écarts entre groupes et limites écrites. L'audit est **descriptif** : il ne conclut ni à l'équité ni à la discrimination et ne modifie ni modèle, ni seuils, ni gate. `SEX` et `MARRIAGE` ne servent qu'à lui (jamais dans le modèle, l'API ou la base). `make model-card` (ou `make pipeline`) génère `reports/model_card.md` à partir des fichiers du dépôt, sans chiffre saisi à la main. Si la gate rejette le candidat, les deux étapes écrivent des fichiers explicites « non produit » (même nom, aucun faux résultat).
+**Audit d'équité et model card (étape 7, innovation de Brahim).** `make audit` (ou `make pipeline`) produit `reports/fairness_table.csv` et `reports/fairness_report.md` : pour les groupes `SEX` et les tranches d'`AGE`, effectifs, taux d'acceptation automatique, d'examen et de refus, taux de faux refus et rappel, avec intervalles de Wilson à 95 %, écarts entre groupes et limites écrites. L'audit est **descriptif** : il ne conclut ni à l'équité ni à la discrimination et ne modifie ni modèle, ni seuils, ni gate. `SEX` et `MARRIAGE` ne servent qu'à lui (jamais dans le modèle, l'API ou la base). `make model-card` (ou `make pipeline`) génère `reports/model_card.md` à partir des fichiers du dépôt, sans chiffre saisi à la main. Si la gate rejette le candidat, les deux étapes écrivent des fichiers explicites « non produit » (même nom, aucun faux résultat).
 
 **Graines.** Toutes les graines valent 42 : découpage des données, validation croisée, modèles (`random_state`) et bootstrap de la comparaison des modèles. Deux exécutions complètes avec les mêmes données donnent les mêmes métriques (`reports/train_metrics.json` et `reports/gate_metrics.json`).
 
-**Où sont les rapports (`reports/`).** `model_comparison.md` (choix du modèle), `threshold_report.md` (coûts, seuils, zones), `calibration_report.md`, `gate_report.md` (verdict de la gate), `fairness_report.md` et `fairness_table.csv` (audit d'équité), `model_card.md` (model card), `acceptance_log.md` (journal des promotions). Le format du fichier de référence de la dérive, à l'usage de la personne B, est dans `docs/reference_distribution_format.md`.
+**Où sont les rapports (`reports/`).** `model_comparison.md` (choix du modèle), `threshold_report.md` (coûts, seuils, zones), `calibration_report.md`, `gate_report.md` (verdict de la gate), `fairness_report.md` et `fairness_table.csv` (audit d'équité), `model_card.md` (model card), `acceptance_log.md` (journal des promotions). Le format du fichier de référence de la dérive, à l'usage du service de Hamza, est dans `docs/reference_distribution_format.md`.
 
 **Promouvoir un candidat.** `make promote` prend le dernier candidat entraîné. Si la gate l'a déjà évalué (étape DVC `gate`), son verdict est réutilisé après vérification ; un candidat rejeté ou un verdict incohérent est refusé. **La model card est obligatoire** : `promote.py` vérifie que `reports/model_card.md` correspond au run (même empreinte du test, même type de modèle, mêmes métriques de test) et refuse sinon (« lance `make audit` et `make model-card` »). Un candidat accepté est enregistré dans le registre (`credit_default_model`) avec l'alias `staging`. L'alias `production` n'est jamais modifié par ce script.
 
@@ -93,10 +128,10 @@ Le jeu de test n'est lu que par la gate, une seule fois par candidat (et, pour d
 **Limites connues.**
 - Le feedback est simulé (rejeu du lot de 15 %), il ne vient pas de vrais clients.
 - Le registre MLflow est local à chaque machine : un autre clone ne voit pas les versions enregistrées ici.
-- Les valeurs de la gate ont été fixées avec la régression logistique (étape 4) ; elles n'ont pas été modifiées pour le modèle final.
+- Les valeurs initiales de la gate ont été définies pour la régression logistique ; elles ont été recalculées selon la règle préétablie avant l’évaluation des candidats réentraînés. Les valeurs courantes sont dans `configs/gate.yaml` : PR-AUC ≥ 0,38, rappel ≥ 0,68, précision ≥ 0,38, tolérance absolue de 0,015 sur la PR-AUC de production.
 - La gate n'évalue jamais deux fois le même candidat : après un changement de `gate.py` ou de `configs/gate.yaml`, il faut `make pipeline-force`.
 - Tant que la version en `production` est le modèle factice, la condition 1 de la gate (comparaison avec la production) est sautée.
-- Les versions 1 et 2 du registre, enregistrées avant l'étape 6, n'ont pas le fichier de référence ; les versions 1 à 3 n'ont pas `model_card.md` (le dossier d'un modèle enregistré ne se modifie pas : il faut un nouveau candidat).
+- Dans le registre historique de Brahim, les versions 1 et 2 n’avaient pas le fichier de référence et les versions 1 à 3 n’avaient pas la model card. Dans un registre neuf, la première version réelle peut être v2 et contenir les deux artefacts. En cas d’absence de référence, le PSI est indisponible.
 - L'audit d'équité est léger : deux variables de groupe, un seul jeu de test, pas d'analyse croisée ; ses limites sont écrites dans `reports/fairness_report.md`.
 
 
@@ -107,14 +142,19 @@ Le jeu de test n'est lu que par la gate, une seule fois par candidat (et, pour d
 - WSL2 / Ubuntu
 - Docker Desktop avec intégration WSL2
 - Docker Compose
-- Fichier `.env` local configuré
+- Configuration locale générée avec `make init-env` (automatique via `make start`).
 
 ### Démarrage
 
+Utiliser `make start` pour un premier démarrage. Si un modèle est déjà enregistré et que l’on souhaite seulement lancer MLflow et l’API :
+
 ```bash
+make init-env
 make mlflow-up
 make up
 ```
+
+`make up` seul ne réalise ni entraînement ni promotion.
 
 ### Vérification
 
@@ -141,12 +181,38 @@ make down
 
 ### Export des feedbacks
 
+L'export des feedbacks est réalisé en lecture seule depuis
+le conteneur sélectionné, conformément à la décision #42
+relative au fonctionnement de SQLite en mode WAL.
+
+#### Export depuis la production
+
 ```bash
-make export-feedback
+make export-feedback \
+    FEEDBACK_CONTAINER=api \
+    FEEDBACK_OUTPUT=data/feedback/production_export.csv
 ```
 
-L'export est exécuté depuis le conteneur API.
-Le fichier CSV est écrit dans `data/feedback/`.
+#### Export depuis une instance de simulation
+
+```bash
+make export-feedback \
+    FEEDBACK_CONTAINER=api-feedback-simulation \
+    FEEDBACK_OUTPUT=data/feedback/simulation_export.csv
+```
+
+Le fichier CSV contient exactement 25 colonnes :
+
+- Identifiant de la requête (`request_id`).
+- Les 21 variables d'entrée.
+- Label réel (`default`).
+- Version du modèle (`model_version`).
+- Horodatage du feedback (`timestamp`).
+
+Les deux points d'entrée d'export utilisent une implémentation
+commune.
+
+En cas d'échec de l'export, le fichier CSV existant est préservé.
 
 ### Configuration
 
@@ -166,12 +232,16 @@ La mise en production repose sur les alias `staging` et
 
 - Le candidat possède l'alias `staging`.
 - Le candidat possède le tag `gate_status=passed`.
-- Le candidat n'est pas un modèle factice.
+- Le candidat n’est ni factice ni marqué `rolled_back=true`.
+- L’alias production et la version réellement servie sont cohérents.
 - Les tests de fumée sont concluants.
 
 ### Démarrage des services
 
+Après initialisation locale et enregistrement d’un candidat staging validé :
+
 ```bash
+make init-env
 docker compose -f docker/docker-compose.yml up -d mlflow api
 ```
 
@@ -181,10 +251,11 @@ docker compose -f docker/docker-compose.yml up -d mlflow api
 docker compose -f docker/docker-compose.yml run \
     -d --rm --no-deps \
     --name api-staging \
-    -p 8001:8000 \
+    -p 127.0.0.1:8001:8000 \
     -e MODEL_ALIAS=staging \
     -e LOG_PREDICTIONS=false \
-    -e DATABASE_PATH=/app/data/serving/staging-test.db \
+    -e MONITORING_FEEDBACK_ENABLED=false \
+    -e DATABASE_PATH=/tmp/staging-release.db \
     api
 ```
 
@@ -216,7 +287,7 @@ Le script de mise en production :
    `previous_production_version`.
 4. Déplace l'alias production vers le candidat.
 5. Recharge le modèle via `/admin/reload`.
-6. Restaure l'ancienne version en cas d'échec du déploiement.
+6. Tente de restaurer l’ancienne version en cas d’échec du déploiement ; si la récupération échoue, suspendre les opérations et suivre le runbook.
 7. Journalise le résultat dans `reports/release_log.md`.
 
 Le jeton d'administration est lu depuis la variable
@@ -256,8 +327,7 @@ Les résultats obtenus sont les suivants :
 Le scénario de refus en l'absence d'un candidat staging
 a également été validé sur l'environnement de Hamza.
 
-Les preuves sont disponibles dans evidence/hamza/step7/
-et evidence/step8/.
+Les preuves sont disponibles dans `evidence/hamza/step7/` et `evidence/step8/`. Le retrait de staging après rollback dans le registre de Brahim et le refus des candidats marqués `rolled_back=true` empêchent une republication accidentelle par le circuit de release ; l’absence de staging est traitée sans modifier production.
 
 ## Intégration continue (CI)
 
@@ -294,10 +364,10 @@ make test-model
 make test-api
 ```
 
-Ou avec une seule commande :
+Ou en une seule invocation explicite :
 
 ```bash
-make test
+make lint test-data test-model test-api
 ```
 
 Validation Docker Compose :
@@ -343,11 +413,14 @@ de code est obligatoire avant toute fusion.
 
 ## Rejeu du feedback et simulation de dérive
 
-Le projet permet de simuler la réception de labels réels
-à partir de lots historiques disjoints.
+Le projet permet de simuler la réception de labels réels à partir de deux lots historiques distincts :
 
-- feedback_train : données destinées au réentraînement.
-- feedback_monitor : données destinées au monitoring.
+- `feedback_retrain` : lot destiné au réentraînement.
+- `feedback_monitor` : lot destiné à la surveillance des performances et des dérives.
+
+Les feedbacks historiques et les dérives sont simulés et ne représentent pas des observations bancaires réelles.
+
+Le nom historique `feedback_train` reste accepté pour assurer la rétrocompatibilité. Les nouveaux journaux utilisent le nom canonique `feedback_retrain`.
 
 ### Instance de simulation isolée
 
@@ -360,19 +433,31 @@ RUN_ID=$(python -c 'import uuid; print(uuid.uuid4().hex[:12])')
 docker compose -f docker/docker-compose.yml run \
     -d --rm --no-deps \
     --name api-feedback-simulation \
-    -p 8002:8000 \
+    -p 127.0.0.1:8002:8000 \
     -e MODEL_ALIAS=production \
     -e LOG_PREDICTIONS=true \
+    -e MONITORING_FEEDBACK_ENABLED=true \
+    -e DRIFT_REFERENCE_PATH= \
     -e DATABASE_PATH="/app/data/serving/simulation-${RUN_ID}.db" \
     api
 ```
+
+L'instance de simulation utilise une base SQLite indépendante pour chaque scénario.
+
+La variable `MONITORING_FEEDBACK_ENABLED=true` active le calcul du rappel et du score de Brier à partir des feedbacks.
+
+La distribution de référence est récupérée depuis le modèle enregistré dans MLflow, sans utiliser de fixture de test.
+
+Le monitoring des feedbacks reste désactivé par défaut sur l'instance de production.
+
+Les alertes issues d'une simulation ne peuvent pas déclencher un rollback de production.
 
 ### Rejeu du feedback
 
 ```bash
 python -m scripts.replay_feedback \
-    --input chemin/vers/feedback_train.csv \
-    --batch feedback_train \
+    --input data/processed/feedback_retrain.csv \
+    --batch feedback_retrain \
     --url http://localhost:8002
 ```
 
@@ -386,7 +471,8 @@ colonnes batch, ID, request_id et timestamp.
 
 ```bash
 make export-feedback \
-    FEEDBACK_OUTPUT=data/feedback/feedback_train_export.csv
+    FEEDBACK_CONTAINER=api-feedback-simulation \
+    FEEDBACK_OUTPUT=data/feedback/feedback_retrain_export.csv
 ```
 
 L'export est exécuté depuis le conteneur API, en lecture
@@ -402,8 +488,9 @@ L'ID source est récupérable via le journal de rejeu.
 ```bash
 python -m scripts.simulate_drift \
     --scenario stable \
-    --input chemin/vers/feedback_monitor.csv \
-    --seed 42
+    --input data/processed/feedback_monitor.csv \
+    --url http://localhost:8002 \
+    --limit 500 --random-sample --seed 42
 ```
 
 ### Simulation de concept drift
@@ -411,390 +498,99 @@ python -m scripts.simulate_drift \
 ```bash
 python -m scripts.simulate_drift \
     --scenario concept \
-    --input chemin/vers/feedback_monitor.csv \
-    --fraction 0.40 \
-    --seed 42
+    --input data/processed/feedback_monitor.csv \
+    --url http://localhost:8002 \
+    --limit 500 --random-sample --fraction 1.0 --seed 42
 ```
 
-La simulation inverse une fraction configurable des labels
-sans modifier les features.
+La simulation inverse une fraction configurable des labels sans modifier les features. L’inversion intégrale ci-dessus reproduit le test de résistance de l’étape 14 ; une fraction de 0,40 a également été utilisée pour la démonstration de réentraînement dégradé de Brahim. Ce candidat rejeté constitue l’exception expérimentale documentée dans le rapport : le lot de monitoring ne doit pas entraîner un modèle destiné à la production.
 
-Les données dégradées sont réservées au monitoring et
-ne doivent pas être intégrées au lot de réentraînement.
+En usage nominal, les données dégradées et le lot de monitoring sont exclus du réentraînement.
 
-Avant chaque nouveau scénario, exporter les résultats,
-archiver le journal de rejeu, arrêter le conteneur temporaire
-et créer une nouvelle instance avec une base distincte.
+Avant chaque nouveau scénario, exporter les résultats, archiver le journal de rejeu, arrêter le conteneur temporaire et créer une nouvelle instance avec une base distincte.
 
 ```bash
 docker stop api-feedback-simulation
 ```
 
-### Limites
+### Simulation de changement de population
 
-Les feedbacks historiques et les dérives sont simulés.
-
-Le scénario de concept drift ne représente pas une
-dérive réellement observée dans un environnement bancaire.
-
-La détection automatique de dérive et le déclenchement
-des alertes seront implémentés dans les étapes de monitoring.
-
-# Runbook d'exploitation — Credit Default MLOps
-
-## 1. Retour arrière du modèle
-
-### Objectif
-
-Restaurer la version précédente du modèle en cas de
-dégradation confirmée des performances ou d'incident
-lié à une nouvelle mise en production.
-
-### Conditions de déclenchement
-
-- Dégradation confirmée des performances du nouveau modèle.
-- Incident de prédiction attribuable à la version déployée.
-- Régression fonctionnelle après une mise en production.
-- Décision manuelle documentée de l'opérateur.
-
-Une dérive des données seule ne justifie pas automatiquement
-un rollback. Elle peut nécessiter une analyse ou un
-réentraînement du modèle.
-
-### Préconditions
-
-- Serveur MLflow disponible.
-- API de production accessible.
-- Alias production existant.
-- Tag previous_production_version renseigné.
-- Version précédente disponible dans le registre.
-- ADMIN_TOKEN configuré.
-- Aucun autre déploiement ni rejeu en cours.
-
-### Vérification préalable
-
-```bash
-python -m scripts.rollback \
-    --expected-current 4 \
-    --reason "Vérification préalable" \
-    --dry-run
-```
-
-La version 4 est un exemple et doit être remplacée par
-la version actuellement concernée par l'incident.
-
-### Exécution
-
-```bash
-python -m scripts.rollback \
-    --expected-current 4 \
-    --reason "Dégradation confirmée des performances"
-```
-
-### Vérifications après rollback
-
-- Endpoint /health disponible.
-- Version servie égale à la version restaurée.
-- Alias production cohérent avec le service.
-- Prédictions fonctionnelles.
-- Alias staging inchangé.
-- Historique SQLite conservé.
-- Opération enregistrée dans reports/release_log.md.
-
-### Validation opérationnelle du rollback
-
-Le mécanisme de rollback a été validé sur l'environnement
-local de Brahim contenant le modèle réel.
-
-Le scénario exécuté comprend :
-
-1. Vérification préalable en mode dry-run.
-2. Confirmation de la version 4 en production.
-3. Retour arrière de la version 4 vers la version 1.
-4. Vérification de la cohérence entre MLflow et l'API.
-5. Exécution réussie des tests de fumée sur la version 1.
-6. Redéploiement contrôlé de la version 4.
-7. Vérification finale de la disponibilité du service.
-
-L'alias staging est resté sur la version 4 pendant le
-rollback.
-
-Les preuves sont disponibles dans evidence/hamza/step10/.
-
-Le déclenchement du rollback est manuel. Le retour vers
-le modèle factice constitue une démonstration académique
-de la réversibilité et non une stratégie de secours
-adaptée à un véritable environnement bancaire.
-
-### En cas d'échec
-
-Si le rechargement échoue, le script tente de rétablir
-la version initialement en production.
-
-Si cette récupération échoue également, l'opération
-est journalisée avec ROLLBACK_RECOVERY_FAILED.
-
-Une intervention manuelle est alors nécessaire :
-
-1. Suspendre les nouvelles opérations de déploiement.
-2. Vérifier les alias dans MLflow.
-3. Vérifier la version réellement chargée via /health.
-4. Examiner les logs du service.
-5. Rétablir une version validée et cohérente avec le registre.
-
-### Limites
-
-Le rollback est déclenché manuellement à ce stade.
-
-Les seuils de performance, le volume minimal de feedbacks
-et l'automatisation du déclenchement seront définis lors
-de l'intégration du monitoring et d'Alertmanager.
-
-La restauration du modèle factice est réservée à la
-démonstration académique de la réversibilité.
-
-## Observabilité — Prometheus
-
-Le service FastAPI expose des métriques opérationnelles
-et métier via la route `/metrics`.
-
-### Démarrage
-
-```bash
-docker compose -f docker/docker-compose.yml up -d \
-    mlflow api prometheus
-```
-
-Interfaces disponibles :
-
-- API : http://localhost:8000
-- Métriques : http://localhost:8000/metrics
-- Prometheus : http://localhost:9090
-- MLflow : http://localhost:5000
-
-### Métriques opérationnelles
-
-- api_requests_total : volume des requêtes.
-- api_request_latency_seconds : latence des requêtes.
-- api_errors_total : nombre d'erreurs par type.
-
-### Métriques du modèle
-
-- model_score : distribution des probabilités de défaut.
-- model_decisions_total : décisions par version.
-- model_info : version actuellement chargée.
-- feedback_received_total : feedbacks enregistrés.
-- model_feedback_count : observations labellisées.
-- model_recall_feedback : rappel sur le lot de monitoring.
-- model_brier_feedback : score de Brier.
-- model_feedback_metrics_available : disponibilité des
-  métriques de performance.
-
-Les performances sont calculées par version du modèle
-à partir de la jointure SQLite entre predictions et feedback.
-
-La lecture est effectuée dans le conteneur en lecture seule.
-
-### Isolation du monitoring
-
-La variable MONITORING_FEEDBACK_ENABLED permet d'activer
-le calcul des performances sur une instance dédiée au
-lot feedback_monitor.
-
-Elle est désactivée par défaut pour éviter de mélanger
-les observations de réentraînement et de monitoring.
-
-### Limites
-
-Les compteurs HTTP sont conservés en mémoire et sont
-réinitialisés lors du redémarrage de l'API.
-
-Les métriques de performance sont recalculées depuis SQLite.
-
-Le service utilise un seul worker Uvicorn.
-
-Le calcul du PSI et les tableaux de bord Grafana sont
-désormais intégrés.
-
-Les alertes automatiques et le webhook de décision
-seront intégrés dans l'étape suivante.
-
-Les preuves sont disponibles dans evidence/hamza/step11/.
-
-## Détection de dérive des données (PSI)
-
-Le service calcule le Population Stability Index pour
-chacune des 21 features du modèle.
-
-La référence est chargée depuis l'artefact
-reference_distribution.json de la version active dans MLflow.
-
-### Métriques exposées
-
-- model_feature_drift : PSI par feature.
-- model_drift_sample_count : taille de la fenêtre.
-- model_drift_reference_available : disponibilité de la référence.
-- model_drift_metrics_available : disponibilité du calcul.
-- model_drift_reference_fixture : utilisation d'une référence de test.
-
-Le calcul utilise les 500 dernières prédictions avec
-un minimum de 100 observations.
-
-### Scénario nominal
+La détection de dérive, les alertes et le webhook sont implémentés. Recréer une instance isolée puis lancer :
 
 ```bash
 python -m scripts.simulate_drift \
-    --scenario data-stable \
-    --input tests/fixtures/sample_credit.csv \
-    --url http://localhost:8002
+    --scenario population \
+    --input data/processed/feedback_monitor.csv \
+    --url http://localhost:8002 \
+    --limit 500 --population-share 0.60 --seed 42
 ```
 
-### Scénario de dérive des données
+### Boucle de réentraînement
+
+Pour la boucle de réentraînement, archiver dans `data/feedback/<scénario>/` le CSV exporté sous le nom `feedback.csv` et un seul journal `replay_log_*.csv` correspondant au rejeu. Pour un scénario nominal de promotion :
 
 ```bash
-python -m scripts.simulate_drift \
-    --scenario data \
-    --input tests/fixtures/sample_credit.csv \
-    --url http://localhost:8002
+make feedback-csv SCENARIO=promotion
+make retrain-set SCENARIO=promotion
+make retrain-cv SCENARIO=promotion
+make retrain SCENARIO=promotion
+make promote SCENARIO=promotion
 ```
 
-Les scénarios sont exécutés sur des bases SQLite isolées.
+La dernière commande n'est autorisée que si la gate accepte le candidat et que la model card est cohérente. Effectuer ensuite la mise en production contrôlée décrite plus haut. Les preuves historiques de la boucle sont dans `evidence/step9/`.
 
-La simulation modifie volontairement LIMIT_BAL, AGE et PAY_1.
+## Observabilité et monitoring
 
-Le PSI est ensuite mesuré via Prometheus.
-
-Le scénario data-stable ne modifie aucune feature.
-
-Les labels historiques ne sont pas renvoyés à l'API dans
-ces deux scénarios.
-
-### Limites
-
-Les valeurs de PSI obtenues avec la fixture constituent
-une validation technique et non une mesure réelle de
-dérive d'une population bancaire.
-
-La référence de test est réservée à l'instance de simulation.
-
-Une dérive des données seule ne déclenche pas de rollback.
-
-Les preuves sont conservées dans evidence/hamza/step12/.
-
-## Tableaux de bord Grafana
-
-Grafana permet de centraliser la surveillance du service
-de prédiction, du modèle et de la dérive des données.
-
-### Démarrage
+### Démarrage et accès
 
 ```bash
+make init-env
 make monitoring-up
+make status
 ```
 
-Interfaces disponibles :
+`make start` lance déjà tous ces services. `make init-env` assure la présence du fichier local `monitoring/data/webhook-token.txt` avant son montage. Le monitoring de performance sur feedback est désactivé par défaut en production ; utiliser `MONITORING_FEEDBACK_ENABLED=true` dans l'instance de simulation isolée.
 
-| Service | URL |
+| Service | Adresse |
 |---|---|
-| API | http://localhost:8000/docs |
-| MLflow | http://localhost:5000 |
-| Prometheus | http://localhost:9090 |
-| Grafana | http://localhost:3000 |
-
-### Provisioning automatique
-
-La source de données Prometheus et le tableau de bord
-Grafana sont provisionnés automatiquement au démarrage.
-
-Les fichiers de configuration sont versionnés dans
-monitoring/grafana/.
-
-Le tableau de bord est accessible dans le dossier
-Credit Default MLOps.
-
-### Indicateurs surveillés
-
-- Disponibilité du service et version active du modèle.
-- Débit HTTP, latence p95 et erreurs serveur.
-- Distribution des probabilités de défaut.
-- Répartition des décisions métier.
-- Nombre de feedbacks disponibles.
-- Rappel et score de Brier calculés sur les feedbacks.
-- PSI par feature et taille de la fenêtre glissante.
-- Disponibilité et provenance de la référence PSI.
-
-### Séparation des environnements
-
-Le sélecteur Environnement permet de distinguer :
-
-- credit-default-api : instance de production.
-- credit-default-simulation : instance de simulation.
-
-Les scénarios de monitoring utilisent des bases SQLite
-distinctes de la base de production.
-
-### Limites
-
-L'absence de feedback ou de référence est représentée
-comme une métrique indisponible, et non comme une
-performance parfaite ou une absence de dérive.
-
-La référence issue des fixtures est réservée aux
-démonstrations techniques.
-
-Les seuils affichés dans Grafana constituent des
-indicateurs de diagnostic. Ils ne déclenchent pas encore
-d'action automatique.
-
-Les preuves sont disponibles dans evidence/hamza/step13/.
-
-### Alertmanager et moteur de décision
-
-Le dispositif de monitoring repose sur quatre composants :
-
-- **Prometheus** : collecte des métriques et évaluation
-  des règles d'alerte.
-- **Grafana** : visualisation des métriques du service,
-  des dérives et des performances du modèle.
-- **Alertmanager** : regroupement et transmission
-  des notifications.
-- **Decision Webhook** : authentification des alertes,
-  application des règles de décision, journalisation
-  et contrôle du rollback automatique.
-
-#### Accès aux services
-
-| Service | URL |
-|---|---|
-| API | http://localhost:8000/docs |
+| FastAPI / Swagger | http://localhost:8000/docs |
+| État de santé / métriques | http://localhost:8000/health · http://localhost:8000/metrics |
 | MLflow | http://localhost:5000 |
 | Prometheus | http://localhost:9090 |
 | Grafana | http://localhost:3000 |
 | Alertmanager | http://localhost:9093 |
-| Decision Webhook | http://localhost:8003/health |
+| Webhook | http://localhost:8003/health |
 
-#### Démarrage du monitoring
+La source Prometheus et le dashboard « Credit Default MLOps — Monitoring » sont provisionnés automatiquement depuis `monitoring/grafana/`. Sélectionner le job `credit-default-api` ou `credit-default-simulation` avant toute interprétation.
 
-Le démarrage nécessite la configuration locale du
-secret d'authentification du webhook conformément
-aux instructions d'installation.
+### Métriques et dérive
 
-Le secret ne doit jamais être versionné.
+- Service : `api_requests_total`, `api_request_latency_seconds`, `api_errors_total`.
+- Modèle : `model_score`, `model_decisions_total`, `model_info`.
+- Feedback : `feedback_received_total`, `model_feedback_count`, `model_recall_feedback`, `model_brier_feedback`, `model_feedback_metrics_available`.
+- Dérive : `model_feature_drift` (PSI par variable), `model_drift_sample_count`, `model_drift_reference_available`, `model_drift_metrics_available`, `model_drift_reference_fixture`.
 
-```bash
-make monitoring-up
-```
+Le PSI compare les valeurs brutes journalisées à la distribution d'entraînement attachée au modèle actif. Fenêtre : 500 prédictions au maximum, minimum 100. Les bornes sont interprétées avec `np.searchsorted(..., side="left")`. Les catégories légales sont conservées, y compris celles dont la proportion de référence est nulle ; l'epsilon est appliqué par le service, sans réécrire l'artefact. En cas de référence ou de données insuffisantes, le PSI reste indisponible, et non égal à zéro. Les performances sont calculées par version à partir des feedbacks joints aux prédictions. Les compteurs HTTP en mémoire repartent de zéro au redémarrage ; les données SQLite restent persistantes.
 
-#### Sécurité du rollback automatique
+Pour les démonstrations techniques PSI sans feedback (étape 12), créer une instance de simulation neuve pour chaque scénario, puis utiliser `--scenario data-stable` ou `--scenario data` avec `tests/fixtures/sample_credit.csv` et `--url http://localhost:8002`. La référence de fixture n'est autorisée que pour les tests techniques.
 
-Le rollback automatique est désactivé par défaut.
+### Alertes et décisions
 
-Son activation nécessite un feedback de production
-explicitement autorisé, des indicateurs de dégradation
-confirmés et une version précédente validée.
+| Alerte | Condition principale | Décision |
+|---|---|---|
+| `ServiceUnavailable` | production injoignable 30 s | Investigation du service |
+| `HighDataDrift` | PSI ≥ 0,25, au moins 100 prédictions, référence disponible ; 1 min | Investigation des données |
+| `ModelPerformanceDegraded` | rappel < 0,56 **ou** Brier > 0,20, au moins 200 feedbacks, version active ; 1 min | Investigation des performances |
 
-Les notifications provenant de scénarios simulés
-ne peuvent pas modifier la production.
+Les alertes sont envoyées par Alertmanager au webhook authentifié. Les décisions sont journalisées et dédupliquées. Le seuil de rappel de la gate (0,68) vise l'acceptation d'un candidat ; le seuil de rappel de monitoring (0,56) vise une dégradation critique. Entre ces seuils, une vigilance est nécessaire sans déclenchement au seul critère du rappel. Le seuil d'autorisation du rollback automatique est plus strict : rappel < 0,56 **et** Brier > 0,20, volume et représentation des classes suffisants, métriques fraîches recoupées, origine de production, version précédente validée non factice, absence de tentative antérieure. Le rollback automatique et la confiance dans les feedbacks de production sont désactivés par défaut.
 
-Les preuves de validation sont disponibles dans
-`evidence/hamza/step14/`.
+Les résultats de l'étape 14 (500 retours simulés par scénario, modèle réel v2 du registre local de Hamza) sont conservés dans `evidence/hamza/step14/scenarios/`. Le scénario de concept drift déclenche une alerte de performance ; le webhook refuse le rollback simulé (`ROLLBACK_REFUSED_SIMULATION`), et la production reste inchangée. Le retour arrière manuel réel de v5 vers v4 a été démontré séparément par Brahim.
+
+## Exploitation, preuves et limites
+
+- [Runbook d'exploitation](docs/runbook.md) : procédures de diagnostic, rollback manuel, seuils, traitement des alertes, reprise après incident, isolement de la simulation. Le runbook est la référence opérationnelle, sans duplication dans ce README.
+- [Contrat API](docs/contract_api.md) : entrées, sorties, seuils, feedback et métriques.
+- [Contrat du modèle](docs/contract_model.md) et [format de référence PSI](docs/reference_distribution_format.md).
+- [Journal de décisions](decisions/decisions.md), [rapport final](docs/rapport.md), [matrice des preuves](evidence/matrix.md).
+
+Le projet n'est pas un service bancaire de production : les coûts, feedbacks et dérives sont simulés, les alertes sont des seuils expérimentaux, la CI ne déploie pas, les registres sont locaux et le succès d'un rollback automatique réel n'a pas été démontré. Ne jamais activer le rollback automatique sur des feedbacks simulés. Les opérations manuelles et automatiques ne doivent pas être concurrentes.

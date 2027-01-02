@@ -118,6 +118,11 @@ def release_model(
         if candidate.tags.get("dummy") == "true":
             raise RuntimeError("Le candidat est un modèle factice")
 
+        if candidate.tags.get("rolled_back", "").lower() == "true":
+            raise RuntimeError(
+                "Le candidat a déjà fait l'objet d'un rollback"
+            )
+
         print(f"Production actuelle : v{previous_version}")
         print(f"Candidat staging : v{candidate_version}")
 
@@ -152,6 +157,11 @@ def release_model(
 
         if str(current_staging.version) != candidate_version:
             raise RuntimeError("L'alias staging a changé")
+
+        if current_staging.tags.get("rolled_back", "").lower() == "true":
+            raise RuntimeError(
+                "Le candidat a fait l'objet d'un rollback"
+            )
 
         if str(current_production.version) != previous_version:
             raise RuntimeError("L'alias production a changé")

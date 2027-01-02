@@ -1,0 +1,8 @@
+=== Fresh clone ===
+ac028274321e1a3a0880760d34e2dbba67b02fcb
+[OK] Absent : .env
+[OK] Absent : .venv
+[OK] Absent : monitoring/data/webhook-token.txt
+[OK] Absent : data/serving/serving.db
+[OK] Absent : reports/last_train_run.json
+CLEAN CLONE: PASSED

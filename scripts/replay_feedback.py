@@ -25,10 +25,24 @@ INTEGER_FEATURES = {
     "PAY_6",
 }
 
-BATCHES = ("feedback_train", "feedback_monitor")
+BATCHES = (
+    "feedback_retrain",
+    "feedback_monitor",
+    "feedback_train",
+)
 
 TIMEOUT = 30
 
+def normalize_batch(batch: str) -> str:
+    """Normalise les anciens noms de lots."""
+
+    if batch not in BATCHES:
+        raise ValueError(f"Lot inconnu : {batch}")
+
+    if batch == "feedback_train":
+        return "feedback_retrain"
+
+    return batch
 
 def load_batch(
     input_path: Path,
@@ -98,8 +112,8 @@ def replay(
     output_dir: Path,
 ) -> Path:
     """Envoie les prédictions et les feedbacks à l'API."""
-    if batch not in BATCHES:
-        raise ValueError(f"Lot inconnu : {batch}")
+
+    batch = normalize_batch(batch)
 
     if not records:
         raise ValueError("Aucun enregistrement à rejouer")

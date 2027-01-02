@@ -3,11 +3,27 @@ VENV := .venv
 COMPOSE := docker compose -f docker/docker-compose.yml
 MLFLOW_TRACKING_URI ?= http://localhost:5000
 
-.PHONY: setup mlflow-up mlflow-down lint pipeline pipeline-force compare-models split sample dummy-model train thresholds thresholds-write test-data test-model test-api test gate audit model-card promote demo-nominal demo-fail-data demo-fail-gate init-db export-feedback monitoring-up monitoring-logs feedback-csv retrain-set retrain-cv retrain
+.PHONY: init-env setup mlflow-up mlflow-down lint pipeline pipeline-force compare-models split sample dummy-model train thresholds thresholds-write test-data test-model test-api test gate audit model-card promote demo-nominal demo-fail-data demo-fail-gate init-db export-feedback monitoring-up monitoring-logs feedback-csv retrain-set retrain-cv retrain
+
+# Initialise les répertoires et les secrets locaux.
+init-env:
+	$(PYTHON) -m scripts.init_environment
 
 # Start MLflow and the API
-up:
+up: init-env
 	$(COMPOSE) up -d --build mlflow api
+
+.PHONY: start status
+
+# Initialise et démarre l'ensemble du projet MLOps.
+start:
+	$(MAKE) init-env
+	$(MAKE) setup-if-needed
+	$(VENV)/bin/python -u -m scripts.start_project
+
+# Affiche l'état des services.
+status:
+	$(COMPOSE) ps
 
 # Stop all services
 down:
@@ -29,7 +45,26 @@ setup:
 	$(VENV)/bin/pip install --upgrade pip
 	$(VENV)/bin/pip install -r requirements.txt
 
-mlflow-up:
+.PHONY: setup-if-needed
+
+# Installe les dépendances uniquement si nécessaire.
+setup-if-needed:
+	@set -eu; \
+	expected=$$(sha256sum requirements.txt | cut -d ' ' -f 1); \
+	marker="$(VENV)/.requirements.sha256"; \
+	if [ -x "$(VENV)/bin/python" ] \
+		&& [ -f "$$marker" ] \
+		&& [ "$$(cat "$$marker")" = "$$expected" ] \
+		&& "$(VENV)/bin/python" -m pip check >/dev/null 2>&1; then \
+		echo "[OK] Environnement Python déjà initialisé"; \
+	else \
+		echo "[INFO] Installation des dépendances"; \
+		$(MAKE) setup; \
+		"$(VENV)/bin/python" -m pip check; \
+		printf '%s\n' "$$expected" > "$$marker"; \
+	fi
+
+mlflow-up: init-env
 	$(COMPOSE) up -d mlflow
 	@echo "Waiting for MLflow on http://localhost:5000 ..."
 	@for i in $$(seq 1 30); do curl -sf http://localhost:5000/health >/dev/null && echo "MLflow is up" && exit 0; sleep 2; done; echo "MLflow did not start in time"; exit 1
@@ -164,18 +199,26 @@ demo-fail-gate:
 init-db:
 	python -c "from serving.config import load_settings; from serving.database import init_db; init_db(load_settings().database_path)"
 
+# Export CSV en lecture seule depuis le conteneur sélectionné.
+# FEEDBACK_CONTAINER=api désigne le service de production.
 FEEDBACK_CONTAINER ?= api-feedback-simulation
-FEEDBACK_OUTPUT ?= data/feedback/feedback_export.csv
+FEEDBACK_OUTPUT ?= $(if $(OUTPUT),$(OUTPUT),data/feedback/feedback_export.csv)
 
 export-feedback:
-	$(COMPOSE) exec -T api python -m serving.export_feedback $(if $(OUTPUT),--output "$(OUTPUT)",)
+	@set -eu; \
+	out="$(FEEDBACK_OUTPUT)"; \
+	mkdir -p "$$(dirname "$$out")"; \
+	tmp=$$(mktemp "$$out.XXXXXX"); \
+	trap 'rm -f "$$tmp"' EXIT; \
+	if [ "$(FEEDBACK_CONTAINER)" = "api" ]; then \
+		$(COMPOSE) exec -T api python -m scripts.export_feedback > "$$tmp"; \
+	else \
+		docker exec "$(FEEDBACK_CONTAINER)" python -m scripts.export_feedback > "$$tmp"; \
+	fi; \
+	mv "$$tmp" "$$out"; \
+	echo "Export disponible : $$out"
 
-	@mkdir -p "$(dir $(FEEDBACK_OUTPUT))"
-	docker exec "$(FEEDBACK_CONTAINER)" python -m scripts.export_feedback > "$(FEEDBACK_OUTPUT).tmp"
-	mv "$(FEEDBACK_OUTPUT).tmp" "$(FEEDBACK_OUTPUT)"
-	@echo "Export disponible : $(FEEDBACK_OUTPUT)"
-
-monitoring-up:
+monitoring-up: init-env
 	$(COMPOSE) build api
 	$(COMPOSE) up -d mlflow api prometheus grafana alertmanager decision-webhook
 

@@ -187,6 +187,17 @@ où `default` = `true_label`. Règles :
 - Le feedback est **simulé** (rejeu du lot, décision #23) : à signaler dans le rapport.
 - Si le modèle est entraîné sur le lot de feedback, ces mêmes lignes ne sont **pas rejouées** pour mesurer sa performance par feedback (résultats gonflés) : la règle de rollback s'appuie sur des données issues des scénarios simulés (décision #25).
 
+Le champ `timestamp` correspond à l'horodatage du feedback
+(`feedback.timestamp`) et non à celui de la prédiction.
+
+Les deux points d'entrée d'export utilisent une implémentation
+commune en lecture seule. Le fichier contient exactement
+25 colonnes et les lignes sont triées par
+(`timestamp`, `request_id`).
+
+L'horodatage initial de la prédiction reste disponible
+dans la table `predictions`.
+
 ## 10. Fichier d'audit (hors modèle, décision #38)
 
 `data/audit/audit_columns.csv` : `ID`, `SEX`, `MARRIAGE`, `AGE`, `EDUCATION`, produit **avant** le retrait de `ID`. Le split conserve `ID` (hors variables d'entrée) pour joindre ces colonnes aux lignes du test lors de l'audit d'équité. `SEX` et `MARRIAGE` ne sont jamais transmises à l'API ni stockées en base.

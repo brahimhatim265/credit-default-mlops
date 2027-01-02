@@ -1,0 +1,135 @@
+=== Documentation README ===
+1:# credit-default-mlops
+6:## Présentation
+48:## Données
+55:## Données et pipeline
+103:## Déploiement Docker de l'API (Hamza)
+105:### Prérequis
+112:### Démarrage
+119:### Vérification
+130:### Logs
+136:### Arrêt
+142:### Export des feedbacks
+148:#### Export depuis la production
+156:#### Export depuis une instance de simulation
+177:### Configuration
+186:## Mise en production contrôlée du modèle
+191:### Conditions de mise en production
+198:### Démarrage des services
+204:### Démarrage de l'instance temporaire staging
+220:### Exécution des tests de fumée
+228:### Mise en production
+251:### Arrêt de l'instance staging
+257:### Tests automatisés
+263:### État de validation
+288:## Intégration continue (CI)
+295:### Déclenchement
+303:### Contrôles automatisés
+312:### Exécution locale
+341:### Reproductibilité
+350:### Limites
+363:### Politique de fusion
+370:## Rejeu du feedback et simulation de dérive
+379:### Instance de simulation isolée
+409:### Rejeu du feedback
+424:### Export en lecture seule
+440:### Simulation stable
+449:### Simulation de concept drift
+469:### Limites
+477:# Runbook d'exploitation — Credit Default MLOps
+479:## 1. Retour arrière du modèle
+481:### Objectif
+485:### Conditions de déclenchement
+494:### Préconditions
+504:### Vérification préalable
+515:### Exécution
+523:### Vérifications après rollback
+533:### Validation opérationnelle du rollback
+553:### En cas d'échec
+567:### Limites
+575:## Observabilité — Prometheus
+579:### Démarrage
+593:### Métriques opérationnelles
+599:### Métriques du modèle
+615:### Isolation du monitoring
+621:### Limites
+635:## Détection de dérive des données (PSI)
+641:### Métriques exposées
+651:### Scénario nominal
+660:### Scénario de dérive des données
+679:### Limites
+689:## Tableaux de bord Grafana
+693:### Démarrage
+708:### Provisioning automatique
+719:### Indicateurs surveillés
+730:### Séparation des environnements
+740:### Limites
+750:### Observabilité et monitoring
+763:#### Accès aux services
+774:#### Alertes opérationnelles
+788:#### Démarrage du monitoring
+798:#### Sécurité du rollback automatique
+
+=== Runbook ===
+1:# Runbook d'exploitation — Credit Default MLOps
+3:## 1. Retour arrière du modèle
+5:### Objectif
+11:### Conditions de déclenchement
+22:### Préconditions
+32:### Vérification préalable
+44:### Exécution
+52:### Vérifications après rollback
+62:### En cas d'échec
+78:### Limites
+89:## 2. Surveillance du service
+91:### Indicateurs
+113:## 3. Détection de dérive des données par PSI
+115:### Objectif
+120:### Configuration
+133:### Seuils de surveillance
+144:### Conduite à tenir
+160:### Données insuffisantes
+171:### Simulations
+181:## 4. Tableau de bord Grafana
+183:### Objectif
+188:### Accès
+198:### Sélection de l'environnement
+206:### Interprétation des indicateurs
+220:### Procédure de diagnostic
+237:### Reproductibilité
+242:## 5. Webhook de décision
+244:### Objectif
+249:### Réception des notifications
+260:### Décisions opérationnelles
+272:### Journalisation
+285:### Sécurité et limites
+302:## 6. Rollback automatique contrôlé
+304:### Objectif
+310:### Conditions de déclenchement
+331:### Politique de décision
+344:### Protection contre les répétitions
+354:### Procédure en cas d'échec
+367:### Limites
+389:## 7. Scénarios de surveillance et de dérive
+397:### Scénario 1 : population nominale
+404:### Scénario 2 : changement de population
+421:### Scénario 3 : concept drift simulé
+438:### Décisions opérationnelles
+449:### Preuves
+455:### Traitement des alertes et décisions opérationnelles
+477:### Conditions du rollback automatique
+506:### Résultats des scénarios de surveillance
+536:### Limites et précautions
+563:## Distinction entre quality gate et seuils opérationnels
+
+=== Configuration des simulations ===
+393:    -e MONITORING_FEEDBACK_ENABLED=true \
+401:La variable `MONITORING_FEEDBACK_ENABLED=true` active le calcul du rappel et du score de Brier à partir des feedbacks.
+617:La variable MONITORING_FEEDBACK_ENABLED permet d'activer le calcul des performances sur une instance dédiée au lot feedback_monitor.
+
+=== Export des feedbacks ===
+152:    FEEDBACK_CONTAINER=api \
+160:    FEEDBACK_CONTAINER=api-feedback-simulation \
+428:    FEEDBACK_CONTAINER=api-feedback-simulation \
+
+=== Vérification Git ===

@@ -1,0 +1,29 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /mnt/c/Users/Electro_Laaroussi/Desktop/Projet/credit-default-mlops/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /mnt/c/Users/Electro_Laaroussi/Desktop/Projet/credit-default-mlops
+configfile: pytest.ini
+plugins: anyio-4.16.0, hydra-core-1.3.8, platformdirs-4.14.9, typeguard-4.6.1
+collecting ... collected 13 items
+
+tests/api/test_init_environment.py::test_initialize_fresh_environment PASSED [  7%]
+tests/api/test_init_environment.py::test_runtime_directories[data/serving] PASSED [ 15%]
+tests/api/test_init_environment.py::test_runtime_directories[data/feedback] PASSED [ 23%]
+tests/api/test_init_environment.py::test_runtime_directories[monitoring/data] PASSED [ 30%]
+tests/api/test_init_environment.py::test_runtime_directories[monitoring/data/webhook] PASSED [ 38%]
+tests/api/test_init_environment.py::test_preserves_existing_tokens PASSED [ 46%]
+tests/api/test_init_environment.py::test_preserves_custom_configuration PASSED [ 53%]
+tests/api/test_init_environment.py::test_fills_empty_admin_token PASSED  [ 61%]
+tests/api/test_init_environment.py::test_security_defaults PASSED        [ 69%]
+tests/api/test_init_environment.py::test_refuses_token_directory PASSED  [ 76%]
+tests/api/test_init_environment.py::test_refuses_empty_webhook_token PASSED [ 84%]
+tests/api/test_init_environment.py::test_preserves_existing_database PASSED [ 92%]
+tests/api/test_init_environment.py::test_duplicate_env_variable_is_refused PASSED [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.11/site-packages/fastapi/testclient.py:1
+  /mnt/c/Users/Electro_Laaroussi/Desktop/Projet/credit-default-mlops/.venv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 13 passed, 1 warning in 1.64s =========================

@@ -1,0 +1,7 @@
+{
+  "run_id": "4a0c920787e54df39699785a2d4ac8f1",
+  "model_uri": "models:/m-4a1b4bf2ae7b4326a8e7689d1263b597",
+  "experiment": "credit-default",
+  "tracking_uri": "http://localhost:5000",
+  "created_at": "2027-01-01T22:30:10+00:00"
+}

@@ -1,0 +1,6 @@
+Lot : feedback_retrain
+Version du modèle : 2
+Nombre de lignes : 3
+Journal : data/feedback/step15-export.DTnY1o/20270101T001845Z_06077e55/replay_log_feedback_retrain.csv
+Progression : 3/3
+REPLAY: PASSED — 3 lignes
